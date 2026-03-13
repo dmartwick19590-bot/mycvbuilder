@@ -424,21 +424,21 @@ export default function GeneratorPage() {
              )}
           </div>
 
-          <div className="min-h-[800px] rounded-2xl border border-slate-200/60 bg-slate-50/50 relative print:border-none print:bg-white print:min-h-0 print:overflow-visible shadow-[0_20px_40px_rgba(0,0,0,0.1)]">
+          <div className="h-[85vh] overflow-y-auto bg-slate-100/50 p-8 rounded-2xl border border-slate-200/60 relative print:border-none print:bg-white print:p-0 print:h-auto print:overflow-visible transition-all">
             {viewMode === "visual" || viewMode === "ats" ? (
-              <div className="p-8 h-[85vh] overflow-y-auto print:p-0 print:h-auto print:overflow-visible flex justify-center scrollbar-thin">
-                <div className="w-full max-w-4xl shadow-[0_20px_40px_rgba(0,0,0,0.3)] rounded-2xl overflow-hidden transition-all duration-500 mb-8 h-fit">
+              <div className="flex justify-center min-h-full">
+                <div className="mx-auto w-full max-w-[800px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] bg-white rounded-sm transition-all duration-500 h-fit">
                   {renderVisualTemplate()}
                 </div>
               </div>
             ) : (
-              <div className="p-12 h-[85vh] overflow-y-auto prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm print:hidden text-slate-600 bg-white">
+              <div className="p-12 h-full prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm print:hidden text-slate-600 bg-white shadow-inner rounded-xl overflow-y-auto">
                 {optimizedData?.markdownContent || "Click 'Generate Targeted CV' to see the optimized content."}
               </div>
             )}
 
             {generating && (
-              <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center z-20 print:hidden text-center">
+              <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center z-20 print:hidden text-center rounded-2xl">
                 <div className="flex flex-col items-center gap-6 p-10 bg-white border border-slate-200 rounded-3xl shadow-2xl">
                   <div className="relative">
                     <Loader2 className="h-16 w-16 animate-spin text-primary" />
