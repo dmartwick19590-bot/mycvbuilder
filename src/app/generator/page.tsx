@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
-import { Wand2, Loader2, Copy, Check, Linkedin, Globe, AlertCircle, FileText, Briefcase, User, ShieldCheck, Cpu, TrendingUp, Users } from "lucide-react"
+import { Wand2, Loader2, Copy, Check, Linkedin, Globe, AlertCircle, FileText, Briefcase, User, ShieldCheck, Cpu, TrendingUp, Users, Heart } from "lucide-react"
 import { aiCvPortfolioGeneration } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -216,7 +216,7 @@ export default function GeneratorPage() {
                   { id: "Minimal", desc: "Clean, ATS-friendly, corporate layout", icon: ShieldCheck },
                   { id: "Developer", desc: "Technical, stack, and GitHub focused", icon: Cpu },
                   { id: "Executive", desc: "Leadership, metrics, and business impact", icon: TrendingUp },
-                  { id: "Freelancer", desc: "Client, service, and outcome oriented", icon: Users }
+                  { id: "Freelancer", desc: "Client, service, and outcome hybrid", icon: Heart }
                 ].map((style) => (
                   <div key={style.id} className="flex items-center space-x-3 p-3 rounded-lg border border-white/5 hover:bg-white/5 transition-colors">
                     <RadioGroupItem value={style.id} id={`style-${style.id.toLowerCase()}`} />
