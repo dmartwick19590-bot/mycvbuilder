@@ -17,6 +17,9 @@ export const jobAnalysisPrompt = ai.definePrompt({
     }) 
   },
   output: { schema: JobAnalysisOutputSchema },
+  config: {
+    temperature: 0.4,
+  },
   prompt: `You are an ATS (Applicant Tracking System) intelligence system. 
 Analyze the job description below and extract core recruitment data.
 

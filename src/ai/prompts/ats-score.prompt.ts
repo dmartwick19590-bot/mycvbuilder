@@ -18,6 +18,9 @@ export const atsScorePrompt = ai.definePrompt({
   name: 'atsScorePrompt',
   input: { schema: AtsScoreInputSchema },
   output: { schema: AtsScoreOutputSchema },
+  config: {
+    temperature: 0.4,
+  },
   prompt: `You are an ATS Scoring Engine. Compare the optimized profile against the job requirements.
 
 JOB REQUIREMENTS:

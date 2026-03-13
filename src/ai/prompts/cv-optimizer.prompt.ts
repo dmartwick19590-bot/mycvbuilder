@@ -44,6 +44,9 @@ export const cvOptimizerPrompt = ai.definePrompt({
   name: 'cvOptimizerPrompt',
   input: { schema: CvOptimizerInputSchema },
   output: { schema: CvOptimizerOutputSchema },
+  config: {
+    temperature: 0.4,
+  },
   prompt: `You are an expert technical career coach. Optimize the candidate's CV data based on the provided Job Analysis and Target Role.
 
 TARGET ROLE: {{{targetRole}}}
