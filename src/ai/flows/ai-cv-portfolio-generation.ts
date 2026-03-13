@@ -5,12 +5,13 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 import { analyzeJob } from './ai-job-analyzer';
 import { optimizeCv } from './ai-cv-optimizer';
 import { scoreAts } from './ai-ats-scorer';
 import { logAiError } from '@/lib/observability';
 import { logAIRequest } from '@/lib/logger';
+import { retryAI } from '@/lib/ai-retry';
 
 const ProjectInputSchema = z.object({
   id: z.string(),
@@ -98,29 +99,29 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       throw new Error("Add at least one project or experience to optimize.");
     }
 
-    // 2. Stage 1: Job Analysis (if JD provided)
+    // 2. Stage 1: Job Analysis (if JD provided) - Wrapped with Retry
     let jobAnalysis = null;
     if (input.jobDescription) {
-      jobAnalysis = await analyzeJob(input.jobDescription.slice(0, 4000));
+      jobAnalysis = await retryAI(() => analyzeJob(input.jobDescription!.slice(0, 4000)));
     }
 
-    // 3. Stage 2: Smart Ranking & CV Optimization
+    // 3. Stage 2: Smart Ranking & CV Optimization - Wrapped with Retry
     const rankedProjects = rankProjects(input.projects || [], jobAnalysis, input.targetRole);
 
-    const optimizedProfile = await optimizeCv({
+    const optimizedProfile = await retryAI(() => optimizeCv({
       summary: input.summary,
       skills: input.skills,
       experiences: input.experiences,
       projects: rankedProjects,
       jobAnalysis,
       targetRole: input.targetRole,
-    });
+    }));
 
-    // 4. Stage 3: ATS Scoring
-    const scoringResult = await scoreAts({
+    // 4. Stage 3: ATS Scoring - Wrapped with Retry
+    const scoringResult = await retryAI(() => scoreAts({
       optimizedProfile,
       jobAnalysis,
-    });
+    }));
 
     const result = {
       ...optimizedProfile,
