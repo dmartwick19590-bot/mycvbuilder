@@ -1,0 +1,243 @@
+"use client"
+
+import { useState, useEffect, use } from "react"
+import { useRouter } from "next/navigation"
+import { getProjects, getLogs, updateProject } from "@/lib/store"
+import { Project, WorkLog } from "@/lib/types"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Separator } from "@/components/ui/separator"
+import { 
+  ChevronLeft, 
+  Wand2, 
+  Loader2, 
+  History, 
+  Briefcase, 
+  Cpu, 
+  ExternalLink, 
+  Github,
+  CheckCircle2
+} from "lucide-react"
+import Link from "next/link"
+import { buildAchievements } from "@/ai/flows/ai-achievement-builder"
+import { useToast } from "@/hooks/use-toast"
+
+export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params)
+  const router = useRouter()
+  const { toast } = useToast()
+  
+  const [project, setProject] = useState<Project | null>(null)
+  const [projectLogs, setProjectLogs] = useState<WorkLog[]>([])
+  const [isRefining, setIsRefining] = useState(false)
+
+  useEffect(() => {
+    const allProjects = getProjects()
+    const foundProject = allProjects.find(p => p.id === id)
+    
+    if (!foundProject) {
+      toast({
+        title: "Project not found",
+        description: "Redirecting to projects list.",
+        variant: "destructive"
+      })
+      router.push("/projects")
+      return
+    }
+
+    setProject(foundProject)
+    const allLogs = getLogs()
+    setProjectLogs(allLogs.filter(l => l.projectId === id))
+  }, [id, router, toast])
+
+  const handleRefineWithAI = async () => {
+    if (!project) return
+
+    setIsRefining(true)
+    try {
+      // Use both the project description and the raw logs as context
+      const logsContext = projectLogs.map(l => l.content).join("\n")
+      const rawDescription = `Project: ${project.name}\nGoal: ${project.problemSolved}\nRecent Work Logs:\n${logsContext}`
+
+      const result = await buildAchievements({
+        rawWorkDescription: rawDescription,
+        existingBulletPoints: project.achievements
+      })
+
+      if (result.achievementStatements) {
+        updateProject(project.id, { achievements: result.achievementStatements })
+        setProject({ ...project, achievements: result.achievementStatements })
+        toast({
+          title: "CV Bullets Generated",
+          description: "AI has transformed your logs into professional statements.",
+        })
+      }
+    } catch (error) {
+      toast({
+        title: "Generation Failed",
+        description: "Could not refine achievements at this time.",
+        variant: "destructive"
+      })
+    } finally {
+      setIsRefining(false)
+    }
+  }
+
+  if (!project) return null
+
+  return (
+    <div className="container mx-auto max-w-5xl p-6 space-y-8">
+      <div className="flex items-center gap-4">
+        <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+          <Link href="/projects">
+            <ChevronLeft className="mr-2 h-4 w-4" /> Back
+          </Link>
+        </Button>
+      </div>
+
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-white/5">
+        <div className="space-y-4 flex-1">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <Briefcase className="h-6 w-6 text-primary" />
+            </div>
+            <h1 className="font-headline text-4xl font-bold tracking-tight">{project.name}</h1>
+          </div>
+          
+          <div className="space-y-1">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground/60">Description</h3>
+            <p className="text-lg text-foreground/90 leading-relaxed max-w-3xl">
+              {project.problemSolved || "A dashboard or system built to solve specific professional challenges."}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2 pt-2">
+            {project.techStack.split(',').map(tech => (
+              <Badge key={tech} variant="secondary" className="bg-white/5 border-white/10 text-xs py-1 px-3">
+                <Cpu className="mr-1.5 h-3 w-3 opacity-50" />
+                {tech.trim()}
+              </Badge>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex gap-3">
+          {project.githubUrl && (
+            <Button asChild variant="outline" size="sm" className="border-white/10">
+              <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
+                <Github className="mr-2 h-4 w-4" /> Github
+              </a>
+            </Button>
+          )}
+          {project.liveUrl && (
+            <Button asChild variant="outline" size="sm" className="border-white/10">
+              <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="mr-2 h-4 w-4" /> Live Site
+              </a>
+            </Button>
+          )}
+        </div>
+      </header>
+
+      <div className="grid gap-12 lg:grid-cols-5">
+        {/* Left Column: Work Logs History */}
+        <section className="lg:col-span-2 space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="font-headline text-xl font-bold flex items-center gap-2">
+              <History className="h-5 w-5 text-muted-foreground" />
+              Work Logs
+            </h2>
+            <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tighter opacity-50">
+              {projectLogs.length} Entries
+            </Badge>
+          </div>
+
+          <div className="space-y-4">
+            {projectLogs.length > 0 ? (
+              projectLogs.map((log) => (
+                <Card key={log.id} className="glass-card bg-transparent border-white/5 hover:border-white/10 transition-colors">
+                  <CardContent className="p-4 space-y-2">
+                    <p className="text-sm leading-relaxed text-foreground/80">{log.content}</p>
+                    <time className="text-[10px] text-muted-foreground font-mono uppercase">
+                      {new Date(log.createdAt).toLocaleDateString()}
+                    </time>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <div className="p-8 text-center border-2 border-dashed border-white/5 rounded-xl opacity-40">
+                <p className="text-sm italic">No logs associated yet.</p>
+                <Button asChild variant="link" size="sm">
+                  <Link href="/logs">Add your first log</Link>
+                </Button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Right Column: AI CV Bullets */}
+        <section className="lg:col-span-3 space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="font-headline text-xl font-bold flex items-center gap-2">
+              <Wand2 className="h-5 w-5 text-accent" />
+              AI Generated CV Bullets
+            </h2>
+            <Button 
+              size="sm" 
+              className="bg-accent text-accent-foreground hover:bg-accent/90"
+              onClick={handleRefineWithAI}
+              disabled={isRefining || projectLogs.length === 0}
+            >
+              {isRefining ? (
+                <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+              ) : (
+                <Wand2 className="mr-2 h-3 w-3" />
+              )}
+              {project.achievements.length > 0 ? "Regenerate" : "Generate Bullets"}
+            </Button>
+          </div>
+
+          <Card className="glass-card border-accent/20 bg-accent/5 overflow-hidden min-h-[300px] flex flex-col">
+            <CardContent className="p-8 flex-1">
+              {project.achievements.length > 0 ? (
+                <ul className="space-y-6">
+                  {project.achievements.map((achievement, i) => (
+                    <li key={i} className="flex gap-4 group">
+                      <div className="mt-1">
+                        <CheckCircle2 className="h-5 w-5 text-accent opacity-60 group-hover:opacity-100 transition-opacity" />
+                      </div>
+                      <p className="text-lg font-medium leading-relaxed text-foreground/90">
+                        {achievement}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-12">
+                  <div className="h-16 w-16 bg-accent/10 rounded-full flex items-center justify-center">
+                    <Wand2 className="h-8 w-8 text-accent/50" />
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-muted-foreground max-w-xs">
+                      {projectLogs.length > 0 
+                        ? "Click 'Generate Bullets' to transform your logs into a professional narrative."
+                        : "Add some work logs first so the AI has context to build your CV."}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+            {project.achievements.length > 0 && (
+              <div className="p-4 bg-accent/10 border-t border-accent/20 text-center">
+                <p className="text-[10px] text-accent font-bold uppercase tracking-[0.2em]">
+                  READY FOR YOUR PORTFOLIO OR CV
+                </p>
+              </div>
+            )}
+          </Card>
+        </section>
+      </div>
+    </div>
+  )
+}
