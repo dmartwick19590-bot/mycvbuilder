@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -425,13 +426,13 @@ export default function GeneratorPage() {
 
           <div className="min-h-[800px] rounded-2xl border border-slate-200/60 bg-slate-50/50 relative print:border-none print:bg-white print:min-h-0 print:overflow-visible shadow-[0_20px_40px_rgba(0,0,0,0.1)]">
             {viewMode === "visual" || viewMode === "ats" ? (
-              <div className="p-8 print:p-0 print:max-h-none print:overflow-visible flex justify-center">
-                <div className="w-full max-w-4xl shadow-[0_20px_40px_rgba(0,0,0,0.3)] rounded-2xl overflow-hidden transition-all duration-500">
+              <div className="p-8 h-[85vh] overflow-y-auto print:p-0 print:h-auto print:overflow-visible flex justify-center scrollbar-thin">
+                <div className="w-full max-w-4xl shadow-[0_20px_40px_rgba(0,0,0,0.3)] rounded-2xl overflow-hidden transition-all duration-500 mb-8 h-fit">
                   {renderVisualTemplate()}
                 </div>
               </div>
             ) : (
-              <div className="p-12 prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm print:hidden text-slate-600 bg-white min-h-[800px]">
+              <div className="p-12 h-[85vh] overflow-y-auto prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm print:hidden text-slate-600 bg-white">
                 {optimizedData?.markdownContent || "Click 'Generate Targeted CV' to see the optimized content."}
               </div>
             )}
