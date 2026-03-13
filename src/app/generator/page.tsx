@@ -12,8 +12,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
-import { Wand2, Loader2, Copy, Check, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download, Target } from "lucide-react"
-import { aiCvPortfolioGeneration } from "@/ai/flows/ai-cv-portfolio-generation"
+import { Wand2, Loader2, Copy, Check, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download, Target, Sparkles } from "lucide-react"
+import { aiCvPortfolioGeneration, AiCvPortfolioGenerationOutput } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -47,7 +47,7 @@ export default function GeneratorPage() {
   const [customTargetRole, setCustomTargetRole] = useState("")
   
   const [generating, setGenerating] = useState(false)
-  const [content, setContent] = useState<string | null>(null)
+  const [optimizedData, setOptimizedData] = useState<AiCvPortfolioGenerationOutput | null>(null)
   const [viewMode, setViewMode] = useState<"visual" | "markdown">("visual")
   const [copied, setCopied] = useState(false)
   const { toast } = useToast()
@@ -89,7 +89,7 @@ export default function GeneratorPage() {
     )
   }
 
-  const handleGenerateMarkdown = async () => {
+  const handleRunOptimization = async () => {
     if (!profile?.name) return
     
     const selectedProjects = allProjects.filter(p => selectedProjectIds.includes(p.id))
@@ -111,44 +111,32 @@ export default function GeneratorPage() {
         github: profile.github,
         summary: profile.summary,
         experiences: selectedExperiences,
-        projects: selectedProjects.map(p => ({
-          ...p,
-          description: p.description || ""
-        })),
+        projects: selectedProjects,
         education,
         skills,
-        certifications: additionalData.certs.map(c => ({ name: c.name, issuer: c.issuer, date: c.issueDate })),
-        languages: additionalData.langs.map(l => ({ name: l.name, proficiency: l.proficiency })),
-        awards: additionalData.awards.map(a => ({ title: a.title, issuer: a.issuer, date: a.date })),
-        volunteer: additionalData.volunteers.map(v => ({ role: v.role, organization: v.organization, date: v.startDate })),
-        publications: additionalData.publications.map(p => ({ title: p.title, publisher: p.publisher, date: p.date })),
         outputFormat: "CV",
         style: cvStyle
       })
-      setContent(result.generatedContent)
-      setViewMode("markdown")
-      toast({ title: "Customized for " + finalTarget })
+      
+      setOptimizedData(result)
+      toast({ title: "Profile optimized for " + finalTarget })
     } catch (error) {
-      toast({ title: "Generation Failed", variant: "destructive" })
+      toast({ title: "Optimization Failed", variant: "destructive" })
     } finally {
       setGenerating(false)
     }
   }
 
-  const handleCopy = () => {
-    if (!content) return
-    navigator.clipboard.writeText(content)
+  const handleCopyMarkdown = () => {
+    if (!optimizedData?.markdownContent) return
+    navigator.clipboard.writeText(optimizedData.markdownContent)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
-    toast({ title: "Copied to clipboard" })
+    toast({ title: "Markdown copied" })
   }
 
   const handleDownload = () => {
-    if (viewMode === "visual") {
-      window.print()
-    } else {
-      handleCopy()
-    }
+    window.print()
   }
 
   if (!profile?.name) {
@@ -166,15 +154,19 @@ export default function GeneratorPage() {
 
   const renderVisualTemplate = () => {
     if (!profile) return null
-    const selectedProjects = allProjects.filter(p => selectedProjectIds.includes(p.id))
-    const selectedExperiences = allExperiences.filter(e => selectedExperienceIds.includes(e.id))
+    
+    // Use optimized data if available, otherwise fallback to raw selected data
+    const displayProfile = optimizedData ? { ...profile, summary: optimizedData.optimizedSummary } : profile
+    const displayProjects = optimizedData ? optimizedData.optimizedProjects : allProjects.filter(p => selectedProjectIds.includes(p.id))
+    const displayExperiences = optimizedData ? optimizedData.optimizedExperiences : allExperiences.filter(e => selectedExperienceIds.includes(e.id))
+    const displaySkills = optimizedData ? optimizedData.optimizedSkills : skills
 
     const props = {
-      profile,
-      projects: selectedProjects,
-      experiences: selectedExperiences,
+      profile: displayProfile,
+      projects: displayProjects,
+      experiences: displayExperiences,
       education,
-      skills,
+      skills: displaySkills,
       additional: additionalData
     }
 
@@ -191,13 +183,20 @@ export default function GeneratorPage() {
     <div className="container mx-auto max-w-6xl p-6 space-y-10 print:p-0 print:max-w-none">
       <header className="flex justify-between items-end print:hidden">
         <div>
-          <h1 className="font-headline text-4xl font-bold tracking-tight">CV Generator</h1>
+          <h1 className="font-headline text-4xl font-bold tracking-tight">CV Builder</h1>
           <p className="text-muted-foreground text-sm">One profile. Unlimited targeted applications.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant={viewMode === "visual" ? "default" : "outline"} onClick={() => setViewMode("visual")}>Visual Preview</Button>
-          <Button variant={viewMode === "markdown" ? "default" : "outline"} onClick={handleGenerateMarkdown}>AI Markdown</Button>
-          <Button variant="secondary" onClick={handleDownload} className="bg-primary hover:bg-primary/90">
+          <Button 
+            variant="secondary" 
+            onClick={handleRunOptimization} 
+            disabled={generating}
+            className="bg-accent/10 hover:bg-accent/20 text-accent border border-accent/20"
+          >
+            {generating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
+            Run Targeted Optimization
+          </Button>
+          <Button variant="default" onClick={handleDownload} className="bg-primary hover:bg-primary/90">
             <Download className="h-4 w-4 mr-2" /> Export PDF
           </Button>
         </div>
@@ -209,13 +208,12 @@ export default function GeneratorPage() {
           <Card className="glass-card border-accent/20 bg-accent/5">
             <CardHeader>
               <CardTitle className="text-lg font-headline flex items-center gap-2">
-                <Target className="h-4 w-4 text-accent" /> Optimize for Target
+                <Target className="h-4 w-4 text-accent" /> Target Job Role
               </CardTitle>
-              <CardDescription className="text-[10px] uppercase tracking-wider">AI will re-prioritize your profile</CardDescription>
+              <CardDescription className="text-[10px] uppercase tracking-wider">AI will re-prioritize your profile for this</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-xs">Target Job Role</Label>
                 <Select value={targetRole} onValueChange={setTargetRole}>
                   <SelectTrigger className="bg-background/50 border-white/10">
                     <SelectValue />
@@ -230,7 +228,6 @@ export default function GeneratorPage() {
               </div>
               {targetRole === "custom" && (
                 <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
-                  <Label className="text-xs">Specify Role</Label>
                   <Input 
                     placeholder="e.g. AI Engineer" 
                     value={customTargetRole} 
@@ -302,10 +299,26 @@ export default function GeneratorPage() {
 
         <main className="lg:col-span-2 space-y-6 print:w-full print:m-0">
           <div className="flex items-center justify-between print:hidden">
-             <h2 className="font-headline text-2xl font-bold">Draft Preview</h2>
-             {viewMode === "markdown" && content && (
-               <Button variant="outline" size="sm" onClick={handleCopy}>
-                 {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />} Copy Markdown
+             <div className="flex gap-4 items-center">
+               <h2 className="font-headline text-2xl font-bold">Draft Preview</h2>
+               <div className="flex bg-muted p-1 rounded-md h-9">
+                 <button 
+                   onClick={() => setViewMode("visual")} 
+                   className={`px-3 text-xs font-bold rounded-sm transition-all ${viewMode === "visual" ? "bg-background shadow-sm" : "opacity-50"}`}
+                 >
+                   Visual
+                 </button>
+                 <button 
+                   onClick={() => setViewMode("markdown")} 
+                   className={`px-3 text-xs font-bold rounded-sm transition-all ${viewMode === "markdown" ? "bg-background shadow-sm" : "opacity-50"}`}
+                 >
+                   Markdown
+                 </button>
+               </div>
+             </div>
+             {viewMode === "markdown" && optimizedData && (
+               <Button variant="outline" size="sm" onClick={handleCopyMarkdown}>
+                 {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />} Copy Optimized Markdown
                </Button>
              )}
           </div>
@@ -316,16 +329,22 @@ export default function GeneratorPage() {
                 {renderVisualTemplate()}
               </div>
             ) : (
-              <div className="p-12 prose prose-invert max-w-none whitespace-pre-wrap font-mono text-sm print:hidden text-black">
-                {content || "Specify a Target Role and click 'AI Markdown' to see the optimized analysis."}
+              <div className="p-12 prose prose-invert max-w-none whitespace-pre-wrap font-mono text-sm print:hidden text-muted-foreground">
+                {optimizedData?.markdownContent || "Click 'Run Targeted Optimization' to generate optimized markdown."}
               </div>
             )}
 
             {generating && (
-              <div className="absolute inset-0 bg-background/60 backdrop-blur-sm flex items-center justify-center z-20 print:hidden">
-                <div className="flex flex-col items-center gap-4">
-                  <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                  <p className="text-sm font-bold animate-pulse">Tailoring CV for {customTargetRole || targetRole}...</p>
+              <div className="absolute inset-0 bg-background/60 backdrop-blur-sm flex items-center justify-center z-20 print:hidden text-center">
+                <div className="flex flex-col items-center gap-6 p-10 bg-card border border-white/10 rounded-2xl shadow-2xl">
+                  <div className="relative">
+                    <Loader2 className="h-16 w-16 animate-spin text-primary" />
+                    <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-accent animate-pulse" />
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xl font-headline font-bold">AI Optimization Engine</p>
+                    <p className="text-sm text-muted-foreground">Tailoring achievements and reordering skills for <br/><span className="text-accent font-bold">{customTargetRole || targetRole}</span>...</p>
+                  </div>
                 </div>
               </div>
             )}

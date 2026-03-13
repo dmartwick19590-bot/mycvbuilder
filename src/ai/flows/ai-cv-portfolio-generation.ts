@@ -1,9 +1,9 @@
 'use server';
 /**
- * @fileOverview This file provides AI capabilities to generate customized professional outputs
- * such as CVs, portfolio content, or LinkedIn summaries based on user career data.
+ * @fileOverview This file provides AI capabilities to generate optimized professional career data
+ * tailored for a specific job role.
  *
- * - aiCvPortfolioGeneration - A function that handles the generation of professional content.
+ * - aiCvPortfolioGeneration - A function that handles the optimization of professional content.
  * - AiCvPortfolioGenerationInput - The input type for the aiCvPortfolioGeneration function.
  * - AiCvPortfolioGenerationOutput - The return type for the aiCvPortfolioGeneration function.
  */
@@ -12,6 +12,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const ProjectInputSchema = z.object({
+  id: z.string(),
   name: z.string().describe('The name of the project.'),
   description: z.string().describe('Brief description of the project.'),
   client: z.string().optional().describe('The client for whom the project was done.'),
@@ -25,6 +26,7 @@ const ProjectInputSchema = z.object({
 });
 
 const ExperienceInputSchema = z.object({
+  id: z.string(),
   company: z.string(),
   role: z.string(),
   startDate: z.string(),
@@ -36,6 +38,7 @@ const ExperienceInputSchema = z.object({
 });
 
 const EducationInputSchema = z.object({
+  id: z.string(),
   institution: z.string(),
   degree: z.string(),
   field: z.string(),
@@ -45,6 +48,7 @@ const EducationInputSchema = z.object({
 });
 
 const SkillInputSchema = z.object({
+  id: z.string(),
   name: z.string(),
   category: z.string(),
 });
@@ -65,37 +69,17 @@ const AiCvPortfolioGenerationInputSchema = z.object({
   projects: z.array(ProjectInputSchema).describe('A list of projects.'),
   education: z.array(EducationInputSchema).optional().describe('User education background.'),
   skills: z.array(SkillInputSchema).optional().describe('User skills list.'),
-  certifications: z.array(z.object({
-    name: z.string(),
-    issuer: z.string(),
-    date: z.string(),
-  })).optional(),
-  languages: z.array(z.object({
-    name: z.string(),
-    proficiency: z.string(),
-  })).optional(),
-  awards: z.array(z.object({
-    title: z.string(),
-    issuer: z.string(),
-    date: z.string(),
-  })).optional(),
-  volunteer: z.array(z.object({
-    role: z.string(),
-    organization: z.string(),
-    date: z.string(),
-  })).optional(),
-  publications: z.array(z.object({
-    title: z.string(),
-    publisher: z.string(),
-    date: z.string(),
-  })).optional(),
   outputFormat: z.enum(['CV', 'Portfolio', 'LinkedIn']).describe('The desired format for the output.'),
   style: z.enum(['Minimal', 'Developer', 'Executive', 'Freelancer']).optional().describe('The professional style or template persona.'),
 });
 export type AiCvPortfolioGenerationInput = z.infer<typeof AiCvPortfolioGenerationInputSchema>;
 
 const AiCvPortfolioGenerationOutputSchema = z.object({
-  generatedContent: z.string().describe('The AI-generated professional content.'),
+  optimizedSummary: z.string().describe('An AI-optimized professional summary tailored for the target role.'),
+  optimizedSkills: z.array(SkillInputSchema).describe('Reordered skills list prioritizing those most relevant to the target role.'),
+  optimizedExperiences: z.array(ExperienceInputSchema).describe('Tailored work experiences with rewritten, impact-focused achievement bullets.'),
+  optimizedProjects: z.array(ProjectInputSchema).describe('Prioritized projects with tailored descriptions and achievements.'),
+  markdownContent: z.string().describe('A full markdown representation of the optimized CV.'),
 });
 export type AiCvPortfolioGenerationOutput = z.infer<typeof AiCvPortfolioGenerationOutputSchema>;
 
@@ -107,26 +91,19 @@ const aiCvPortfolioGenerationPrompt = ai.definePrompt({
   name: 'aiCvPortfolioGenerationPrompt',
   input: { schema: AiCvPortfolioGenerationInputSchema },
   output: { schema: AiCvPortfolioGenerationOutputSchema },
-  prompt: `You are an expert career coach and technical resume writer acting as a CV Template Engine.
-Your task is to generate professional content based on a structured career database.
+  prompt: `You are an expert career coach and technical resume architect.
+Your task is to transform a "Master Career Profile" into a "Targeted Optimized CV" for a specific job application.
 
 ---
 TARGET ROLE: {{{targetRole}}}
-(Crucial: If a target role is provided, re-prioritize and optimize all sections below to highlight skills and projects most relevant to this specific role.)
+(Crucial: If a target role is provided, you MUST re-prioritize and optimize all sections to highlight skills and projects most relevant to this specific role.)
 
 ---
 USER PROFILE:
 Name: {{{userName}}}
 Current Role: {{{userRole}}}
 Experience: {{{yearsExperience}}} years
-Email: {{{email}}}
-Phone: {{{phone}}}
-Location: {{{location}}}
-LinkedIn: {{{linkedin}}}
-Portfolio: {{{website}}}
-GitHub: {{{github}}}
 Summary: {{{summary}}}
-Template Style: {{{style}}}
 
 ---
 SKILLS:
@@ -135,21 +112,11 @@ SKILLS:
 {{/each}}
 
 ---
-EDUCATION:
-{{#each education}}
-- {{{degree}}} in {{{field}}}, {{{institution}}} ({{{startDate}}} - {{#if endDate}}{{{endDate}}}{{else}}Present{{/if}})
-  {{#each achievements}}
-  - {{{this}}}
-  {{/each}}
-{{/each}}
-
----
 WORK EXPERIENCE:
 {{#each experiences}}
   Company: {{{company}}}
   Role: {{{role}}}
   Dates: {{{startDate}}} - {{#if endDate}}{{{endDate}}}{{else}}Present{{/if}}
-  Location: {{{location}}}
   Achievements:
   {{#each achievements}}
     - {{{this}}}
@@ -162,11 +129,7 @@ PROJECTS:
 {{#each projects}}
   Project Name: {{{name}}}
   Description: {{{description}}}
-  Role: {{{role}}}
   Tech Stack: {{{techStack}}}
-  Client: {{{client}}}
-  Problem: {{{problemSolved}}}
-  Solution: {{{solution}}}
   Achievements:
   {{#each achievements}}
     - {{{this}}}
@@ -174,24 +137,15 @@ PROJECTS:
   ---
 {{/each}}
 
----
-ADDITIONAL:
-{{#if certifications}}Certifications: {{#each certifications}}{{{name}}} ({{{issuer}}}), {{/each}}{{/if}}
-{{#if languages}}Languages: {{#each languages}}{{{name}}} ({{{proficiency}}}), {{/each}}{{/if}}
+### TARGETED OPTIMIZATION TASKS:
+1. **Reorder Skills**: Put the skills most relevant to "{{{targetRole}}}" at the top of the list.
+2. **Highlight Projects**: Sort projects so the most relevant to "{{{targetRole}}}" appear first. Ensure their descriptions emphasize tech used in the target role.
+3. **Rewrite Summary & Bullets**: 
+   - Rewrite the "Optimized Summary" to explicitly mention how the user's background fits the "{{{targetRole}}}".
+   - Rewrite achievement bullets in Experiences and Projects to be impact-focused and mention tools or outcomes relevant to the target role.
+4. **Markdown Content**: Generate a professional markdown version of the CV using the Template Style "{{{style}}}".
 
----
-
-Generate content for a "{{{outputFormat}}}" based on the Template Style "{{{style}}}".
-
-### OPTIMIZATION INSTRUCTIONS:
-- If Target Role is "{{{targetRole}}}", rewrite bullet points to focus on outcomes and tech relevant to this role.
-- Re-order skills so the most relevant to "{{{targetRole}}}" appear first.
-- Re-order projects so the most relevant to "{{{targetRole}}}" are highlighted.
-
-### STYLE-SPECIFIC RENDERING INSTRUCTIONS:
-(If style is Minimal, Developer, Executive, or Freelancer, follow those specific layout rules as previously defined, while maintaining the target role optimization).
-
-Your output should strictly be the generated content without conversational text. Adhere to standard markdown for headers (e.g., # Header, ## Subheader).`,
+Your output should strictly match the JSON schema.`,
 });
 
 const aiCvPortfolioGenerationFlow = ai.defineFlow(
