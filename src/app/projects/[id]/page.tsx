@@ -37,22 +37,25 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const [isGeneratingCaseStudy, setIsGeneratingCaseStudy] = useState(false)
 
   useEffect(() => {
-    const allProjects = getProjects()
-    const foundProject = allProjects.find(p => p.id === id)
-    
-    if (!foundProject) {
-      toast({
-        title: "Project not found",
-        description: "Redirecting to projects list.",
-        variant: "destructive"
-      })
-      router.push("/projects")
-      return
-    }
+    const fetchData = async () => {
+      const allProjects = await getProjects()
+      const foundProject = allProjects.find(p => p.id === id)
+      
+      if (!foundProject) {
+        toast({
+          title: "Project not found",
+          description: "Redirecting to projects list.",
+          variant: "destructive"
+        })
+        router.push("/projects")
+        return
+      }
 
-    setProject(foundProject)
-    const allLogs = getLogs()
-    setProjectLogs(allLogs.filter(l => l.projectId === id))
+      setProject(foundProject)
+      const allLogs = await getLogs()
+      setProjectLogs(allLogs.filter(l => l.projectId === id))
+    }
+    fetchData()
   }, [id, router, toast])
 
   const handleRefineWithAI = async () => {
@@ -69,7 +72,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       })
 
       if (result.achievementStatements) {
-        updateProject(project.id, { achievements: result.achievementStatements })
+        await updateProject(project.id, { achievements: result.achievementStatements })
         setProject({ ...project, achievements: result.achievementStatements })
         toast({
           title: "CV Bullets Generated",
@@ -108,9 +111,9 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         existingSolution: project.solution
       })
 
-      updateProject(project.id, {
-        problemSolved: result.problem;
-        solution: result.solution;
+      await updateProject(project.id, {
+        problemSolved: result.problem,
+        solution: result.solution
       })
       
       setProject({ 
