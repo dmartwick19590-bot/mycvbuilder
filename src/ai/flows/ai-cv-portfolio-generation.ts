@@ -174,6 +174,15 @@ const aiCvPortfolioGenerationFlow = ai.defineFlow(
   },
   async (input) => {
     try {
+      // Pre-flight validation
+      if (!input.userName) {
+        throw new Error("User name is missing from profile.");
+      }
+      
+      if (!input.projects?.length && !input.experiences?.length) {
+        throw new Error("Please add at least one project or work experience to your profile before optimizing.");
+      }
+
       // Prevent token overflow on massive job descriptions
       if (input.jobDescription) {
         input.jobDescription = input.jobDescription.slice(0, 4000);
