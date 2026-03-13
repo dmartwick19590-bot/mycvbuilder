@@ -82,6 +82,8 @@ const AiCvPortfolioGenerationOutputSchema = z.object({
   optimizedProjects: z.array(ProjectInputSchema).describe('Prioritized projects with tailored descriptions and achievements.'),
   suggestedServices: z.array(z.string()).optional().describe('A list of 3-5 specialized services offered by the user.'),
   markdownContent: z.string().describe('A full markdown representation of the optimized CV.'),
+  matchScore: z.number().min(0).max(100).describe('A percentage match score (0-100) between the user profile and the target role/job description.'),
+  improvementSuggestions: z.array(z.string()).describe('Specific suggestions to improve the match, such as missing keywords or skills to highlight.'),
 });
 export type AiCvPortfolioGenerationOutput = z.infer<typeof AiCvPortfolioGenerationOutputSchema>;
 
@@ -127,6 +129,10 @@ JOB DESCRIPTION:
 
 5. **SUGGESTED SERVICES (For Freelancer style)**:
    - Generate a list of 3-5 specific services the user can offer based on their history.
+
+6. **MATCH SCORING & GAP ANALYSIS**:
+   - Calculate a "matchScore" (0-100) based on how well the user's current data matches the target role and job description.
+   - Provide "improvementSuggestions" (3-5 items) highlighting missing keywords, skills to learn, or specific achievements to add to increase the match score.
 
 ---
 MASTER DATA FOR PROCESSING:

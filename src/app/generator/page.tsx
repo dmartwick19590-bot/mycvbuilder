@@ -13,7 +13,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { Wand2, Loader2, Copy, Check, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download, Target, Sparkles, Layout, ChevronRight, FileSearch } from "lucide-react"
+import { Progress } from "@/components/ui/progress"
+import { Wand2, Loader2, Copy, Check, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download, Target, Sparkles, Layout, ChevronRight, FileSearch, Lightbulb } from "lucide-react"
 import { aiCvPortfolioGeneration, AiCvPortfolioGenerationOutput } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -123,7 +124,7 @@ export default function GeneratorPage() {
       setOptimizedData(result)
       toast({ 
         title: `Optimized for ${finalTarget}`, 
-        description: showJobMatching ? "CV tailored to job description keywords." : "Skills and achievements have been re-prioritized." 
+        description: showJobMatching ? "CV tailored and match score calculated." : "Skills and achievements have been re-prioritized." 
       })
     } catch (error) {
       toast({ title: "Optimization Failed", variant: "destructive" })
@@ -209,6 +210,33 @@ export default function GeneratorPage() {
 
       <div className="grid gap-10 lg:grid-cols-3 print:block">
         <aside className="lg:col-span-1 space-y-8 print:hidden">
+          {/* AI Match Score Card */}
+          {optimizedData && (
+            <Card className="glass-card border-accent/20 bg-accent/5 animate-in fade-in slide-in-from-left-4 duration-500">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-headline flex items-center justify-between">
+                  <span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-accent" /> CV Match Score</span>
+                  <span className="text-2xl font-black text-accent">{optimizedData.matchScore}%</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Progress value={optimizedData.matchScore} className="h-2 bg-white/5" />
+                <div className="space-y-3 pt-2">
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                    <Lightbulb className="h-3 w-3" /> Improvement Suggestions
+                  </h4>
+                  <ul className="space-y-2">
+                    {optimizedData.improvementSuggestions.map((suggestion, i) => (
+                      <li key={i} className="text-xs text-foreground/80 flex gap-2 leading-relaxed">
+                        <span className="text-accent mt-1">•</span> {suggestion}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Target Role & AI Matching */}
           <Card className="glass-card border-primary/20 bg-primary/5">
             <CardHeader className="pb-3">
@@ -253,12 +281,17 @@ export default function GeneratorPage() {
                 {showJobMatching && (
                   <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
                     <Label className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Paste Job Description</Label>
-                    <Textarea 
-                      placeholder="Paste the job posting text here to extract keywords and optimize for ATS..."
-                      value={jobDescription}
-                      onChange={(e) => setJobDescription(e.target.value)}
-                      className="min-h-[120px] bg-background/50 border-white/10 text-xs leading-relaxed"
-                    />
+                    <div className="relative">
+                      <Textarea 
+                        placeholder="Paste the job posting text here to extract keywords and optimize for ATS..."
+                        value={jobDescription}
+                        onChange={(e) => setJobDescription(e.target.value)}
+                        className="min-h-[120px] bg-background/50 border-white/10 text-xs leading-relaxed pb-8"
+                      />
+                      <div className="absolute bottom-2 right-2 flex items-center gap-1">
+                        <span className="text-[8px] uppercase font-bold text-muted-foreground bg-white/5 px-2 py-0.5 rounded">ATS Optimization ON</span>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -371,7 +404,7 @@ export default function GeneratorPage() {
                     <p className="text-xl font-headline font-bold">AI Matching Engine</p>
                     <p className="text-sm text-muted-foreground italic">
                       {showJobMatching 
-                        ? "Scanning job description for keywords and re-prioritizing your career data..." 
+                        ? "Extracting keywords, calculating match score, and re-prioritizing your career data..." 
                         : `Tailoring achievements and reordering skills for ${customTargetRole || targetRole}...`}
                     </p>
                   </div>
