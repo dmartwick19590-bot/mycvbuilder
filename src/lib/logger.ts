@@ -1,5 +1,10 @@
 import { createClient } from "@/lib/supabase/server"
 
+/**
+ * @fileOverview Server-side logging utility for AI and system events.
+ * This file is designed to be called from Server Actions and Server Components.
+ */
+
 export async function logAIRequest(data: {
   userId?: string
   model: string
@@ -11,17 +16,44 @@ export async function logAIRequest(data: {
   prompt_tokens?: number
   completion_tokens?: number
 }) {
-  const supabase = await createClient()
+  try {
+    const supabase = await createClient()
 
-  await supabase.from("ai_requests").insert({
-    user_id: data.userId,
-    model: data.model,
-    status: data.status,
-    latency_ms: data.latency,
-    error: data.error ?? null,
-    prompt_text: data.prompt_text,
-    response_text: data.response_text,
-    prompt_tokens: data.prompt_tokens,
-    completion_tokens: data.completion_tokens
-  })
+    await supabase.from("ai_requests").insert({
+      user_id: data.userId,
+      model: data.model,
+      status: data.status,
+      latency_ms: data.latency,
+      error: data.error ?? null,
+      prompt_text: data.prompt_text,
+      response_text: data.response_text,
+      prompt_tokens: data.prompt_tokens,
+      completion_tokens: data.completion_tokens
+    })
+  } catch (err) {
+    console.error("Failed to log AI request to Supabase:", err)
+  }
+}
+
+export async function logAIError(data: {
+  userId?: string
+  error_type: string
+  message: string
+  stack?: string
+  payload?: any
+}) {
+  try {
+    const supabase = await createClient()
+
+    await supabase.from("ai_errors").insert({
+      user_id: data.userId,
+      error_type: data.error_type,
+      message: data.message,
+      stack: data.stack,
+      payload: data.payload,
+      created_at: new Date().toISOString()
+    })
+  } catch (err) {
+    console.error("Failed to log AI error to Supabase:", err)
+  }
 }

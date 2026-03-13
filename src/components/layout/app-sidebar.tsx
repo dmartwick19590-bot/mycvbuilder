@@ -61,7 +61,7 @@ export function AppSidebar() {
     ? session.user.email.split('@')[0] 
     : null;
 
-  // Prevent hydration mismatch by returning null until mounted
+  // Prevent hydration mismatch by returning a placeholder until mounted
   if (!mounted) {
     return (
       <Sidebar collapsible="icon" className="border-r border-slate-200 bg-white">

@@ -9,8 +9,7 @@ import { z } from 'zod';
 import { analyzeJob } from './ai-job-analyzer';
 import { optimizeCv } from './ai-cv-optimizer';
 import { scoreAts } from './ai-ats-scorer';
-import { logAiError } from '@/lib/observability';
-import { logAIRequest } from '@/lib/logger';
+import { logAIRequest, logAIError } from '@/lib/logger';
 import { retryAI } from '@/lib/ai-retry';
 
 const ProjectInputSchema = z.object({
@@ -152,7 +151,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     });
 
     // Log failure for forensic debugging
-    logAiError({
+    await logAIError({
       error_type: 'AI_GENERATION_FAILED',
       message: errorMsg,
       stack: error instanceof Error ? error.stack : undefined,
