@@ -117,7 +117,7 @@ export default function GeneratorPage() {
   const { toast } = useToast()
 
   // Job Queue Management
-  const [currentJobId, setCurrentJobId] = useState<string | null>(null)
+  const [jobIdInProgress, setJobIdInProgress] = useState<string | null>(null)
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
@@ -169,13 +169,19 @@ export default function GeneratorPage() {
       if (job.status === 'completed' && job.result) {
         setOptimizedData(job.result)
         setGenerating(false)
-        setCurrentJobId(null)
-        if (pollingInterval.current) clearInterval(pollingInterval.current)
+        setJobIdInProgress(null)
+        if (pollingInterval.current) {
+          clearInterval(pollingInterval.current)
+          pollingInterval.current = null
+        }
         toast({ title: "Optimization complete", description: "Your profile has been tailored via the job queue." })
       } else if (job.status === 'failed') {
         setGenerating(false)
-        setCurrentJobId(null)
-        if (pollingInterval.current) clearInterval(pollingInterval.current)
+        setJobIdInProgress(null)
+        if (pollingInterval.current) {
+          clearInterval(pollingInterval.current)
+          pollingInterval.current = null
+        }
         toast({ title: "Optimization failed", variant: "destructive", description: job.error || "Unknown error occurred during processing." })
       }
     } catch (error) {
@@ -218,10 +224,9 @@ export default function GeneratorPage() {
 
       // Step 1: Submit to Queue
       const jobId = await createAIJob('cv_optimization', payload)
-      setCurrentJobId(jobId)
+      setJobIdInProgress(jobId)
 
       // Step 2: Start Background Processing (Simulated Workers)
-      // In a production environment with Inngest, this would be triggered by a webhook
       (async () => {
         try {
           await updateAIJob(jobId, { status: 'processing' } as any)
@@ -255,7 +260,9 @@ export default function GeneratorPage() {
 
   useEffect(() => {
     return () => {
-      if (pollingInterval.current) clearInterval(pollingInterval.current)
+      if (pollingInterval.current) {
+        clearInterval(pollingInterval.current)
+      }
     }
   }, [])
 
@@ -599,7 +606,7 @@ export default function GeneratorPage() {
                   <div className="space-y-2">
                     <h3 className="text-xl font-black tracking-tight">AI Job Queue</h3>
                     <p className="text-sm text-slate-500 leading-relaxed font-medium">
-                      {currentJobId ? "Job in progress. This prevents timeouts and ensures full context analysis." : "Submitting to infrastructure..."}
+                      {jobIdInProgress ? "Job in progress. This prevents timeouts and ensures full context analysis." : "Submitting to infrastructure..."}
                     </p>
                     <div className="pt-2 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
                       <Clock className="h-3 w-3" /> Asynchronous Processing
