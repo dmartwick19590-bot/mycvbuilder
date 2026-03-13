@@ -50,7 +50,7 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
           </div>
           <div className="flex flex-col items-end gap-3 max-w-[240px] pt-2">
             <div className="flex items-center gap-2 text-right justify-end group">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 group-hover:text-primary transition-colors break-all">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 group-hover:text-primary transition-colors break-all overflow-wrap-anywhere">
                 {profile.email}
               </span>
               <Mail className="h-3.5 w-3.5 shrink-0 text-slate-300" />

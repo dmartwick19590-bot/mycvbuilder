@@ -1,11 +1,10 @@
 'use server';
 /**
- * @fileOverview This file provides AI capabilities to generate optimized professional career data
- * tailored for a specific job role and job description.
+ * @fileOverview This file provides ATS-intelligent AI capabilities to generate optimized professional career data.
  *
- * - aiCvPortfolioGeneration - A function that handles the optimization of professional content.
- * - AiCvPortfolioGenerationInput - The input type for the aiCvPortfolioGeneration function.
- * - AiCvPortfolioGenerationOutput - The return type for the aiCvPortfolioGeneration function.
+ * - aiCvPortfolioGeneration - Master flow that performs JD analysis, CV optimization, and ATS match scoring.
+ * - AiCvPortfolioGenerationInput - The input type for the optimization engine.
+ * - AiCvPortfolioGenerationOutput - The comprehensive output including optimized data, match score, and gap analysis.
  */
 
 import { ai } from '@/ai/genkit';
@@ -95,49 +94,34 @@ const aiCvPortfolioGenerationPrompt = ai.definePrompt({
   name: 'aiCvPortfolioGenerationPrompt',
   input: { schema: AiCvPortfolioGenerationInputSchema },
   output: { schema: AiCvPortfolioGenerationOutputSchema },
-  prompt: `You are an expert career coach and technical resume architect. 
-Your goal is to optimize a candidate's profile for a specific target role and style, specifically matching for ATS keywords found in a job description if provided.
+  prompt: `You are an expert ATS (Applicant Tracking System) architect and technical career coach. 
+Your goal is to optimize a candidate's profile for a specific target role and style, maximizing for ATS compatibility.
 
----
+### STAGE 1: JOB INTELLIGENCE
+Analyze the TARGET ROLE and JOB DESCRIPTION below. Extract key hard skills, technologies, frameworks, and core ATS keywords.
+
 TARGET ROLE: {{{targetRole}}}
 STYLE: {{{style}}}
 
 {{#if jobDescription}}
 JOB DESCRIPTION:
 {{{jobDescription}}}
-(CRITICAL: Analyze this text. Extract core technologies, soft skills, and requirements. You MUST re-prioritize and re-order everything to match these keywords.)
 {{/if}}
 
-### OPTIMIZATION STRATEGY:
+### STAGE 2: CONTENT OPTIMIZATION
+1. **REORDER SKILLS**: Move skills directly found in the Job Description to the top.
+2. **SORT PROJECTS**: Prioritize projects that demonstrate the most relevant technologies.
+3. **REWRITE ACHIEVEMENTS**: Use quantifiable results and specific technical vocabulary from the JD (e.g., if they mention "Scalability", highlight scale in the achievements).
+4. **TAILORED SUMMARY**: Write a summary that incorporates 2-3 high-value JD keywords naturally.
 
-1. **REORDER SKILLS (PRIORITY #1)**: 
-   - Move skills directly required for "{{{targetRole}}}" and those found in the "JOB DESCRIPTION" to the top.
-   - For a Freelancer, prioritize technical tools that can be sold as "Services".
-
-2. **SORT PROJECTS (PRIORITY #2)**:
-   - Sort "optimizedProjects" such that projects best demonstrating skills mentioned in the job description appear first.
-   - For Freelancers, this section is CRITICAL and should be highly detailed.
-
-3. **TAILORED SUMMARY**:
-   - Write a high-impact "Optimized Summary". 
-   - Incorporate 2-3 key keywords from the Job Description naturally.
-   - If style is "Freelancer", write as a Consultant offering solutions.
-
-4. **REWRITE ACHIEVEMENTS**:
-   - Focus on quantifiable results.
-   - Use the specific technical vocabulary from the Job Description (e.g., if they say "UI performance", mention "performance optimization" in achievements).
-
-5. **SUGGESTED SERVICES (For Freelancer style)**:
-   - Generate a list of 3-5 specific services the user can offer based on their history.
-
-6. **MATCH SCORING & GAP ANALYSIS**:
-   - Calculate a "matchScore" (0-100) based on how well the user's current data matches the target role and job description.
-   - Provide "improvementSuggestions" (3-5 items) highlighting missing keywords, skills to learn, or specific achievements to add to increase the match score.
+### STAGE 3: MATCH SCORING & GAP ANALYSIS
+1. **MATCH SCORE**: Calculate a percentage (0-100) based on how well the candidate's existing data matches the JD requirements.
+2. **IMPROVEMENT SUGGESTIONS**: Identify 3-5 specific gaps (e.g., "Missing Experience with Docker", "Add more quantifiable metrics to achievements").
 
 ---
-CRITICAL: You MUST preserve the exact "id" field for every Experience, Project, Skill, and Education item in your JSON response.
+CRITICAL: You MUST preserve the exact "id" field for every Experience, Project, Skill, and Education item.
 
-MASTER DATA FOR PROCESSING:
+MASTER DATA:
 
 SKILLS:
 {{#each skills}}
@@ -174,13 +158,13 @@ const aiCvPortfolioGenerationFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      // Pre-flight validation
+      // Pre-flight validation to prevent token waste and 500 errors
       if (!input.userName) {
-        throw new Error("User name is missing from profile.");
+        throw new Error("User name is missing from profile. Please update your Basic Profile first.");
       }
       
       if (!input.projects?.length && !input.experiences?.length) {
-        throw new Error("Please add at least one project or work experience to your profile before optimizing.");
+        throw new Error("Please add at least one project or work experience to your profile before running ATS optimization.");
       }
 
       // Prevent token overflow on massive job descriptions
@@ -189,11 +173,11 @@ const aiCvPortfolioGenerationFlow = ai.defineFlow(
       }
 
       const { output } = await aiCvPortfolioGenerationPrompt(input);
-      if (!output) throw new Error('AI returned empty output');
+      if (!output) throw new Error('AI engine returned empty output. Please try again.');
       return output;
     } catch (error) {
       console.error('AI OPTIMIZATION ERROR:', error);
-      throw new Error(error instanceof Error ? error.message : 'AI optimization failed');
+      throw new Error(error instanceof Error ? error.message : 'AI optimization failed due to an internal server error.');
     }
   },
 );
