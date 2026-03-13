@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
-import { Wand2, Loader2, Copy, Check, Linkedin, Globe, AlertCircle, FileText, Briefcase, User } from "lucide-react"
+import { Wand2, Loader2, Copy, Check, Linkedin, Globe, AlertCircle, FileText, Briefcase, User, ShieldCheck, Cpu, TrendingUp, Users } from "lucide-react"
 import { aiCvPortfolioGeneration } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -213,16 +213,21 @@ export default function GeneratorPage() {
             <CardContent>
               <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="space-y-3">
                 {[
-                  { id: "Minimal", desc: "Clean and extremely concise" },
-                  { id: "Developer", desc: "Technical and stack-focused" },
-                  { id: "Executive", desc: "Leadership and metric-driven" },
-                  { id: "Freelancer", desc: "Client and service-oriented" }
+                  { id: "Minimal", desc: "Clean, ATS-friendly, corporate layout", icon: ShieldCheck },
+                  { id: "Developer", desc: "Technical, stack, and GitHub focused", icon: Cpu },
+                  { id: "Executive", desc: "Leadership, metrics, and business impact", icon: TrendingUp },
+                  { id: "Freelancer", desc: "Client, service, and outcome oriented", icon: Users }
                 ].map((style) => (
                   <div key={style.id} className="flex items-center space-x-3 p-3 rounded-lg border border-white/5 hover:bg-white/5 transition-colors">
                     <RadioGroupItem value={style.id} id={`style-${style.id.toLowerCase()}`} />
-                    <Label htmlFor={`style-${style.id.toLowerCase()}`} className="cursor-pointer flex-1">
-                      <p className="text-sm font-bold">{style.id}</p>
-                      <p className="text-[10px] text-muted-foreground">{style.desc}</p>
+                    <Label htmlFor={`style-${style.id.toLowerCase()}`} className="cursor-pointer flex-1 flex items-start gap-3">
+                      <div className="mt-0.5 p-1.5 bg-primary/10 rounded-md">
+                        <style.icon className="h-3.5 w-3.5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold">{style.id}</p>
+                        <p className="text-[10px] text-muted-foreground">{style.desc}</p>
+                      </div>
                     </Label>
                   </div>
                 ))}

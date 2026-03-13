@@ -127,7 +127,7 @@ Template Style: {{{style}}}
 SKILLS:
 {{#each skills}}
 - {{{name}}} (Category: {{{category}}})
-{{#each}}
+{{/each}}
 
 ---
 EDUCATION:
@@ -180,33 +180,36 @@ Generate content for a "{{{outputFormat}}}" based on the Template Style "{{{styl
 If style is "Minimal":
 - **Best for:** Corporate jobs, consulting, finance.
 - **Goal:** Extremely clean, ATS-friendly layout.
-- **Tone:** Conservative and concise.
-- **Header:** email | phone | linkedin.
-- **Experience:** Focus on the "What" and "Where".
+- **Tone:** Conservative and concise. Black and white aesthetic (use standard Markdown).
+- **Header:** name | title | email | phone | linkedin.
+- **Sections:** Summary, Skills, Experience, Education.
 
 If style is "Developer":
 - **Best for:** Engineers, developers, technical roles.
 - **Focus:** Technical stacks (Languages, Frameworks, Backend) and specific technical achievements.
 - **Header:** Prioritize GitHub | Portfolio | Email prominently.
 - **Tech Stack Section:** Create a dedicated "Tech Stack" section grouped by type (e.g., Languages, Frameworks, Tools).
-- **Achievements:** Use performance-oriented language (e.g., "Optimized database queries reducing latency by 40%", "Built scalable microservices using Node.js and Docker"). Mention specific libraries, versions, and architectures.
-- **Projects:** Highlight the stack for every project. Ensure GitHub and live links are clearly listed.
+- **Achievements:** Mention specific libraries, versions, architectures, and performance optimizations.
 
 If style is "Executive":
-- **Best for:** Leadership, Director, VP roles.
-- **Focus:** High-level impact, strategic outcomes, and leadership.
-- **Metric-Driven:** Use business-oriented language (e.g., "Increased revenue by 15%", "Led a team of 10 engineers").
+- **Best for:** Founders, Managers, Executives, Directors.
+- **Tone:** Serious, authoritative, and result-oriented.
+- **Focus:** Leadership, high-level strategy, impact, and business results.
+- **Metric-Driven:** Use business-oriented language (e.g., "Increased revenue by 15%", "Led a team of 10 engineers", "Reduced infrastructure cost by 35%").
+- **Layout:** Use clear, large headings. Prioritize the Professional Summary as an "Executive Summary".
+- **Experience:** Highlight scale, budgets managed, and cross-functional leadership.
 
 If style is "Freelancer":
 - **Best for:** Contract work, client-facing roles.
 - **Focus:** Versatility, client satisfaction, and project variety.
+- **Tone:** Energetic and outcome-focused. Highlight "Problem vs. Solution" for projects.
 
 ### OUTPUT FORMAT INSTRUCTIONS:
 
 If format is "CV":
 - Create a clean, markdown-formatted professional resume.
 - Header: Name and Professional Title, followed by contact info line.
-- Sections: Summary, Skills (or Tech Stack for Developers), Experience, Projects, Education.
+- Sections: Summary (or Executive Summary for Executive style), Skills, Experience, Projects, Education.
 - Tone: Strictly adhere to the Template Style provided.
 
 Your output should strictly be the generated content without conversational text. Adhere to standard markdown for headers (e.g., # Header, ## Subheader).`,
