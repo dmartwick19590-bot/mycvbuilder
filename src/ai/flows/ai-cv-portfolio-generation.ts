@@ -89,7 +89,7 @@ const AiCvPortfolioGenerationInputSchema = z.object({
     date: z.string(),
   })).optional(),
   outputFormat: z.enum(['CV', 'Portfolio', 'LinkedIn']).describe('The desired format for the output.'),
-  style: z.enum(['Developer', 'Freelancer', 'Startup Founder']).optional().describe('The professional style or persona.'),
+  style: z.enum(['Minimal', 'Developer', 'Executive', 'Freelancer']).optional().describe('The professional style or template persona.'),
 });
 export type AiCvPortfolioGenerationInput = z.infer<typeof AiCvPortfolioGenerationInputSchema>;
 
@@ -106,7 +106,7 @@ const aiCvPortfolioGenerationPrompt = ai.definePrompt({
   name: 'aiCvPortfolioGenerationPrompt',
   input: { schema: AiCvPortfolioGenerationInputSchema },
   output: { schema: AiCvPortfolioGenerationOutputSchema },
-  prompt: `You are an expert career coach and technical resume writer.
+  prompt: `You are an expert career coach and technical resume writer acting as a CV Template Engine.
 Your task is to generate professional content based on a structured career database.
 
 ---
@@ -121,7 +121,7 @@ LinkedIn: {{{linkedin}}}
 Portfolio: {{{website}}}
 GitHub: {{{github}}}
 Summary: {{{summary}}}
-Style: {{{style}}}
+Template Style: {{{style}}}
 
 ---
 SKILLS:
@@ -173,21 +173,43 @@ ADDITIONAL:
 
 ---
 
-Generate content for a "{{{outputFormat}}}" based on the data above.
+Generate content for a "{{{outputFormat}}}" based on the Template Style "{{{style}}}".
+
+### STYLE-SPECIFIC RENDERING INSTRUCTIONS:
+
+If style is "Minimal":
+- Be extremely concise. Use significant white space in your markdown.
+- Summary should be only 1-2 lines.
+- List only the top 3 most relevant skills per category.
+- Focus on the "What" and "Where" over detailed descriptions.
+
+If style is "Developer":
+- Focus heavily on technical stacks and specific technical achievements.
+- Mention specific libraries and architectures in every bullet point.
+- Ensure GitHub and live links are prominent for projects.
+- Use technical terminology accurately (e.g., "reduced latency by 200ms using Redis").
+
+If style is "Executive":
+- Focus on leadership, high-level impact, and strategic outcomes.
+- Use metrics and business-oriented language (e.g., "Increased revenue", "Led a team of 10", "Stakeholder management").
+- Downplay the specific coding tasks; emphasize the business value delivered.
+
+If style is "Freelancer":
+- Focus on versatility, client satisfaction, and project delivery speed.
+- Highlight project variety and the ability to solve specific client problems.
+- Structure sections to emphasize "Services provided" and "Client outcomes".
+
+### OUTPUT FORMAT INSTRUCTIONS:
 
 If format is "CV":
 - Create a clean, markdown-formatted professional resume.
-- Header: Name and Professional Title on top lines.
-- Contact Info: A single line for Email | Phone | LinkedIn | Portfolio.
-- Professional Summary: A high-impact 2-3 sentence paragraph. If the user summary is brief, expand it using their skills and experience.
-- Skills Section: GROUP BY CATEGORY (e.g., Frontend, Backend, Tools). List category name then a comma-separated list of skills.
-- Experience Section: Order chronologically. Use bullet points for achievements.
-- Projects Section: List notable projects with their tech stack.
-- Education Section: Standard format.
-- Tone: Adjust based on Style (Developer: technical/precise, Freelancer: client-focused/versatile, Startup Founder: leadership/impact-driven).
+- Header: Name and Professional Title.
+- Contact Info: Email | Phone | LinkedIn | Portfolio | GitHub.
+- Sections: Summary, Skills (Grouped), Experience (Chronological), Projects, Education.
+- Tone: Strictly adhere to the Template Style provided.
 
 If format is "Portfolio":
-- Create a narrative "About Me" bio and a structured project showcase suitable for a personal website.
+- Create a narrative "About Me" bio and a structured project showcase.
 
 If format is "LinkedIn":
 - Generate a 3-paragraph summary focused on professional trajectory and core value proposition.
