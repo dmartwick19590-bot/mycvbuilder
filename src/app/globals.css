@@ -92,6 +92,14 @@
     border: none !important;
     page-break-after: always;
     break-after: page;
+    overflow: visible !important;
+  }
+
+  /* Force word breaking in print for long strings */
+  .break-words {
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    white-space: normal !important;
   }
 
   /* Prevent sections from breaking awkwardly across pages */

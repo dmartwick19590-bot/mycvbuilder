@@ -40,7 +40,6 @@ import {
 } from "lucide-react"
 import { aiCvPortfolioGeneration, AiCvPortfolioGenerationOutput } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import Link from "next/link"
 import { MinimalTemplate, DeveloperTemplate, ExecutiveTemplate, FreelancerTemplate, AtsTemplate } from "@/components/templates/cv-templates"
@@ -64,6 +63,22 @@ function Page({ children }: { children: React.ReactNode }) {
   return (
     <div className="cv-page shadow-[0_20px_50px_rgba(0,0,0,0.15)] rounded-sm mb-12 overflow-visible print:shadow-none print:m-0 print:rounded-none">
       {children}
+    </div>
+  )
+}
+
+// Document Viewer Area
+function DocumentViewer({ children, zoom, viewMode }: { children: React.ReactNode, zoom: number, viewMode: string }) {
+  return (
+    <div className="flex-1 overflow-y-auto p-12 flex flex-col items-center scroll-smooth print:p-0 print:overflow-visible bg-slate-100/50">
+      <div 
+         className="relative origin-top transition-all duration-300 print:transform-none print:w-full print:bg-white"
+         style={{ 
+           transform: viewMode !== "markdown" ? `scale(${zoom})` : 'none',
+         }}
+      >
+        {children}
+      </div>
     </div>
   )
 }
@@ -495,38 +510,31 @@ export default function GeneratorPage() {
         </header>
 
         {/* DOCUMENT VIEWER AREA */}
-        <div className="flex-1 overflow-y-auto p-12 flex flex-col items-center scroll-smooth print:p-0 print:overflow-visible bg-slate-100/50">
-          <div 
-             className="relative origin-top transition-all duration-300 print:transform-none print:w-full print:bg-white"
-             style={{ 
-               transform: viewMode !== "markdown" ? `scale(${zoom})` : 'none',
-             }}
-          >
-             {viewMode === "markdown" ? (
-               <div className="bg-white rounded-2xl shadow-xl p-16 prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm text-slate-600 w-[1000px]">
-                 {optimizedData?.markdownContent || "# Optimization Required\n\nClick the 'Optimize' button in the left panel to generate your professional narrative."}
-               </div>
-             ) : (
-               renderVisualTemplate()
-             )}
+        <DocumentViewer zoom={zoom} viewMode={viewMode}>
+           {viewMode === "markdown" ? (
+             <div className="bg-white rounded-2xl shadow-xl p-16 prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm text-slate-600 w-[1000px] overflow-visible">
+               {optimizedData?.markdownContent || "# Optimization Required\n\nClick the 'Optimize' button in the left panel to generate your professional narrative."}
+             </div>
+           ) : (
+             renderVisualTemplate()
+           )}
 
-             {/* LOADING OVERLAY */}
-             {generating && (
-                <div className="fixed inset-0 lg:ml-[380px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center rounded-sm transition-opacity duration-300">
-                  <div className="bg-white p-12 rounded-[2.5rem] shadow-2xl border flex flex-col items-center gap-8 text-center max-w-sm">
-                    <div className="relative">
-                      <div className="h-20 w-20 rounded-full border-4 border-slate-100 border-t-primary animate-spin" />
-                      <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-primary animate-pulse" />
-                    </div>
-                    <div className="space-y-2">
-                      <h3 className="text-xl font-black tracking-tight">Resolyn AI Optimizer</h3>
-                      <p className="text-sm text-slate-500 leading-relaxed font-medium">Reordering skills, re-writing achievements, and calculating match score...</p>
-                    </div>
+           {/* LOADING OVERLAY */}
+           {generating && (
+              <div className="fixed inset-0 lg:ml-[380px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center rounded-sm transition-opacity duration-300">
+                <div className="bg-white p-12 rounded-[2.5rem] shadow-2xl border flex flex-col items-center gap-8 text-center max-w-sm">
+                  <div className="relative">
+                    <div className="h-20 w-20 rounded-full border-4 border-slate-100 border-t-primary animate-spin" />
+                    <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-primary animate-pulse" />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-black tracking-tight">Resolyn AI Optimizer</h3>
+                    <p className="text-sm text-slate-500 leading-relaxed font-medium">Reordering skills, re-writing achievements, and calculating match score...</p>
                   </div>
                 </div>
-             )}
-          </div>
-        </div>
+              </div>
+           )}
+        </DocumentViewer>
       </main>
     </div>
   )
