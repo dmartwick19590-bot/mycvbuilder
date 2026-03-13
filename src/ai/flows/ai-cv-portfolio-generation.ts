@@ -9,6 +9,7 @@ import { z } from 'genkit';
 import { analyzeJob } from './ai-job-analyzer';
 import { optimizeCv } from './ai-cv-optimizer';
 import { scoreAts } from './ai-ats-scorer';
+import { logAiRequest, logAiError } from '@/lib/observability';
 
 const ProjectInputSchema = z.object({
   id: z.string(),
@@ -88,6 +89,7 @@ function rankProjects(projects: any[], jobAnalysis: any, targetRole?: string) {
 }
 
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
+  const startTime = Date.now();
   try {
     // 1. Validation
     if (!input.userName) throw new Error("User name is missing.");
@@ -119,14 +121,41 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       jobAnalysis,
     });
 
-    // 5. Final Assembly
-    return {
+    const result = {
       ...optimizedProfile,
       ...scoringResult,
-      suggestedServices: [], // Optional addition
+      suggestedServices: [], 
     };
+
+    // Log success for observability
+    logAiRequest({
+      model: 'gemini-2.0-flash',
+      status: 'success',
+      latency_ms: Date.now() - startTime,
+      prompt_text: JSON.stringify({ targetRole: input.targetRole, hasJd: !!input.jobDescription }),
+      response_text: JSON.stringify({ matchScore: scoringResult.matchScore })
+    });
+
+    return result;
   } catch (error) {
+    const errorMsg = error instanceof Error ? error.message : 'Internal AI error';
+    
+    // Log failure for forensic debugging
+    logAiError({
+      error_type: 'AI_GENERATION_FAILED',
+      message: errorMsg,
+      stack: error instanceof Error ? error.stack : undefined,
+      payload: input
+    });
+
+    logAiRequest({
+      model: 'gemini-2.0-flash',
+      status: 'error',
+      error: errorMsg,
+      latency_ms: Date.now() - startTime
+    });
+
     console.error('AI GENERATION FAILED:', error);
-    throw new Error(error instanceof Error ? error.message : 'Internal AI error');
+    throw new Error(errorMsg);
   }
 }

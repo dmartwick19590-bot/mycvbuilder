@@ -11,7 +11,8 @@ import {
   Plus,
   Globe,
   UserCircle,
-  Sparkles
+  Sparkles,
+  ShieldCheck
 } from "lucide-react"
 
 import {
@@ -37,6 +38,7 @@ const navItems = [
   { name: "Timeline", icon: History, href: "/timeline" },
   { name: "AI Generator", icon: Wand2, href: "/generator" },
   { name: "Public Portfolio", icon: Globe, href: "/portfolio" },
+  { name: "Observability", icon: ShieldCheck, href: "/admin/dashboard" },
 ]
 
 export function AppSidebar() {
