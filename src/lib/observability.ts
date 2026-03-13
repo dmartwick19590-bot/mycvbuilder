@@ -80,11 +80,24 @@ export const getAiStats = async () => {
     ? data.reduce((acc, curr) => acc + (curr.latency_ms || 0), 0) / total 
     : 0;
 
+  // Calculate Requests per minute (past hour)
+  const oneHourAgo = new Date(Date.now() - 3600000).toISOString();
+  const recentReqs = data.filter(r => r.created_at > oneHourAgo).length;
+  const reqsPerMin = (recentReqs / 60).toFixed(2);
+
+  // Get active queue length
+  const { count: queueLength } = await supabase
+    .from('ai_jobs')
+    .select('*', { count: 'exact', head: true })
+    .in('status', ['pending', 'processing']);
+
   return {
     total,
     errors,
     successRate: total > 0 ? ((total - errors) / total) * 100 : 0,
     avgLatency: Math.round(avgLatency),
+    reqsPerMin,
+    queueLength: queueLength || 0,
     recent: data.slice(0, 50)
   };
 };
@@ -106,4 +119,4 @@ export const getServerLogs = async () => {
     .limit(50);
   
   return data || [];
-};
+}

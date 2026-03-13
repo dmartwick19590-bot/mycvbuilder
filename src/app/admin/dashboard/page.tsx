@@ -24,8 +24,11 @@ import {
   Loader2,
   TrendingUp,
   Cpu,
-  User
+  User,
+  Activity,
+  Layers
 } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<any>(null)
@@ -38,6 +41,10 @@ export default function DashboardPage() {
       setLoading(false)
     }
     fetchStats()
+
+    // Polling for live dashboard
+    const interval = setInterval(fetchStats, 5000)
+    return () => clearInterval(interval)
   }, [])
 
   if (loading) {
@@ -48,23 +55,23 @@ export default function DashboardPage() {
     )
   }
 
-  const chartData = stats?.recent?.slice(0, 10).reverse().map((r: any, i: number) => ({
-    name: `Req ${i + 1}`,
+  const chartData = stats?.recent?.slice(0, 15).reverse().map((r: any, i: number) => ({
+    name: i + 1,
     latency: r.latency_ms,
     status: r.status
   }))
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-12">
       <div className="grid gap-6 md:grid-cols-4">
         <Card className="shadow-none border-slate-200">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-2 bg-indigo-50 rounded-lg"><Zap className="h-4 w-4 text-indigo-600" /></div>
-              <span className="text-[10px] font-black uppercase text-slate-400">Total Requests</span>
+              <div className="p-2 bg-indigo-50 rounded-lg"><Activity className="h-4 w-4 text-indigo-600" /></div>
+              <span className="text-[10px] font-black uppercase text-slate-400">Requests / Min</span>
             </div>
-            <div className="text-3xl font-black">{stats?.total || 0}</div>
-            <p className="text-[10px] text-slate-400 mt-2 font-bold">+12% from last hour</p>
+            <div className="text-3xl font-black">{stats?.reqsPerMin || 0}</div>
+            <p className="text-[10px] text-slate-400 mt-2 font-bold uppercase tracking-widest">Real-time throughput</p>
           </CardContent>
         </Card>
 
@@ -74,7 +81,9 @@ export default function DashboardPage() {
               <div className="p-2 bg-green-50 rounded-lg"><CheckCircle2 className="h-4 w-4 text-green-600" /></div>
               <span className="text-[10px] font-black uppercase text-slate-400">Success Rate</span>
             </div>
-            <div className="text-3xl font-black">{Math.round(stats?.successRate || 0)}%</div>
+            <div className="flex items-end gap-2">
+              <div className="text-3xl font-black">{Math.round(stats?.successRate || 0)}%</div>
+            </div>
             <Progress value={stats?.successRate} className="h-1 mt-3 bg-green-100" />
           </CardContent>
         </Card>
@@ -86,28 +95,41 @@ export default function DashboardPage() {
               <span className="text-[10px] font-black uppercase text-slate-400">Avg Latency</span>
             </div>
             <div className="text-3xl font-black">{stats?.avgLatency || 0}ms</div>
-            <p className="text-[10px] text-slate-400 mt-2 font-bold">Stable performance</p>
+            <p className="text-[10px] text-slate-400 mt-2 font-bold uppercase tracking-widest">Server Response Time</p>
           </CardContent>
         </Card>
 
         <Card className="shadow-none border-slate-200">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-2 bg-red-50 rounded-lg"><AlertTriangle className="h-4 w-4 text-red-600" /></div>
-              <span className="text-[10px] font-black uppercase text-slate-400">Failed Jobs</span>
+              <div className="p-2 bg-purple-50 rounded-lg"><Layers className="h-4 w-4 text-purple-600" /></div>
+              <span className="text-[10px] font-black uppercase text-slate-400">Queue Length</span>
             </div>
-            <div className="text-3xl font-black">{stats?.errors || 0}</div>
-            <p className="text-[10px] text-red-400 mt-2 font-bold">Investigation required</p>
+            <div className="text-3xl font-black">{stats?.queueLength || 0}</div>
+            <p className="text-[10px] text-purple-400 mt-2 font-bold uppercase tracking-widest">Pending Jobs</p>
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="shadow-none border-slate-200 h-[400px]">
-          <CardHeader>
-            <CardTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-primary" /> Request Latency Trend
-            </CardTitle>
+      <div className="grid gap-6 md:grid-cols-3">
+        <Card className="shadow-none border-slate-200 md:col-span-2 h-[400px]">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-primary" /> Performance History
+              </CardTitle>
+              <CardDescription className="text-[10px] uppercase font-bold text-slate-400">Last 15 Traces</CardDescription>
+            </div>
+            <div className="flex gap-4">
+              <div className="flex items-center gap-2">
+                 <div className="h-2 w-2 rounded-full bg-primary" />
+                 <span className="text-[10px] font-bold uppercase text-slate-400">Success</span>
+              </div>
+              <div className="flex items-center gap-2">
+                 <div className="h-2 w-2 rounded-full bg-red-500" />
+                 <span className="text-[10px] font-bold uppercase text-slate-400">Error</span>
+              </div>
+            </div>
           </CardHeader>
           <CardContent className="h-[300px] w-full pt-4">
             <ResponsiveContainer width="100%" height="100%">
@@ -132,12 +154,12 @@ export default function DashboardPage() {
         <Card className="shadow-none border-slate-200">
           <CardHeader>
             <CardTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-primary" /> Recent AI Traces
+              <Cpu className="h-4 w-4 text-primary" /> Status Console
             </CardTitle>
           </CardHeader>
           <CardContent>
              <div className="space-y-4">
-               {stats?.recent?.slice(0, 5).map((r: any) => (
+               {stats?.recent?.slice(0, 7).map((r: any) => (
                  <div key={r.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 group transition-all hover:border-primary/20">
                     <div className="flex items-center gap-3">
                       <div className={cn(
@@ -146,12 +168,12 @@ export default function DashboardPage() {
                       )} />
                       <div className="space-y-0.5">
                         <p className="text-[11px] font-bold">{r.model}</p>
-                        <p className="text-[9px] text-slate-400 font-mono">{r.id.slice(0, 8)}</p>
+                        <p className="text-[9px] text-slate-400 font-mono uppercase tracking-tighter">REQ_{r.id.slice(0, 4)}</p>
                       </div>
                     </div>
                     <div className="text-right">
                       <p className="text-[11px] font-black">{r.latency_ms}ms</p>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase">{new Date(r.created_at).toLocaleTimeString()}</p>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase">{new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
                     </div>
                  </div>
                ))}
@@ -161,8 +183,4 @@ export default function DashboardPage() {
       </div>
     </div>
   )
-}
-
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(' ')
 }
