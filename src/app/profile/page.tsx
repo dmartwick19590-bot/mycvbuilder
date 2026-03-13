@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { 
   getProfile, 
   saveProfile, 
@@ -127,6 +127,16 @@ export default function ProfilePage() {
     setVolunteers(getVolunteerWork())
     setPublications(getPublications())
   }, [])
+
+  // Memoized grouped skills calculation
+  const groupedSkills = useMemo(() => {
+    return skills.reduce((acc, skill) => {
+      const category = skill.category || 'Other'
+      if (!acc[category]) acc[category] = []
+      acc[category].push(skill)
+      return acc
+    }, {} as Record<string, Skill[]>)
+  }, [skills])
 
   const handleSaveProfile = () => {
     saveProfile(profile)
