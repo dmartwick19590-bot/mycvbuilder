@@ -56,7 +56,6 @@ import {
   Briefcase,
   Sparkles,
   Loader2,
-  CheckCircle2,
   X,
   Award as AwardIcon,
   Languages,
@@ -98,9 +97,27 @@ export default function ProfilePage() {
   const [publications, setPublications] = useState<Publication[]>([])
 
   // New Item States
-  const [newEdu, setNewEdu] = useState<Partial<Education>>({ current: false, achievements: [] })
-  const [newSkill, setNewSkill] = useState<Partial<Skill>>({ category: 'Frontend', level: 'Intermediate' })
+  const [newEdu, setNewEdu] = useState<Partial<Education>>({ 
+    institution: "",
+    degree: "",
+    field: "",
+    startDate: "",
+    endDate: "",
+    current: false, 
+    achievements: [] 
+  })
+  const [newSkill, setNewSkill] = useState<Partial<Skill>>({ 
+    name: "",
+    category: 'Frontend', 
+    level: 'Intermediate' 
+  })
   const [newExp, setNewExp] = useState<Partial<WorkExperience>>({ 
+    company: "",
+    role: "",
+    location: "",
+    startDate: "",
+    endDate: "",
+    description: "",
     current: false, 
     achievements: [], 
     technologies: [],
@@ -108,11 +125,30 @@ export default function ProfilePage() {
   })
   
   // Additional States
-  const [newCert, setNewCert] = useState<Partial<Certification>>({})
-  const [newLang, setNewLang] = useState<Partial<Language>>({ proficiency: 'Conversational' })
-  const [newAward, setNewAward] = useState<Partial<Award>>({})
-  const [newVol, setNewVol] = useState<Partial<VolunteerWork>>({})
-  const [newPub, setNewPub] = useState<Partial<Publication>>({})
+  const [newCert, setNewCert] = useState<Partial<Certification>>({
+    name: "",
+    issuer: "",
+    issueDate: ""
+  })
+  const [newLang, setNewLang] = useState<Partial<Language>>({ 
+    name: "",
+    proficiency: 'Conversational' 
+  })
+  const [newAward, setNewAward] = useState<Partial<Award>>({
+    title: "",
+    issuer: "",
+    date: ""
+  })
+  const [newVol, setNewVol] = useState<Partial<VolunteerWork>>({
+    organization: "",
+    role: "",
+    startDate: ""
+  })
+  const [newPub, setNewPub] = useState<Partial<Publication>>({
+    title: "",
+    publisher: "",
+    date: ""
+  })
 
   const [isRefining, setIsRefining] = useState<string | null>(null)
 
@@ -158,7 +194,15 @@ export default function ProfilePage() {
     }
     saveEducation(edu)
     setEducation([edu, ...education])
-    setNewEdu({ current: false, achievements: [] })
+    setNewEdu({ 
+      institution: "",
+      degree: "",
+      field: "",
+      startDate: "",
+      endDate: "",
+      current: false, 
+      achievements: [] 
+    })
     toast({ title: "Education added" })
   }
 
@@ -193,7 +237,18 @@ export default function ProfilePage() {
     }
     saveWorkExperience(exp)
     setExperiences([exp, ...experiences])
-    setNewExp({ current: false, achievements: [], technologies: [], employmentType: 'Full-time' })
+    setNewExp({ 
+      company: "",
+      role: "",
+      location: "",
+      startDate: "",
+      endDate: "",
+      description: "",
+      current: false, 
+      achievements: [], 
+      technologies: [], 
+      employmentType: 'Full-time' 
+    })
     toast({ title: "Experience added" })
   }
 
@@ -202,7 +257,7 @@ export default function ProfilePage() {
     const item: Certification = { id: crypto.randomUUID(), name: newCert.name!, issuer: newCert.issuer!, issueDate: newCert.issueDate || "" }
     saveCertification(item)
     setCerts([item, ...certs])
-    setNewCert({})
+    setNewCert({ name: "", issuer: "", issueDate: "" })
     toast({ title: "Certification added" })
   }
 
@@ -211,7 +266,7 @@ export default function ProfilePage() {
     const item: Language = { id: crypto.randomUUID(), name: newLang.name!, proficiency: newLang.proficiency as any || 'Conversational' }
     saveLanguage(item)
     setLangs([item, ...langs])
-    setNewLang({ proficiency: 'Conversational' })
+    setNewLang({ name: "", proficiency: 'Conversational' })
     toast({ title: "Language added" })
   }
 
@@ -220,7 +275,7 @@ export default function ProfilePage() {
     const item: Award = { id: crypto.randomUUID(), title: newAward.title!, issuer: newAward.issuer!, date: newAward.date || "" }
     saveAward(item)
     setAwards([item, ...awards])
-    setNewAward({})
+    setNewAward({ title: "", issuer: "", date: "" })
     toast({ title: "Award added" })
   }
 
@@ -229,7 +284,7 @@ export default function ProfilePage() {
     const item: VolunteerWork = { id: crypto.randomUUID(), organization: newVol.organization!, role: newVol.role!, startDate: newVol.startDate || "" }
     saveVolunteerWork(item)
     setVolunteers([item, ...volunteers])
-    setNewVol({})
+    setNewVol({ organization: "", role: "", startDate: "" })
     toast({ title: "Volunteer work added" })
   }
 
@@ -238,7 +293,7 @@ export default function ProfilePage() {
     const item: Publication = { id: crypto.randomUUID(), title: newPub.title!, publisher: newPub.publisher!, date: newPub.date || "" }
     savePublication(item)
     setPublications([item, ...publications])
-    setNewPub({})
+    setNewPub({ title: "", publisher: "", date: "" })
     toast({ title: "Publication added" })
   }
 
@@ -282,18 +337,18 @@ export default function ProfilePage() {
             <CardHeader><CardTitle>Professional Profile</CardTitle></CardHeader>
             <CardContent className="space-y-6">
               <div className="grid gap-6 md:grid-cols-2">
-                <div className="space-y-2"><Label>Full Name</Label><Input value={profile.name} onChange={e => setProfile({...profile, name: e.target.value})} className="bg-background/50" /></div>
-                <div className="space-y-2"><Label>Professional Title</Label><Input value={profile.title} onChange={e => setProfile({...profile, title: e.target.value})} className="bg-background/50" /></div>
-                <div className="space-y-2"><Label>Years of Experience</Label><Input value={profile.yearsExperience} onChange={e => setProfile({...profile, yearsExperience: e.target.value})} className="bg-background/50" placeholder="e.g. 5+" /></div>
-                <div className="space-y-2"><Label>Email</Label><Input value={profile.email} onChange={e => setProfile({...profile, email: e.target.value})} className="bg-background/50" /></div>
-                <div className="space-y-2"><Label>Location</Label><Input value={profile.location} onChange={e => setProfile({...profile, location: e.target.value})} className="bg-background/50" /></div>
+                <div className="space-y-2"><Label>Full Name</Label><Input value={profile.name || ""} onChange={e => setProfile({...profile, name: e.target.value})} className="bg-background/50" /></div>
+                <div className="space-y-2"><Label>Professional Title</Label><Input value={profile.title || ""} onChange={e => setProfile({...profile, title: e.target.value})} className="bg-background/50" /></div>
+                <div className="space-y-2"><Label>Years of Experience</Label><Input value={profile.yearsExperience || ""} onChange={e => setProfile({...profile, yearsExperience: e.target.value})} className="bg-background/50" placeholder="e.g. 5+" /></div>
+                <div className="space-y-2"><Label>Email</Label><Input value={profile.email || ""} onChange={e => setProfile({...profile, email: e.target.value})} className="bg-background/50" /></div>
+                <div className="space-y-2"><Label>Location</Label><Input value={profile.location || ""} onChange={e => setProfile({...profile, location: e.target.value})} className="bg-background/50" /></div>
               </div>
               <div className="grid gap-6 md:grid-cols-3">
-                <div className="space-y-2"><Label className="flex items-center gap-2"><Linkedin className="h-3 w-3" /> LinkedIn</Label><Input value={profile.linkedin} onChange={e => setProfile({...profile, linkedin: e.target.value})} className="bg-background/50" /></div>
-                <div className="space-y-2"><Label className="flex items-center gap-2"><Github className="h-3 w-3" /> GitHub</Label><Input value={profile.github} onChange={e => setProfile({...profile, github: e.target.value})} className="bg-background/50" /></div>
-                <div className="space-y-2"><Label className="flex items-center gap-2"><Globe className="h-3 w-3" /> Website</Label><Input value={profile.website} onChange={e => setProfile({...profile, website: e.target.value})} className="bg-background/50" /></div>
+                <div className="space-y-2"><Label className="flex items-center gap-2"><Linkedin className="h-3 w-3" /> LinkedIn</Label><Input value={profile.linkedin || ""} onChange={e => setProfile({...profile, linkedin: e.target.value})} className="bg-background/50" /></div>
+                <div className="space-y-2"><Label className="flex items-center gap-2"><Github className="h-3 w-3" /> GitHub</Label><Input value={profile.github || ""} onChange={e => setProfile({...profile, github: e.target.value})} className="bg-background/50" /></div>
+                <div className="space-y-2"><Label className="flex items-center gap-2"><Globe className="h-3 w-3" /> Website</Label><Input value={profile.website || ""} onChange={e => setProfile({...profile, website: e.target.value})} className="bg-background/50" /></div>
               </div>
-              <div className="space-y-2"><Label>Professional Summary (AI will refine if left blank)</Label><Textarea value={profile.summary} onChange={e => setProfile({...profile, summary: e.target.value})} className="min-h-[120px] bg-background/50" placeholder="A short 2-3 sentence introduction..." /></div>
+              <div className="space-y-2"><Label>Professional Summary (AI will refine if left blank)</Label><Textarea value={profile.summary || ""} onChange={e => setProfile({...profile, summary: e.target.value})} className="min-h-[120px] bg-background/50" placeholder="A short 2-3 sentence introduction..." /></div>
               <div className="pt-6 flex justify-end"><Button onClick={handleSaveProfile} className="bg-primary"><Save className="mr-2 h-4 w-4" /> Save Profile</Button></div>
             </CardContent>
           </Card>

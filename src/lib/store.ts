@@ -75,13 +75,22 @@ export const updateProject = (id: string, updates: Partial<Project>) => {
 };
 
 // Profile
-export const getProfile = (): UserProfile => getStored(PROFILE_KEY, {
-  name: '',
-  title: '',
-  email: '',
-  summary: '',
-  yearsExperience: '',
-});
+export const getProfile = (): UserProfile => {
+  const defaults: UserProfile = {
+    name: '',
+    title: '',
+    email: '',
+    phone: '',
+    location: '',
+    summary: '',
+    yearsExperience: '',
+    github: '',
+    linkedin: '',
+    website: ''
+  };
+  const stored = getStored(PROFILE_KEY, defaults);
+  return { ...defaults, ...stored };
+};
 export const saveProfile = (profile: UserProfile) => setStored(PROFILE_KEY, profile);
 
 // Education
