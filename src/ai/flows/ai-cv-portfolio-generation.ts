@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview Modular ATS-intelligent optimization engine.
- * Orchestrates Job Analysis, CV Optimization, and ATS Scoring.
+ * Orchestrates Job Analysis, Smart Ranking, CV Optimization, and ATS Scoring.
  */
 
 import { ai } from '@/ai/genkit';
@@ -50,6 +50,43 @@ const AiCvPortfolioGenerationInputSchema = z.object({
 
 export type AiCvPortfolioGenerationInput = z.infer<typeof AiCvPortfolioGenerationInputSchema>;
 
+/**
+ * Calculates a relevance score for projects based on Job Analysis.
+ * Scoring: +3 for Tech Match, +2 for Keyword Match, +1 for Role Match.
+ */
+function rankProjects(projects: any[], jobAnalysis: any, targetRole?: string) {
+  if (!jobAnalysis || !projects.length) return projects;
+
+  const jobTech = (jobAnalysis.technologies || []).map((t: string) => t.toLowerCase());
+  const jobKeywords = (jobAnalysis.keywords || []).map((k: string) => k.toLowerCase());
+  const targetRoleLower = targetRole?.toLowerCase() || '';
+
+  return [...projects].sort((a, b) => {
+    let scoreA = 0;
+    let scoreB = 0;
+
+    // Scoring Project A
+    const techA = a.techStack?.toLowerCase() || '';
+    const descA = a.description?.toLowerCase() || '';
+    const roleA = a.role?.toLowerCase() || '';
+
+    jobTech.forEach(t => { if (techA.includes(t)) scoreA += 3; });
+    jobKeywords.forEach(k => { if (descA.includes(k)) scoreA += 2; });
+    if (targetRoleLower && roleA.includes(targetRoleLower)) scoreA += 1;
+
+    // Scoring Project B
+    const techB = b.techStack?.toLowerCase() || '';
+    const descB = b.description?.toLowerCase() || '';
+    const roleB = b.role?.toLowerCase() || '';
+
+    jobTech.forEach(t => { if (techB.includes(t)) scoreB += 3; });
+    jobKeywords.forEach(k => { if (descB.includes(k)) scoreB += 2; });
+    if (targetRoleLower && roleB.includes(targetRoleLower)) scoreB += 1;
+
+    return scoreB - scoreA;
+  });
+}
+
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   try {
     // 1. Validation
@@ -64,12 +101,14 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       jobAnalysis = await analyzeJob(input.jobDescription.slice(0, 4000));
     }
 
-    // 3. Stage 2: CV Optimization
+    // 3. Stage 2: Smart Ranking & CV Optimization
+    const rankedProjects = rankProjects(input.projects || [], jobAnalysis, input.targetRole);
+
     const optimizedProfile = await optimizeCv({
       summary: input.summary,
       skills: input.skills,
       experiences: input.experiences,
-      projects: input.projects,
+      projects: rankedProjects,
       jobAnalysis,
       targetRole: input.targetRole,
     });
