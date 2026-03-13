@@ -91,7 +91,18 @@ export const deleteSkill = (id: string) => {
 export const getWorkExperience = (): WorkExperience[] => getStored(EXPERIENCE_KEY, []);
 export const saveWorkExperience = (exp: WorkExperience) => {
   const all = getWorkExperience();
-  setStored(EXPERIENCE_KEY, [exp, ...all]);
+  const exists = all.find(e => e.id === exp.id);
+  if (exists) {
+    const updated = all.map(e => e.id === exp.id ? exp : e);
+    setStored(EXPERIENCE_KEY, updated);
+  } else {
+    setStored(EXPERIENCE_KEY, [exp, ...all]);
+  }
+};
+export const updateWorkExperience = (id: string, updates: Partial<WorkExperience>) => {
+  const all = getWorkExperience();
+  const updated = all.map(e => e.id === id ? { ...e, ...updates } : e);
+  setStored(EXPERIENCE_KEY, updated);
 };
 export const deleteWorkExperience = (id: string) => {
   setStored(EXPERIENCE_KEY, getWorkExperience().filter(e => e.id !== id));

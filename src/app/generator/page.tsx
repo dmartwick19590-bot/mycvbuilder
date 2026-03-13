@@ -1,14 +1,14 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { getProjects, getProfile, getEducation, getSkills } from "@/lib/store"
-import { Project, UserProfile, Education, Skill } from "@/lib/types"
+import { getProjects, getProfile, getEducation, getSkills, getWorkExperience } from "@/lib/store"
+import { Project, UserProfile, Education, Skill, WorkExperience } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
-import { Wand2, Loader2, Copy, Check, FileText, Globe, Linkedin, Download, AlertCircle } from "lucide-react"
+import { Wand2, Loader2, Copy, Check, Linkedin, Globe, AlertCircle } from "lucide-react"
 import { aiCvPortfolioGeneration } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -19,9 +19,13 @@ type CVStyle = "Developer" | "Freelancer" | "Startup Founder"
 export default function GeneratorPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [allProjects, setAllProjects] = useState<Project[]>([])
+  const [allExperiences, setAllExperiences] = useState<WorkExperience[]>([])
   const [education, setEducation] = useState<Education[]>([])
   const [skills, setSkills] = useState<Skill[]>([])
+  
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([])
+  const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([])
+  
   const [cvStyle, setCvStyle] = useState<CVStyle>("Developer")
   const [generating, setGenerating] = useState(false)
   const [content, setContent] = useState<string | null>(null)
@@ -31,20 +35,28 @@ export default function GeneratorPage() {
   useEffect(() => {
     const prof = getProfile()
     const projects = getProjects()
+    const experiences = getWorkExperience()
     const edu = getEducation()
     const sk = getSkills()
     
     setProfile(prof)
     setAllProjects(projects)
+    setAllExperiences(experiences)
     setEducation(edu)
     setSkills(sk)
     
-    // Select all by default
     setSelectedProjectIds(projects.map(p => p.id))
+    setSelectedExperienceIds(experiences.map(e => e.id))
   }, [])
 
   const toggleProject = (id: string) => {
     setSelectedProjectIds(prev => 
+      prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
+    )
+  }
+
+  const toggleExperience = (id: string) => {
+    setSelectedExperienceIds(prev => 
       prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
     )
   }
@@ -60,6 +72,7 @@ export default function GeneratorPage() {
     }
 
     const selectedProjects = allProjects.filter(p => selectedProjectIds.includes(p.id))
+    const selectedExperiences = allExperiences.filter(e => selectedExperienceIds.includes(e.id))
     
     setGenerating(true)
     try {
@@ -74,6 +87,16 @@ export default function GeneratorPage() {
         website: profile.website,
         github: profile.github,
         summary: profile.summary,
+        experiences: selectedExperiences.map(e => ({
+          company: e.company,
+          role: e.role,
+          startDate: e.startDate,
+          endDate: e.endDate,
+          location: e.location,
+          description: e.description,
+          achievements: e.achievements,
+          technologies: e.technologies
+        })),
         projects: selectedProjects.map(p => ({
           name: p.name,
           techStack: p.techStack,
@@ -144,15 +167,32 @@ export default function GeneratorPage() {
       </header>
 
       <div className="grid gap-10 lg:grid-cols-3">
-        {/* Left Column: Configuration */}
         <div className="lg:col-span-1 space-y-8">
           <Card className="glass-card">
             <CardHeader>
               <CardTitle className="text-lg font-headline">Select Content</CardTitle>
-              <CardDescription>Choose the projects to highlight</CardDescription>
+              <CardDescription>Choose history to include</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-6">
               <div className="space-y-3">
+                <Label className="text-xs uppercase tracking-widest text-muted-foreground">Work Experiences</Label>
+                {allExperiences.map((exp) => (
+                  <div key={exp.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/5 transition-colors">
+                    <Checkbox 
+                      id={`exp-${exp.id}`} 
+                      checked={selectedExperienceIds.includes(exp.id)}
+                      onCheckedChange={() => toggleExperience(exp.id)}
+                    />
+                    <Label htmlFor={`exp-${exp.id}`} className="text-xs font-medium cursor-pointer flex-1 truncate">
+                      {exp.company} - {exp.role}
+                    </Label>
+                  </div>
+                ))}
+                {allExperiences.length === 0 && <p className="text-[10px] italic opacity-50">No experiences found.</p>}
+              </div>
+
+              <div className="space-y-3">
+                <Label className="text-xs uppercase tracking-widest text-muted-foreground">Projects</Label>
                 {allProjects.map((project) => (
                   <div key={project.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/5 transition-colors">
                     <Checkbox 
@@ -208,14 +248,13 @@ export default function GeneratorPage() {
           </div>
         </div>
 
-        {/* Right Column: Preview */}
         <div className="lg:col-span-2 space-y-6">
           <div className="flex items-center justify-between px-2">
             <h2 className="font-headline text-2xl font-bold text-foreground">Draft Preview</h2>
             {content && (
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" className="border-white/10" onClick={handleCopy}>
-                  {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
+                  {copied ? <Check className="h-4 w-4 mr-2" /> : <Check className="h-4 w-4 mr-2" />}
                   Copy Markdown
                 </Button>
               </div>
@@ -225,7 +264,7 @@ export default function GeneratorPage() {
           <Card className="glass-card flex-1 min-h-[600px] border-white/5 shadow-2xl">
             <CardContent className="p-8">
               {content ? (
-                <div className="prose prose-invert max-w-none whitespace-pre-wrap font-body text-sm leading-relaxed">
+                <div className="prose prose-invert max-w-none whitespace-pre-wrap font-body text-sm leading-relaxed text-foreground/90">
                   {content}
                 </div>
               ) : (
@@ -235,7 +274,7 @@ export default function GeneratorPage() {
                   </div>
                   <div className="max-w-xs space-y-2">
                     <p className="font-headline text-lg font-semibold text-foreground">Build Your Narrative</p>
-                    <p className="text-sm">Click "Assemble Resume" to transform your database into a professional document.</p>
+                    <p className="text-sm">Click "Assemble Resume" to transform your career database into a professional document.</p>
                   </div>
                 </div>
               )}

@@ -23,6 +23,17 @@ const ProjectInputSchema = z.object({
   liveUrl: z.string().url().optional().describe('Link to the live project.'),
 });
 
+const ExperienceInputSchema = z.object({
+  company: z.string(),
+  role: z.string(),
+  startDate: z.string(),
+  endDate: z.string().optional(),
+  location: z.string().optional(),
+  description: z.string().optional(),
+  achievements: z.array(z.string()).optional(),
+  technologies: z.array(z.string()).optional(),
+});
+
 const EducationInputSchema = z.object({
   institution: z.string(),
   degree: z.string(),
@@ -47,6 +58,7 @@ const AiCvPortfolioGenerationInputSchema = z.object({
   website: z.string().optional(),
   github: z.string().optional(),
   summary: z.string().optional().describe('User professional summary.'),
+  experiences: z.array(ExperienceInputSchema).optional().describe('Professional work history.'),
   projects: z.array(ProjectInputSchema).describe('A list of projects.'),
   education: z.array(EducationInputSchema).optional().describe('User education background.'),
   skills: z.array(SkillInputSchema).optional().describe('User skills list.'),
@@ -98,7 +110,21 @@ EDUCATION:
 {{/each}}
 
 ---
-PROJECTS & EXPERIENCE:
+WORK EXPERIENCE:
+{{#each experiences}}
+  Company: {{{company}}}
+  Role: {{{role}}}
+  Dates: {{{startDate}}} - {{#if endDate}}{{{endDate}}}{{else}}Present{{/if}}
+  Location: {{{location}}}
+  Achievements:
+  {{#each achievements}}
+    - {{{this}}}
+  {{/each}}
+  ---
+{{/each}}
+
+---
+PROJECTS:
 {{#each projects}}
   Project Name: {{{name}}}
   Role: {{{role}}}
@@ -119,8 +145,8 @@ If format is "CV":
 - Header must include: Name, Professional Title, Email, Phone, Location, and Links (LinkedIn, Website, GitHub).
 - Use impactful action verbs.
 - Adjust the tone based on the Persona Style (Developer, Freelancer, Startup Founder).
-- Include sections for Header, Professional Summary, Skills, Experience (using the projects provided), and Education.
-- IMPORTANT: For the Professional Summary section, if the provided summary is missing or too brief, craft a high-impact 2-3 sentence introduction that highlights their years of experience, core technical stack (from skills), and most significant project achievements.
+- Include sections for Header, Professional Summary, Skills, Work Experience, Projects, and Education.
+- IMPORTANT: For the Professional Summary section, if the provided summary is missing or too brief, craft a high-impact 2-3 sentence introduction that highlights their years of experience, core technical stack (from skills), and most significant project/experience achievements.
 
 If format is "Portfolio":
 - Create a narrative "About Me" and project showcase.

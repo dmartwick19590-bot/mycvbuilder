@@ -1,8 +1,21 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { getProfile, saveProfile, getEducation, saveEducation, deleteEducation, getSkills, saveSkill, deleteSkill } from "@/lib/store"
-import { UserProfile, Education, Skill } from "@/lib/types"
+import { 
+  getProfile, 
+  saveProfile, 
+  getEducation, 
+  saveEducation, 
+  deleteEducation, 
+  getSkills, 
+  saveSkill, 
+  deleteSkill,
+  getWorkExperience,
+  saveWorkExperience,
+  deleteWorkExperience,
+  updateWorkExperience
+} from "@/lib/store"
+import { UserProfile, Education, Skill, WorkExperience } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -11,7 +24,22 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/hooks/use-toast"
-import { User, GraduationCap, Code, Save, Plus, Trash2, Github, Linkedin, Globe, Mail, Phone, MapPin, Briefcase } from "lucide-react"
+import { 
+  User, 
+  GraduationCap, 
+  Code, 
+  Save, 
+  Plus, 
+  Trash2, 
+  Github, 
+  Linkedin, 
+  Globe, 
+  Briefcase,
+  Sparkles,
+  Loader2,
+  CheckCircle2
+} from "lucide-react"
+import { buildAchievements } from "@/ai/flows/ai-achievement-builder"
 
 export default function ProfilePage() {
   const { toast } = useToast()
@@ -30,15 +58,20 @@ export default function ProfilePage() {
 
   const [education, setEducation] = useState<Education[]>([])
   const [skills, setSkills] = useState<Skill[]>([])
+  const [experiences, setExperiences] = useState<WorkExperience[]>([])
 
   // New Item States
   const [newEdu, setNewEdu] = useState<Partial<Education>>({ current: false })
   const [newSkill, setNewSkill] = useState<Partial<Skill>>({ category: 'Framework', level: 'Intermediate' })
+  const [newExp, setNewExp] = useState<Partial<WorkExperience>>({ current: false, achievements: [], technologies: [] })
+  
+  const [isRefining, setIsRefining] = useState<string | null>(null)
 
   useEffect(() => {
     setProfile(getProfile())
     setEducation(getEducation())
     setSkills(getSkills())
+    setExperiences(getWorkExperience())
   }, [])
 
   const handleSaveProfile = () => {
@@ -78,16 +111,64 @@ export default function ProfilePage() {
     toast({ title: "Skill added" })
   }
 
+  const handleAddExp = () => {
+    if (!newExp.company || !newExp.role) return
+    const exp: WorkExperience = {
+      id: crypto.randomUUID(),
+      company: newExp.company!,
+      role: newExp.role!,
+      employmentType: newExp.employmentType || "Full-time",
+      location: newExp.location || "Remote",
+      startDate: newExp.startDate || "",
+      endDate: newExp.endDate,
+      current: newExp.current || false,
+      description: newExp.description || "",
+      achievements: [],
+      technologies: newExp.technologies || []
+    }
+    saveWorkExperience(exp)
+    setExperiences([exp, ...experiences])
+    setNewExp({ current: false, achievements: [], technologies: [] })
+    toast({ title: "Experience added" })
+  }
+
+  const handleRefineExperience = async (exp: WorkExperience) => {
+    setIsRefining(exp.id)
+    try {
+      const result = await buildAchievements({
+        rawWorkDescription: `Company: ${exp.company}\nRole: ${exp.role}\nDescription: ${exp.description}`,
+        existingBulletPoints: exp.achievements
+      })
+
+      if (result.achievementStatements) {
+        updateWorkExperience(exp.id, { achievements: result.achievementStatements })
+        setExperiences(prev => prev.map(e => e.id === exp.id ? { ...e, achievements: result.achievementStatements } : e))
+        toast({
+          title: "AI Analysis Complete",
+          description: "Your work experience has been transformed into professional bullet points.",
+        })
+      }
+    } catch (error) {
+      toast({
+        title: "Refinement Failed",
+        variant: "destructive"
+      })
+    } finally {
+      setIsRefining(null)
+    }
+  }
+
   return (
     <div className="container mx-auto max-w-5xl p-6 space-y-10">
       <header>
-        <h1 className="font-headline text-4xl font-bold tracking-tight">Career Profile</h1>
+        <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground">Career Profile</h1>
         <p className="text-muted-foreground">Manage the structured data that powers your resume.</p>
       </header>
 
       <Tabs defaultValue="basic" className="space-y-6">
         <TabsList className="bg-white/5 border border-white/5 p-1">
           <TabsTrigger value="basic" className="data-[state=active]:bg-primary"><User className="mr-2 h-4 w-4" /> Basic Info</TabsTrigger>
+          <TabsTrigger value="experience" className="data-[state=active]:bg-primary"><Briefcase className="mr-2 h-4 w-4" /> Work Experience</TabsTrigger>
           <TabsTrigger value="education" className="data-[state=active]:bg-primary"><GraduationCap className="mr-2 h-4 w-4" /> Education</TabsTrigger>
           <TabsTrigger value="skills" className="data-[state=active]:bg-primary"><Code className="mr-2 h-4 w-4" /> Skills</TabsTrigger>
         </TabsList>
@@ -153,6 +234,93 @@ export default function ProfilePage() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="experience" className="space-y-6">
+          <Card className="glass-card">
+            <CardHeader>
+              <CardTitle>Add Work Experience</CardTitle>
+              <CardDescription>Document your career milestones.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Company Name</Label>
+                  <Input value={newExp.company || ""} onChange={e => setNewExp({...newExp, company: e.target.value})} className="bg-background/50 border-white/10" placeholder="e.g. Atlas DeFi" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Job Title</Label>
+                  <Input value={newExp.role || ""} onChange={e => setNewExp({...newExp, role: e.target.value})} className="bg-background/50 border-white/10" placeholder="e.g. Lead Full Stack Developer" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Start Date</Label>
+                  <Input value={newExp.startDate || ""} onChange={e => setNewExp({...newExp, startDate: e.target.value})} className="bg-background/50 border-white/10" placeholder="Jan 2025" />
+                </div>
+                <div className="space-y-2">
+                  <Label>End Date (or Present)</Label>
+                  <Input value={newExp.endDate || ""} onChange={e => setNewExp({...newExp, endDate: e.target.value})} className="bg-background/50 border-white/10" placeholder="Present" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Short Description</Label>
+                <Textarea value={newExp.description || ""} onChange={e => setNewExp({...newExp, description: e.target.value})} className="bg-background/50 border-white/10 h-24" placeholder="Briefly describe what you worked on..." />
+              </div>
+              <Button onClick={handleAddExp} className="w-full bg-secondary hover:bg-secondary/80">
+                <Plus className="mr-2 h-4 w-4" /> Add Experience Entry
+              </Button>
+            </CardContent>
+          </Card>
+
+          <div className="space-y-6">
+            {experiences.map(exp => (
+              <Card key={exp.id} className="glass-card group overflow-hidden border-white/10">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <div className="space-y-1">
+                    <CardTitle className="text-xl">{exp.role}</CardTitle>
+                    <CardDescription className="flex items-center gap-2">
+                      <span className="font-bold text-foreground">{exp.company}</span>
+                      <span className="opacity-50">•</span>
+                      <span>{exp.startDate} - {exp.endDate || "Present"}</span>
+                    </CardDescription>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => handleRefineExperience(exp)}
+                      disabled={isRefining === exp.id}
+                      className="border-primary/20 text-primary hover:bg-primary/10"
+                    >
+                      {isRefining === exp.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
+                      {exp.achievements.length > 0 ? "Regenerate Bullets" : "Refine with AI"}
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => {
+                      deleteWorkExperience(exp.id)
+                      setExperiences(experiences.filter(e => e.id !== exp.id))
+                    }} className="text-destructive">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {exp.achievements.length > 0 ? (
+                    <ul className="space-y-2">
+                      {exp.achievements.map((a, i) => (
+                        <li key={i} className="flex gap-3 text-sm leading-relaxed text-foreground/80">
+                          <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                          {a}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted-foreground italic">
+                      Click "Refine with AI" to generate professional achievement bullets from your description.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </TabsContent>
 
         <TabsContent value="education" className="space-y-6">
