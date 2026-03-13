@@ -21,8 +21,8 @@ const ProjectInputSchema = z.object({
   techStack: z.string().describe('The technologies used in the project (e.g., Next.js, Supabase).'),
   role: z.string().describe('The user\'s role in the project (e.g., Full Stack Developer).'),
   achievements: z.array(z.string()).describe('Key achievements and impact from the project.'),
-  githubUrl: z.string().url().optional().nullable().describe('Link to the GitHub repository.'),
-  liveUrl: z.string().url().optional().nullable().describe('Link to the live project.'),
+  githubUrl: z.string().optional().nullable().describe('Link to the GitHub repository.'),
+  liveUrl: z.string().optional().nullable().describe('Link to the live project.'),
 });
 
 const ExperienceInputSchema = z.object({
