@@ -66,6 +66,12 @@ export default function GeneratorPage() {
       const result = await aiCvPortfolioGeneration({
         userName: profile.name,
         userRole: profile.title,
+        email: profile.email,
+        phone: profile.phone,
+        location: profile.location,
+        linkedin: profile.linkedin,
+        website: profile.website,
+        github: profile.github,
         summary: profile.summary,
         projects: selectedProjects.map(p => ({
           name: p.name,
@@ -190,6 +196,15 @@ export default function GeneratorPage() {
             )}
             Assemble Resume
           </Button>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" size="sm" onClick={() => handleGenerate("LinkedIn")} disabled={generating}>
+              <Linkedin className="mr-2 h-4 w-4" /> LinkedIn Summary
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => handleGenerate("Portfolio")} disabled={generating}>
+              <Globe className="mr-2 h-4 w-4" /> About Me Bio
+            </Button>
+          </div>
         </div>
 
         {/* Right Column: Preview */}

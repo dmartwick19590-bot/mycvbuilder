@@ -39,6 +39,12 @@ const SkillInputSchema = z.object({
 const AiCvPortfolioGenerationInputSchema = z.object({
   userName: z.string().describe('The name of the user.'),
   userRole: z.string().describe('The professional role of the user.'),
+  email: z.string().optional(),
+  phone: z.string().optional(),
+  location: z.string().optional(),
+  linkedin: z.string().optional(),
+  website: z.string().optional(),
+  github: z.string().optional(),
   summary: z.string().optional().describe('User professional summary.'),
   projects: z.array(ProjectInputSchema).describe('A list of projects.'),
   education: z.array(EducationInputSchema).optional().describe('User education background.'),
@@ -67,9 +73,15 @@ Your task is to generate professional content based on a structured career datab
 ---
 USER PROFILE:
 Name: {{{userName}}}
-Current Role: {{{userRole}}}
+Role: {{{userRole}}}
+Email: {{{email}}}
+Phone: {{{phone}}}
+Location: {{{location}}}
+LinkedIn: {{{linkedin}}}
+Portfolio: {{{website}}}
+GitHub: {{{github}}}
 Summary: {{{summary}}}
-Persona Style: {{{style}}}
+Style: {{{style}}}
 
 ---
 SKILLS:
@@ -102,9 +114,10 @@ Generate content for a "{{{outputFormat}}}" based on the data above.
 
 If format is "CV":
 - Create a clean, markdown-formatted professional resume.
+- Header must include: Name, Professional Title, Email, Phone, Location, and Links (LinkedIn, Website, GitHub).
 - Use impactful action verbs.
 - Adjust the tone based on the Persona Style (Developer, Freelancer, Startup Founder).
-- Include sections for Header, Summary, Skills, Experience (using the projects provided), and Education.
+- Include sections for Header, Professional Summary, Skills, Experience (using the projects provided), and Education.
 
 If format is "Portfolio":
 - Create a narrative "About Me" and project showcase.
