@@ -27,9 +27,9 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
         <h1 className="text-7xl font-black tracking-tighter text-slate-950 leading-[0.85]">{profile.name}</h1>
         <p className="text-2xl text-slate-400 font-bold uppercase tracking-[0.5em]">{profile.title}</p>
         <div className="flex flex-wrap gap-x-12 gap-y-4 text-sm font-bold uppercase tracking-widest text-slate-300">
-          {profile.email && <span className="flex items-center gap-3"><Mail className="h-4 w-4" /> {profile.email}</span>}
-          {profile.phone && <span className="flex items-center gap-3"><Phone className="h-4 w-4" /> {profile.phone}</span>}
-          {profile.location && <span className="flex items-center gap-3"><MapPin className="h-4 w-4" /> {profile.location}</span>}
+          {profile.email && <span className="flex items-center gap-3 break-words max-w-[300px]"><Mail className="h-4 w-4 shrink-0" /> {profile.email}</span>}
+          {profile.phone && <span className="flex items-center gap-3"><Phone className="h-4 w-4 shrink-0" /> {profile.phone}</span>}
+          {profile.location && <span className="flex items-center gap-3"><MapPin className="h-4 w-4 shrink-0" /> {profile.location}</span>}
         </div>
       </header>
 
@@ -104,10 +104,10 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
           </h1>
           <p className="text-2xl text-[#64748B] uppercase tracking-[0.5em] font-bold">{profile.title}</p>
         </div>
-        <div className="flex flex-col gap-6 text-[11px] font-black tracking-[0.4em] text-[#64748B] uppercase">
-          {profile.github && <a href={profile.github} className="flex items-center gap-4 hover:text-[#22D3EE] transition-all"><Github className="h-5 w-5 text-[#3B82F6]" /> // GITHUB</a>}
-          {profile.linkedin && <a href={profile.linkedin} className="flex items-center gap-4 hover:text-[#22D3EE] transition-all"><Linkedin className="h-5 w-5 text-[#3B82F6]" /> // LINKEDIN</a>}
-          <span className="flex items-center gap-4 hover:text-[#22D3EE] transition-all"><Mail className="h-5 w-5 text-[#3B82F6]" /> {profile.email}</span>
+        <div className="flex flex-col gap-6 text-[11px] font-black tracking-[0.4em] text-[#64748B] uppercase max-w-[300px] items-end text-right">
+          {profile.github && <a href={profile.github} className="flex items-center gap-4 hover:text-[#22D3EE] transition-all break-words"><Github className="h-5 w-5 text-[#3B82F6] shrink-0" /> // GITHUB</a>}
+          {profile.linkedin && <a href={profile.linkedin} className="flex items-center gap-4 hover:text-[#22D3EE] transition-all break-words"><Linkedin className="h-5 w-5 text-[#3B82F6] shrink-0" /> // LINKEDIN</a>}
+          <span className="flex items-center gap-4 hover:text-[#22D3EE] transition-all break-words"><Mail className="h-5 w-5 text-[#3B82F6] shrink-0" /> {profile.email}</span>
         </div>
       </header>
 
@@ -182,12 +182,12 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
       <header className="flex flex-col items-center text-center space-y-12 border-b border-slate-100 pb-24">
         <h1 className="text-9xl font-black uppercase tracking-tighter text-slate-950 leading-[0.8]">{profile.name}</h1>
         <p className="text-3xl font-black text-slate-400 uppercase tracking-[0.6em]">{profile.title}</p>
-        <div className="flex gap-16 text-[13px] font-black uppercase tracking-[0.5em] text-slate-300">
-          <span className="flex items-center gap-5 hover:text-slate-600 transition-colors"><Mail className="h-6 w-6" /> {profile.email}</span>
-          <span className="text-slate-100 opacity-50">|</span>
-          <span className="flex items-center gap-5 hover:text-slate-600 transition-colors"><MapPin className="h-6 w-6" /> {profile.location}</span>
-          <span className="text-slate-100 opacity-50">|</span>
-          <span className="flex items-center gap-5 hover:text-slate-600 transition-colors"><Phone className="h-6 w-6" /> {profile.phone}</span>
+        <div className="flex flex-wrap justify-center gap-x-16 gap-y-6 text-[13px] font-black uppercase tracking-[0.5em] text-slate-300">
+          <span className="flex items-center gap-5 hover:text-slate-600 transition-colors break-words max-w-[300px]"><Mail className="h-6 w-6 shrink-0" /> {profile.email}</span>
+          <span className="text-slate-100 opacity-50 hidden md:inline">|</span>
+          <span className="flex items-center gap-5 hover:text-slate-600 transition-colors"><MapPin className="h-6 w-6 shrink-0" /> {profile.location}</span>
+          <span className="text-slate-100 opacity-50 hidden md:inline">|</span>
+          <span className="flex items-center gap-5 hover:text-slate-600 transition-colors"><Phone className="h-6 w-6 shrink-0" /> {profile.phone}</span>
         </div>
       </header>
 
@@ -258,10 +258,10 @@ export function FreelancerTemplate({ profile, projects, experiences, education, 
           <h1 className="text-[10rem] font-black text-slate-900 tracking-tighter leading-[0.7]">{profile.name}</h1>
           <p className="text-5xl font-black bg-gradient-to-r from-indigo-600 to-cyan-500 bg-clip-text text-transparent uppercase tracking-tighter">{profile.title}</p>
         </div>
-        <div className="flex flex-col items-end gap-6 text-[11px] font-black text-slate-400 uppercase tracking-[0.4em]">
-          {profile.website && <p className="text-[#4F46E5] font-black">{profile.website}</p>}
-          <p>{profile.email}</p>
-          <p>{profile.location}</p>
+        <div className="flex flex-col items-end gap-6 text-[11px] font-black text-slate-400 uppercase tracking-[0.4em] max-w-[350px] text-right">
+          {profile.website && <p className="text-[#4F46E5] font-black break-words w-full">{profile.website}</p>}
+          <p className="break-words w-full">{profile.email}</p>
+          <p className="break-words w-full">{profile.location}</p>
         </div>
       </header>
 
@@ -338,11 +338,13 @@ export function AtsTemplate({ profile, projects, experiences, education, skills 
     <div className="w-full bg-white text-black font-sans p-16 space-y-10 min-h-[1123px] overflow-visible">
       <div className="text-center space-y-4 border-b-2 border-black pb-8">
         <h1 className="text-4xl font-bold uppercase tracking-tight">{profile.name}</h1>
-        <p className="text-md font-medium">{profile.location} | {profile.phone} | {profile.email}</p>
-        <div className="text-xs space-x-4 font-bold uppercase tracking-widest text-slate-500">
-          {profile.linkedin && <span>LinkedIn: {profile.linkedin}</span>}
-          {profile.github && <span>GitHub: {profile.github}</span>}
-          {profile.website && <span>Portfolio: {profile.website}</span>}
+        <div className="text-md font-medium flex flex-wrap justify-center gap-2">
+          <span>{profile.location}</span> | <span>{profile.phone}</span> | <span className="break-all">{profile.email}</span>
+        </div>
+        <div className="text-xs flex flex-wrap justify-center gap-4 font-bold uppercase tracking-widest text-slate-500">
+          {profile.linkedin && <span className="break-all">LinkedIn: {profile.linkedin}</span>}
+          {profile.github && <span className="break-all">GitHub: {profile.github}</span>}
+          {profile.website && <span className="break-all">Portfolio: {profile.website}</span>}
         </div>
       </div>
 
