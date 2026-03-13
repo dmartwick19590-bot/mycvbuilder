@@ -10,6 +10,7 @@ import { analyzeJob } from './ai-job-analyzer';
 import { optimizeCv } from './ai-cv-optimizer';
 import { scoreAts } from './ai-ats-scorer';
 import { logAiRequest, logAiError } from '@/lib/observability';
+import { logAIRequest } from '@/lib/logger';
 
 const ProjectInputSchema = z.object({
   id: z.string(),
@@ -127,6 +128,13 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       suggestedServices: [], 
     };
 
+    // Logging to AI Requests
+    await logAIRequest({
+      model: "gemini-2.0-flash",
+      status: "success",
+      latency: Date.now() - startTime
+    });
+
     // Log success for observability
     logAiRequest({
       model: 'gemini-2.0-flash',
@@ -140,6 +148,14 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : 'Internal AI error';
     
+    // Logging failure
+    await logAIRequest({
+      model: "gemini-2.0-flash",
+      status: "error",
+      latency: Date.now() - startTime,
+      error: errorMsg
+    });
+
     // Log failure for forensic debugging
     logAiError({
       error_type: 'AI_GENERATION_FAILED',
