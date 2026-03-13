@@ -222,16 +222,16 @@ export default function GeneratorPage() {
   const handleRunOptimization = async () => {
     if (!profile?.name) return
     
-    // Payload Trimming: Only send essential fields to stay within token budgets
+    // Payload Trimming & Strict Key Selection: Eliminate database redundancy
     const selectedProjects = allProjects
       .filter(p => selectedProjectIds.includes(p.id))
       .map(p => ({
         id: p.id,
         name: p.name,
-        description: p.description?.substring(0, 1000), 
-        techStack: p.techStack,
-        role: p.role,
-        achievements: p.achievements
+        description: p.description?.substring(0, 1000) || "", 
+        techStack: p.techStack || "",
+        role: p.role || "",
+        achievements: p.achievements || []
       }));
 
     const selectedExperiences = allExperiences
@@ -242,8 +242,8 @@ export default function GeneratorPage() {
         role: e.role,
         startDate: e.startDate,
         endDate: e.endDate,
-        description: e.description?.substring(0, 1000),
-        achievements: e.achievements
+        description: e.description?.substring(0, 1000) || "",
+        achievements: e.achievements || []
       }));
     
     setGenerating(true)
@@ -267,7 +267,6 @@ export default function GeneratorPage() {
       setJobIdInProgress(jobId)
 
       // Step 2: Trigger Server-Side Worker (Server Action)
-      // We don't await this as we want the worker to run in the background
       processQueuedJob(jobId).catch(err => {
         console.error("Worker trigger failed:", err);
       });

@@ -2,7 +2,7 @@
 /**
  * @fileOverview Modular ATS-intelligent optimization engine.
  * Orchestrates Job Analysis, Smart Ranking, CV Optimization, and ATS Scoring.
- * Updated with Server-Side Worker logic for Job Queue processing.
+ * Updated to eliminate redundant database fields and strictly follow Zod schemas.
  */
 
 import { ai } from '@/ai/genkit';
@@ -103,7 +103,7 @@ function rankProjects(projects: any[], jobAnalysis: any, targetRole?: string) {
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   const startTime = Date.now();
   try {
-    // 1. Validation & Payload Trimming (Token Budgeting)
+    // 1. Validation & Payload Sanitization: Remove redundant database fields
     if (!input.userName) throw new Error("User name is missing.");
     
     const prunedInput = {
@@ -111,12 +111,21 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       jobDescription: truncateText(input.jobDescription, 4000),
       summary: truncateText(input.summary, 1500),
       projects: (input.projects || []).map(p => ({
-        ...p,
-        description: truncateText(p.description, 2000)
+        id: p.id,
+        name: p.name,
+        description: truncateText(p.description, 2000),
+        techStack: p.techStack,
+        role: p.role,
+        achievements: p.achievements
       })),
       experiences: (input.experiences || []).map(e => ({
-        ...e,
-        description: truncateText(e.description, 2000)
+        id: e.id,
+        company: e.company,
+        role: e.role,
+        startDate: e.startDate,
+        endDate: e.endDate,
+        description: truncateText(e.description, 2000),
+        achievements: e.achievements || []
       }))
     };
 

@@ -33,8 +33,10 @@ export const getLogs = async (): Promise<WorkLog[]> => {
     return [];
   }
   return (data || []).map(log => ({
-    ...log,
+    id: log.id,
+    content: log.content,
     projectId: log.project_id,
+    technologies: log.technologies || [],
     githubUrl: log.github_url,
     liveUrl: log.live_url,
     createdAt: log.created_at
@@ -74,13 +76,20 @@ export const getProjects = async (): Promise<Project[]> => {
     return [];
   }
   return (data || []).map(p => ({
-    ...p,
+    id: p.id,
+    name: p.name,
+    description: p.description,
+    client: p.client,
     problemSolved: p.problem_solved,
+    solution: p.solution,
     techStack: p.tech_stack,
+    role: p.role,
+    achievements: p.achievements || [],
     githubUrl: p.github_url,
     liveUrl: p.live_url,
     imageUrl: p.image_url,
-    createdAt: p.created_at
+    createdAt: p.created_at,
+    status: p.status
   }));
 };
 
@@ -148,8 +157,16 @@ export const getProfile = async (): Promise<UserProfile | null> => {
   if (!data) return null;
 
   return {
-    ...data,
-    yearsExperience: data.years_experience
+    name: data.name,
+    title: data.title,
+    email: data.email,
+    phone: data.phone,
+    location: data.location,
+    summary: data.summary,
+    yearsExperience: data.years_experience,
+    github: data.github,
+    linkedin: data.linkedin,
+    website: data.website
   };
 };
 
@@ -181,9 +198,15 @@ export const getEducation = async (): Promise<Education[]> => {
   const { data, error } = await supabase.from('education').select('*').order('start_date', { ascending: false });
   if (error) return [];
   return (data || []).map(edu => ({
-    ...edu,
+    id: edu.id,
+    institution: edu.institution,
+    degree: edu.degree,
+    field: edu.field,
     startDate: edu.start_date,
-    endDate: edu.end_date
+    endDate: edu.end_date,
+    current: edu.current,
+    description: edu.description,
+    achievements: edu.achievements || []
   }));
 };
 
@@ -238,10 +261,17 @@ export const getWorkExperience = async (): Promise<WorkExperience[]> => {
   const { data, error } = await supabase.from('work_experience').select('*').order('start_date', { ascending: false });
   if (error) return [];
   return (data || []).map(exp => ({
-    ...exp,
+    id: exp.id,
+    company: exp.company,
+    role: exp.role,
     employmentType: exp.employment_type,
+    location: exp.location,
     startDate: exp.start_date,
-    endDate: exp.end_date
+    endDate: exp.end_date,
+    current: exp.current,
+    description: exp.description,
+    achievements: exp.achievements || [],
+    technologies: exp.technologies || []
   }));
 };
 
@@ -339,7 +369,14 @@ export const updateAIJob = async (id: string, updates: Partial<AIJob>) => {
 // --- ADDITIONAL DATA ---
 export const getCertifications = async (): Promise<Certification[]> => {
   const { data, error } = await supabase.from('certifications').select('*');
-  return (data || []).map(c => ({ ...c, issueDate: c.issue_date, expiryDate: c.expiry_date }));
+  return (data || []).map(c => ({ 
+    id: c.id, 
+    name: c.name, 
+    issuer: c.issuer, 
+    issueDate: c.issue_date, 
+    expiryDate: c.expiry_date,
+    url: c.url
+  }));
 };
 
 export const saveCertification = async (cert: Certification) => {
@@ -359,7 +396,11 @@ export const deleteCertification = async (id: string) => {
 
 export const getLanguages = async (): Promise<Language[]> => {
   const { data, error } = await supabase.from('languages').select('*');
-  return data || [];
+  return (data || []).map(l => ({
+    id: l.id,
+    name: l.name,
+    proficiency: l.proficiency
+  }));
 };
 
 export const saveLanguage = async (lang: Language) => {
@@ -374,7 +415,13 @@ export const deleteLanguage = async (id: string) => {
 
 export const getAwards = async (): Promise<Award[]> => {
   const { data, error } = await supabase.from('awards').select('*');
-  return data || [];
+  return (data || []).map(a => ({
+    id: a.id,
+    title: a.title,
+    issuer: a.issuer,
+    date: a.date,
+    description: a.description
+  }));
 };
 
 export const saveAward = async (award: Award) => {
@@ -389,7 +436,14 @@ export const deleteAward = async (id: string) => {
 
 export const getVolunteerWork = async (): Promise<VolunteerWork[]> => {
   const { data, error } = await supabase.from('volunteer_work').select('*');
-  return (data || []).map(v => ({ ...v, startDate: v.start_date, endDate: v.end_date }));
+  return (data || []).map(v => ({ 
+    id: v.id,
+    organization: v.organization,
+    role: v.role,
+    startDate: v.start_date, 
+    endDate: v.end_date,
+    description: v.description
+  }));
 };
 
 export const saveVolunteerWork = async (vol: VolunteerWork) => {
@@ -409,7 +463,13 @@ export const deleteVolunteerWork = async (id: string) => {
 
 export const getPublications = async (): Promise<Publication[]> => {
   const { data, error } = await supabase.from('publications').select('*');
-  return data || [];
+  return (data || []).map(p => ({
+    id: p.id,
+    title: p.title,
+    publisher: p.publisher,
+    date: p.date,
+    url: p.url
+  }));
 };
 
 export const savePublication = async (pub: Publication) => {
