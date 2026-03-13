@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect } from "react"
 import { 
   getProjects, getProfile, getEducation, getSkills, getWorkExperience,
   getCertifications, getLanguages, getAwards, getVolunteerWork, getPublications
@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
-import { Wand2, Loader2, Copy, Check, Linkedin, Globe, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download } from "lucide-react"
+import { Wand2, Loader2, Copy, Check, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download, Printer } from "lucide-react"
 import { aiCvPortfolioGeneration } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -126,6 +126,14 @@ export default function GeneratorPage() {
     toast({ title: "Copied to clipboard" })
   }
 
+  const handleDownload = () => {
+    if (viewMode === "visual") {
+      window.print()
+    } else {
+      handleCopy()
+    }
+  }
+
   if (!profile?.name) {
     return (
       <div className="container mx-auto max-w-2xl p-20 flex flex-col items-center text-center space-y-6">
@@ -163,20 +171,48 @@ export default function GeneratorPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-6xl p-6 space-y-10">
-      <header className="flex justify-between items-end">
+    <div className="container mx-auto max-w-6xl p-6 space-y-10 print:p-0">
+      <header className="flex justify-between items-end print:hidden">
         <div>
           <h1 className="font-headline text-4xl font-bold tracking-tight">CV Builder</h1>
-          <p className="text-muted-foreground">The structured database engine for your professional journey.</p>
+          <p className="text-muted-foreground text-sm">Convert your career database into a professional narrative.</p>
         </div>
         <div className="flex gap-2">
           <Button variant={viewMode === "visual" ? "default" : "outline"} onClick={() => setViewMode("visual")}>Visual Preview</Button>
           <Button variant={viewMode === "markdown" ? "default" : "outline"} onClick={handleGenerateMarkdown}>AI Markdown</Button>
+          <Button variant="secondary" onClick={handleDownload}>
+            <Download className="h-4 w-4 mr-2" /> Download
+          </Button>
         </div>
       </header>
 
-      <div className="grid gap-10 lg:grid-cols-3">
-        <aside className="lg:col-span-1 space-y-8">
+      <div className="grid gap-10 lg:grid-cols-3 print:block">
+        <aside className="lg:col-span-1 space-y-8 print:hidden">
+          <Card className="glass-card">
+            <CardHeader><CardTitle className="text-lg font-headline">Choose CV Template</CardTitle></CardHeader>
+            <CardContent>
+              <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="space-y-3">
+                {[
+                  { id: "Minimal", desc: "Clean ATS friendly resume", icon: ShieldCheck },
+                  { id: "Developer", desc: "Best for engineers", icon: Cpu },
+                  { id: "Executive", desc: "Leadership roles", icon: TrendingUp },
+                  { id: "Freelancer", desc: "Client work focused", icon: Heart }
+                ].map((style) => (
+                  <div key={style.id} className="flex items-center space-x-3 p-3 rounded-lg border border-white/5 hover:bg-white/5 transition-colors">
+                    <RadioGroupItem value={style.id} id={`style-${style.id.toLowerCase()}`} />
+                    <Label htmlFor={`style-${style.id.toLowerCase()}`} className="cursor-pointer flex-1 flex items-start gap-3">
+                      <style.icon className="h-4 w-4 mt-0.5 text-primary" />
+                      <div>
+                        <p className="text-sm font-bold">{style.id} CV</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{style.desc}</p>
+                      </div>
+                    </Label>
+                  </div>
+                ))}
+              </RadioGroup>
+            </CardContent>
+          </Card>
+
           <Card className="glass-card">
             <CardHeader><CardTitle className="text-lg font-headline">Select Content</CardTitle></CardHeader>
             <CardContent className="space-y-6">
@@ -208,35 +244,10 @@ export default function GeneratorPage() {
               </div>
             </CardContent>
           </Card>
-
-          <Card className="glass-card">
-            <CardHeader><CardTitle className="text-lg font-headline">Template Selection</CardTitle></CardHeader>
-            <CardContent>
-              <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="space-y-3">
-                {[
-                  { id: "Minimal", desc: "ATS-optimized corporate layout", icon: ShieldCheck },
-                  { id: "Developer", desc: "Technical & GitHub focused", icon: Cpu },
-                  { id: "Executive", desc: "Leadership & Impact focused", icon: TrendingUp },
-                  { id: "Freelancer", desc: "Project & Results hybrid", icon: Heart }
-                ].map((style) => (
-                  <div key={style.id} className="flex items-center space-x-3 p-3 rounded-lg border border-white/5 hover:bg-white/5 transition-colors">
-                    <RadioGroupItem value={style.id} id={`style-${style.id.toLowerCase()}`} />
-                    <Label htmlFor={`style-${style.id.toLowerCase()}`} className="cursor-pointer flex-1 flex items-start gap-3">
-                      <style.icon className="h-4 w-4 mt-0.5 text-primary" />
-                      <div>
-                        <p className="text-sm font-bold">{style.id}</p>
-                        <p className="text-[10px] text-muted-foreground">{style.desc}</p>
-                      </div>
-                    </Label>
-                  </div>
-                ))}
-              </RadioGroup>
-            </CardContent>
-          </Card>
         </aside>
 
-        <main className="lg:col-span-2 space-y-6">
-          <div className="flex items-center justify-between">
+        <main className="lg:col-span-2 space-y-6 print:w-full">
+          <div className="flex items-center justify-between print:hidden">
              <h2 className="font-headline text-2xl font-bold">Draft Preview</h2>
              {viewMode === "markdown" && content && (
                <Button variant="outline" size="sm" onClick={handleCopy}>
@@ -245,19 +256,19 @@ export default function GeneratorPage() {
              )}
           </div>
 
-          <div className="min-h-[800px] rounded-xl border border-white/5 bg-white/5 overflow-hidden relative">
+          <div className="min-h-[800px] rounded-xl border border-white/5 bg-white/5 overflow-hidden relative print:border-none print:bg-white print:min-h-0">
             {viewMode === "visual" ? (
-              <div className="p-4 overflow-auto max-h-[1000px]">
+              <div className="p-4 overflow-auto max-h-[1000px] print:p-0 print:max-h-none">
                 {renderVisualTemplate()}
               </div>
             ) : (
-              <div className="p-12 prose prose-invert max-w-none whitespace-pre-wrap font-mono text-sm">
+              <div className="p-12 prose prose-invert max-w-none whitespace-pre-wrap font-mono text-sm print:hidden text-black">
                 {content || "Generate markdown to see the AI analysis."}
               </div>
             )}
 
             {generating && (
-              <div className="absolute inset-0 bg-background/60 backdrop-blur-sm flex items-center justify-center z-20">
+              <div className="absolute inset-0 bg-background/60 backdrop-blur-sm flex items-center justify-center z-20 print:hidden">
                 <div className="flex flex-col items-center gap-4">
                   <Loader2 className="h-10 w-10 animate-spin text-primary" />
                   <p className="text-sm font-bold animate-pulse">Running Template Engine...</p>
