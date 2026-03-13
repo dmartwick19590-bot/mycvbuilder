@@ -28,6 +28,7 @@ const AiCvPortfolioGenerationInputSchema = z.object({
   userRole: z.string().describe('The professional role of the user (e.g., Full Stack Developer).'),
   projects: z.array(ProjectInputSchema).describe('A list of projects with their details and achievements.'),
   outputFormat: z.enum(['CV', 'Portfolio', 'LinkedIn']).describe('The desired format for the output (CV, Portfolio, or LinkedIn).'),
+  style: z.enum(['Developer', 'Freelancer', 'Startup Founder']).optional().describe('The professional style or persona for the content.'),
 });
 export type AiCvPortfolioGenerationInput = z.infer<typeof AiCvPortfolioGenerationInputSchema>;
 
@@ -51,6 +52,7 @@ Your task is to generate professional content based on the provided user's detai
 User Details:
 Name: {{{userName}}}
 Role: {{{userRole}}}
+Desired Style: {{{style}}}
 ---
 Projects:
 {{#each projects}}
@@ -70,7 +72,11 @@ Projects:
 {{/each}}
 ---
 
-Generate content for a "{{{outputFormat}}}" based on the projects and user details provided above.
+Generate content for a "{{{outputFormat}}}" based on the projects and user details provided above. 
+If a style is provided (Developer, Freelancer, Startup Founder), adjust the tone and focus accordingly:
+- Developer: Focus on technical depth, architecture, and specific tool mastery.
+- Freelancer: Focus on client satisfaction, problem-solving efficiency, and project management.
+- Startup Founder: Focus on vision, product growth, team leadership, and business impact.
 
 Here are the specific instructions for each output format:
 
@@ -84,29 +90,13 @@ Project: SaaS Authentication System
 • Built robust middleware authentication flow, reducing unauthorized access.
 • Integrated Supabase auth helpers, streamlining development.
 
-Project: Another Project
-• ...
-
 If the output format is "Portfolio":
-Provide a more descriptive overview for each project, suitable for a portfolio page. Include the project name, tech stack, and a summary that elaborates on the problem, solution, and key achievements. Include links if available.
-Example:
-Project: SaaS Authentication System
-Stack: Next.js, Supabase
-
-Description: Developed a comprehensive authentication system for a SaaS dashboard, addressing the critical need for secure user access. Implemented OAuth login and a robust middleware authentication flow, significantly enhancing data protection. Integrated Supabase auth helpers to ensure efficient and scalable user management.
-GitHub: [link]
-Live Site: [link]
-
-Project: Another Project
-Stack: ...
+Provide a more descriptive overview for each project, suitable for a portfolio page. Include the project name, tech stack, and a summary that elaborates on the problem, solution, and key achievements.
 
 If the output format is "LinkedIn":
-Generate a concise, engaging summary (max 3-4 sentences) that highlights the user's recent work and key skills, suitable for a LinkedIn "About" section or a brief post. Focus on overall impact and broad technologies rather than specific bullet points.
-Example:
-As a dedicated Full Stack Developer, I've recently been instrumental in building scalable web applications. My work includes developing secure authentication systems with Next.js and Supabase, and contributing to advanced data visualization projects. I am passionate about creating robust and efficient solutions that drive user engagement and business growth.
+Generate a concise, engaging summary (max 3-4 sentences) that highlights the user's recent work and key skills, suitable for a LinkedIn "About" section or a brief post.
 
-Your output should strictly adhere to the requested format without any additional conversational text.
-`,
+Your output should strictly adhere to the requested format without any additional conversational text.`,
 });
 
 const aiCvPortfolioGenerationFlow = ai.defineFlow(
