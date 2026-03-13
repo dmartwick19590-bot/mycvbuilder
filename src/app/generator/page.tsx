@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
-import { Wand2, Loader2, Copy, Check, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download, Target, Sparkles } from "lucide-react"
+import { Wand2, Loader2, Copy, Check, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download, Target, Sparkles, Layout } from "lucide-react"
 import { aiCvPortfolioGeneration, AiCvPortfolioGenerationOutput } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -119,7 +119,7 @@ export default function GeneratorPage() {
       })
       
       setOptimizedData(result)
-      toast({ title: "Profile optimized for " + finalTarget })
+      toast({ title: `Optimized for ${finalTarget}`, description: "Skills and projects have been re-prioritized." })
     } catch (error) {
       toast({ title: "Optimization Failed", variant: "destructive" })
     } finally {
@@ -182,7 +182,7 @@ export default function GeneratorPage() {
   return (
     <div className="container mx-auto max-w-6xl p-6 space-y-10 print:p-0 print:max-w-none">
       <header className="flex justify-between items-end print:hidden">
-        <div>
+        <div className="space-y-1">
           <h1 className="font-headline text-4xl font-bold tracking-tight">CV Builder</h1>
           <p className="text-muted-foreground text-sm">One profile. Unlimited targeted applications.</p>
         </div>
@@ -191,10 +191,10 @@ export default function GeneratorPage() {
             variant="secondary" 
             onClick={handleRunOptimization} 
             disabled={generating}
-            className="bg-accent/10 hover:bg-accent/20 text-accent border border-accent/20"
+            className="bg-accent/10 hover:bg-accent/20 text-accent border border-accent/20 shadow-lg shadow-accent/5"
           >
             {generating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
-            Run Targeted Optimization
+            Generate Targeted CV
           </Button>
           <Button variant="default" onClick={handleDownload} className="bg-primary hover:bg-primary/90">
             <Download className="h-4 w-4 mr-2" /> Export PDF
@@ -205,7 +205,10 @@ export default function GeneratorPage() {
       <div className="grid gap-10 lg:grid-cols-3 print:block">
         <aside className="lg:col-span-1 space-y-8 print:hidden">
           {/* Targeted Optimization Section */}
-          <Card className="glass-card border-accent/20 bg-accent/5">
+          <Card className="glass-card border-accent/20 bg-accent/5 relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-2 opacity-10">
+              <Target className="h-20 w-20" />
+            </div>
             <CardHeader>
               <CardTitle className="text-lg font-headline flex items-center gap-2">
                 <Target className="h-4 w-4 text-accent" /> Target Job Role
@@ -240,7 +243,12 @@ export default function GeneratorPage() {
           </Card>
 
           <Card className="glass-card">
-            <CardHeader><CardTitle className="text-lg font-headline">Template Persona</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle className="text-lg font-headline flex items-center gap-2">
+                <Layout className="h-4 w-4 text-primary" /> Template Style
+              </CardTitle>
+              <CardDescription className="text-[10px] uppercase tracking-wider">Visual presentation layer</CardDescription>
+            </CardHeader>
             <CardContent>
               <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="space-y-3">
                 {[
@@ -249,10 +257,10 @@ export default function GeneratorPage() {
                   { id: "Executive", desc: "Impact & Leadership", icon: TrendingUp },
                   { id: "Freelancer", desc: "Services & Results", icon: Heart }
                 ].map((style) => (
-                  <div key={style.id} className="flex items-center space-x-3 p-3 rounded-lg border border-white/5 hover:bg-white/5 transition-colors">
+                  <div key={style.id} className="flex items-center space-x-3 p-3 rounded-lg border border-white/5 hover:bg-white/5 transition-colors group cursor-pointer" onClick={() => setCvStyle(style.id as CVStyle)}>
                     <RadioGroupItem value={style.id} id={`style-${style.id.toLowerCase()}`} />
                     <Label htmlFor={`style-${style.id.toLowerCase()}`} className="cursor-pointer flex-1 flex items-start gap-3">
-                      <style.icon className="h-4 w-4 mt-0.5 text-primary" />
+                      <style.icon className={`h-4 w-4 mt-0.5 ${cvStyle === style.id ? 'text-primary' : 'text-muted-foreground'}`} />
                       <div>
                         <p className="text-sm font-bold">{style.id}</p>
                         <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{style.desc}</p>
@@ -330,7 +338,7 @@ export default function GeneratorPage() {
               </div>
             ) : (
               <div className="p-12 prose prose-invert max-w-none whitespace-pre-wrap font-mono text-sm print:hidden text-muted-foreground">
-                {optimizedData?.markdownContent || "Click 'Run Targeted Optimization' to generate optimized markdown."}
+                {optimizedData?.markdownContent || "Click 'Generate Targeted CV' to see the optimized content."}
               </div>
             )}
 
@@ -342,8 +350,8 @@ export default function GeneratorPage() {
                     <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-accent animate-pulse" />
                   </div>
                   <div className="space-y-2">
-                    <p className="text-xl font-headline font-bold">AI Optimization Engine</p>
-                    <p className="text-sm text-muted-foreground">Tailoring achievements and reordering skills for <br/><span className="text-accent font-bold">{customTargetRole || targetRole}</span>...</p>
+                    <p className="text-xl font-headline font-bold">Targeted Optimization Engine</p>
+                    <p className="text-sm text-muted-foreground italic">Tailoring achievements and reordering skills for <br/><span className="text-accent font-bold">{customTargetRole || targetRole}</span>...</p>
                   </div>
                 </div>
               </div>

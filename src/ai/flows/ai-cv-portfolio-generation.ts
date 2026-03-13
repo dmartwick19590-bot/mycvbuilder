@@ -91,61 +91,66 @@ const aiCvPortfolioGenerationPrompt = ai.definePrompt({
   name: 'aiCvPortfolioGenerationPrompt',
   input: { schema: AiCvPortfolioGenerationInputSchema },
   output: { schema: AiCvPortfolioGenerationOutputSchema },
-  prompt: `You are an expert career coach and technical resume architect.
-Your task is to transform a "Master Career Profile" into a "Targeted Optimized CV" for a specific job application.
+  prompt: `You are an expert career coach and technical resume architect. 
+Your goal is to optimize a candidate's profile for a specific target role.
 
 ---
 TARGET ROLE: {{{targetRole}}}
-(Crucial: If a target role is provided, you MUST re-prioritize and optimize all sections to highlight skills and projects most relevant to this specific role.)
+(CRITICAL: You MUST re-prioritize and re-order everything to match this role.)
 
 ---
-USER PROFILE:
+MASTER USER PROFILE:
 Name: {{{userName}}}
-Current Role: {{{userRole}}}
-Experience: {{{yearsExperience}}} years
+Current Title: {{{userRole}}}
+Exp: {{{yearsExperience}}}
 Summary: {{{summary}}}
 
+### OPTIMIZATION STRATEGY:
+
+1. **REORDER SKILLS (PRIORITY #1)**: 
+   - Move skills directly required for "{{{targetRole}}}" to the top of the list.
+   - For example, if target is "Frontend Developer", move React/Next.js/Tailwind to the very top. 
+   - Move less relevant skills (e.g., Backend skills for a Frontend role) to the bottom of the list. Do not delete them, just de-prioritize.
+
+2. **SORT PROJECTS (PRIORITY #2)**:
+   - Sort the "optimizedProjects" array such that projects that best demonstrate skills for "{{{targetRole}}}" appear first.
+   - Rewrite project descriptions to emphasize the technologies and outcomes most valuable for the target role.
+
+3. **TAILORED SUMMARY**:
+   - Write a high-impact "Optimized Summary" that explicitly bridges the user's background with the requirements of a "{{{targetRole}}}".
+
+4. **REWRITE ACHIEVEMENTS**:
+   - Rewrite work experience and project achievement bullets to use action verbs and keywords relevant to the target role.
+   - Shift the focus of achievements to the specific technical domain of the target role (e.g., focus on performance and UI for Frontend roles).
+
 ---
+MASTER DATA FOR PROCESSING:
+
 SKILLS:
 {{#each skills}}
 - {{{name}}} (Category: {{{category}}})
 {{/each}}
 
----
 WORK EXPERIENCE:
 {{#each experiences}}
-  Company: {{{company}}}
-  Role: {{{role}}}
-  Dates: {{{startDate}}} - {{#if endDate}}{{{endDate}}}{{else}}Present{{/if}}
+  Company: {{{company}}} | Role: {{{role}}}
   Achievements:
   {{#each achievements}}
     - {{{this}}}
   {{/each}}
-  ---
 {{/each}}
 
----
 PROJECTS:
 {{#each projects}}
-  Project Name: {{{name}}}
+  Project: {{{name}}} | Stack: {{{techStack}}}
   Description: {{{description}}}
-  Tech Stack: {{{techStack}}}
   Achievements:
   {{#each achievements}}
     - {{{this}}}
   {{/each}}
-  ---
 {{/each}}
 
-### TARGETED OPTIMIZATION TASKS:
-1. **Reorder Skills**: Put the skills most relevant to "{{{targetRole}}}" at the top of the list.
-2. **Highlight Projects**: Sort projects so the most relevant to "{{{targetRole}}}" appear first. Ensure their descriptions emphasize tech used in the target role.
-3. **Rewrite Summary & Bullets**: 
-   - Rewrite the "Optimized Summary" to explicitly mention how the user's background fits the "{{{targetRole}}}".
-   - Rewrite achievement bullets in Experiences and Projects to be impact-focused and mention tools or outcomes relevant to the target role.
-4. **Markdown Content**: Generate a professional markdown version of the CV using the Template Style "{{{style}}}".
-
-Your output should strictly match the JSON schema.`,
+Produce the result strictly in the JSON format provided.`,
 });
 
 const aiCvPortfolioGenerationFlow = ai.defineFlow(
