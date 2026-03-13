@@ -51,7 +51,8 @@ const SkillInputSchema = z.object({
 
 const AiCvPortfolioGenerationInputSchema = z.object({
   userName: z.string().describe('The name of the user.'),
-  userRole: z.string().describe('The professional role of the user.'),
+  userRole: z.string().describe('The current professional role of the user.'),
+  targetRole: z.string().optional().describe('The job role the user is applying for (e.g., Frontend Developer).'),
   yearsExperience: z.string().optional().describe('Total years of professional experience.'),
   email: z.string().optional(),
   phone: z.string().optional(),
@@ -110,9 +111,13 @@ const aiCvPortfolioGenerationPrompt = ai.definePrompt({
 Your task is to generate professional content based on a structured career database.
 
 ---
+TARGET ROLE: {{{targetRole}}}
+(Crucial: If a target role is provided, re-prioritize and optimize all sections below to highlight skills and projects most relevant to this specific role.)
+
+---
 USER PROFILE:
 Name: {{{userName}}}
-Role: {{{userRole}}}
+Current Role: {{{userRole}}}
 Experience: {{{yearsExperience}}} years
 Email: {{{email}}}
 Phone: {{{phone}}}
@@ -178,31 +183,13 @@ ADDITIONAL:
 
 Generate content for a "{{{outputFormat}}}" based on the Template Style "{{{style}}}".
 
+### OPTIMIZATION INSTRUCTIONS:
+- If Target Role is "{{{targetRole}}}", rewrite bullet points to focus on outcomes and tech relevant to this role.
+- Re-order skills so the most relevant to "{{{targetRole}}}" appear first.
+- Re-order projects so the most relevant to "{{{targetRole}}}" are highlighted.
+
 ### STYLE-SPECIFIC RENDERING INSTRUCTIONS:
-
-If style is "Minimal":
-- Best for: Corporate jobs, consulting, finance.
-- Layout: Clean, single-column, ATS-friendly.
-- Header: name | title | contact info.
-- Sections: Summary, Skills, Experience, Education.
-
-If style is "Developer":
-- Best for: Engineers, developers, technical roles.
-- Focus: GitHub prominently, grouped Tech Stack (Languages, Frameworks, Cloud), and Project-heavy experience.
-- Header: name | title | GitHub | Portfolio.
-
-If style is "Executive":
-- Best for: Founders, Managers, Executives.
-- Tone: Results-oriented and metric-driven.
-- Focus: Leadership, Strategy, and quantifiable Business Impact (e.g., revenue, team growth).
-- Professional Summary: Replaced with a "Professional Profile" focused on core competencies.
-
-If style is "Freelancer":
-- Best for: Contractors, Consultants, Agencies.
-- Hybrid Approach: Part Portfolio, part CV.
-- "Services" Section: Convert top skills into a "Services Offered" section (e.g., "Full Stack Web Development", "API Design").
-- "Client Projects" Section: For each project, use a "Client" header and highlight "Problem vs. Solution" narrative.
-- Tone: Energetic, proactive, and outcome-focused.
+(If style is Minimal, Developer, Executive, or Freelancer, follow those specific layout rules as previously defined, while maintaining the target role optimization).
 
 Your output should strictly be the generated content without conversational text. Adhere to standard markdown for headers (e.g., # Header, ## Subheader).`,
 });
