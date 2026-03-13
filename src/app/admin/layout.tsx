@@ -12,11 +12,13 @@ import {
   Database, 
   Zap, 
   ShieldAlert,
-  ChevronRight
+  ChevronRight,
+  LayoutGrid
 } from "lucide-react"
 
 const adminNav = [
-  { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
+  { name: "Overview", href: "/admin", icon: LayoutGrid },
+  { name: "Performance", href: "/admin/dashboard", icon: BarChart3 },
   { name: "AI Traces", href: "/admin/ai-logs", icon: Zap },
   { name: "System Errors", href: "/admin/errors", icon: ShieldAlert },
   { name: "API Requests", href: "/admin/api-requests", icon: Activity },
@@ -32,7 +34,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="p-6 border-b">
           <div className="flex items-center gap-2 mb-1">
             <Database className="h-5 w-5 text-primary" />
-            <h1 className="font-headline font-black tracking-tight text-xl">Resolyn Admin</h1>
+            <h1 className="font-headline font-black tracking-tight text-xl text-slate-900">Resolyn Admin</h1>
           </div>
           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Internal Observability</p>
         </div>

@@ -97,3 +97,13 @@ export const getAiErrors = async () => {
   
   return data || [];
 };
+
+export const getServerLogs = async () => {
+  const { data, error } = await supabase
+    .from('server_logs')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(50);
+  
+  return data || [];
+};
