@@ -2,7 +2,7 @@
 /**
  * @fileOverview Modular ATS-intelligent optimization engine.
  * Orchestrates Job Analysis, Smart Ranking, CV Optimization, and ATS Scoring.
- * Updated with Token Budgeting to prevent payload explosion.
+ * Updated with Server-Side Worker logic for Job Queue processing.
  */
 
 import { ai } from '@/ai/genkit';
@@ -12,6 +12,7 @@ import { optimizeCv } from './ai-cv-optimizer';
 import { scoreAts } from './ai-ats-scorer';
 import { logAIRequest, logAIError } from '@/lib/logger';
 import { retryAI } from '@/lib/ai-retry';
+import { createClient } from '@/lib/supabase/server';
 
 const ProjectInputSchema = z.object({
   id: z.string(),
@@ -96,13 +97,15 @@ function rankProjects(projects: any[], jobAnalysis: any, targetRole?: string) {
   });
 }
 
+/**
+ * Core AI Generation Logic
+ */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   const startTime = Date.now();
   try {
     // 1. Validation & Payload Trimming (Token Budgeting)
     if (!input.userName) throw new Error("User name is missing.");
     
-    // Prune inputs to stay within context window
     const prunedInput = {
       ...input,
       jobDescription: truncateText(input.jobDescription, 4000),
@@ -121,7 +124,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       throw new Error("Add at least one project or experience to optimize.");
     }
 
-    // 2. Stage 1: Job Analysis (if JD provided)
+    // 2. Stage 1: Job Analysis
     let jobAnalysis = null;
     if (prunedInput.jobDescription) {
       jobAnalysis = await retryAI(() => analyzeJob(prunedInput.jobDescription!));
@@ -151,7 +154,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       suggestedServices: [], 
     };
 
-    // Logging to AI Requests
+    // Logging
     await logAIRequest({
       model: "gemini-2.0-flash",
       status: "success",
@@ -181,5 +184,52 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
 
     console.error('AI GENERATION FAILED:', error);
     throw new Error(errorMsg);
+  }
+}
+
+/**
+ * Server-Side AI Worker: Picks a job from the queue and processes it.
+ */
+export async function processQueuedJob(jobId: string) {
+  const supabase = await createClient();
+  
+  try {
+    // 1. Move to Processing
+    const { data: job, error: fetchError } = await supabase
+      .from('ai_jobs')
+      .update({ status: 'processing', updated_at: new Date().toISOString() })
+      .eq('id', jobId)
+      .select('*')
+      .single();
+
+    if (fetchError || !job) throw new Error("Could not find or claim job.");
+
+    // 2. Run AI Flow
+    const result = await aiCvPortfolioGeneration(job.payload as AiCvPortfolioGenerationInput);
+
+    // 3. Complete Job
+    await supabase
+      .from('ai_jobs')
+      .update({ 
+        status: 'completed', 
+        result, 
+        updated_at: new Date().toISOString() 
+      })
+      .eq('id', jobId);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Worker failed for job:", jobId, error);
+    
+    await supabase
+      .from('ai_jobs')
+      .update({ 
+        status: 'failed', 
+        error: error.message, 
+        updated_at: new Date().toISOString() 
+      })
+      .eq('id', jobId);
+
+    return { success: false, error: error.message };
   }
 }

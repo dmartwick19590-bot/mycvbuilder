@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react"
 import { 
   getProjects, getProfile, getEducation, getSkills, getWorkExperience,
   getCertifications, getLanguages, getAwards, getVolunteerWork, getPublications,
-  createAIJob, getAIJob, updateAIJob
+  createAIJob, getAIJob
 } from "@/lib/store"
 import { Project, UserProfile, Education, Skill, WorkExperience, Certification, Language, Award, VolunteerWork, Publication } from "@/lib/types"
 import { Button } from "@/components/ui/button"
@@ -42,7 +42,7 @@ import {
   CheckCircle2,
   Clock
 } from "lucide-react"
-import { aiCvPortfolioGeneration } from "@/ai/flows/ai-cv-portfolio-generation"
+import { processQueuedJob } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import Link from "next/link"
@@ -119,7 +119,7 @@ export default function GeneratorPage() {
   // Job Queue Management
   const [jobIdInProgress, setJobIdInProgress] = useState<string | null>(null)
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
-  const [estimatedTime, setEstimatedTime] = useState(6)
+  const [estimatedTime, setEstimatedTime] = useState(8)
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
@@ -170,7 +170,7 @@ export default function GeneratorPage() {
         setEstimatedTime(prev => (prev > 1 ? prev - 1 : 1))
       }, 1000)
     } else {
-      setEstimatedTime(6)
+      setEstimatedTime(8)
     }
     return () => clearInterval(timer)
   }, [generating, jobStatus])
@@ -222,13 +222,13 @@ export default function GeneratorPage() {
   const handleRunOptimization = async () => {
     if (!profile?.name) return
     
-    // Payload Optimization: Only send essential fields to stay within token budgets
+    // Payload Trimming: Only send essential fields to stay within token budgets
     const selectedProjects = allProjects
       .filter(p => selectedProjectIds.includes(p.id))
       .map(p => ({
         id: p.id,
         name: p.name,
-        description: p.description?.substring(0, 1000), // AI only needs the gist
+        description: p.description?.substring(0, 1000), 
         techStack: p.techStack,
         role: p.role,
         achievements: p.achievements
@@ -258,43 +258,35 @@ export default function GeneratorPage() {
         summary: profile.summary,
         experiences: selectedExperiences,
         projects: selectedProjects,
-        skills: skills.map(s => ({ id: s.id, name: s.name, category: s.category })), // Minify skills
+        skills: skills.map(s => ({ id: s.id, name: s.name, category: s.category })), 
         outputFormat: "CV",
       }
 
-      // Step 1: Submit to Queue
+      // Step 1: Submit to Queue (Database Entry)
       const jobId = await createAIJob('cv_optimization', payload)
       setJobIdInProgress(jobId)
 
-      // Step 2: Start Background Processing
-      (async () => {
-        try {
-          await updateAIJob(jobId, { status: 'processing' } as any)
-          const result = await aiCvPortfolioGeneration(payload as any)
-          await updateAIJob(jobId, { status: 'completed', result } as any)
-        } catch (err: any) {
-          await updateAIJob(jobId, { status: 'failed', error: err.message } as any)
-        }
-      })()
+      // Step 2: Trigger Server-Side Worker (Server Action)
+      // We don't await this as we want the worker to run in the background
+      processQueuedJob(jobId).catch(err => {
+        console.error("Worker trigger failed:", err);
+      });
 
-      // Step 3: Start Polling
+      // Step 3: Start Polling for results
       if (pollingInterval.current) clearInterval(pollingInterval.current)
       pollingInterval.current = setInterval(() => pollJobStatus(jobId), 2000)
 
       toast({ 
-        title: `Job Submitted`, 
-        description: "Optimization job added to queue. Analyzing history..." 
+        title: `Optimization Started`, 
+        description: "Request added to queue. Synthesizing achievements..." 
       })
     } catch (error: any) {
       setGenerating(false)
       setJobStatus(null)
-      const isRateLimit = error?.message?.includes('429') || error?.message?.includes('RESOURCE_EXHAUSTED')
       toast({ 
-        title: isRateLimit ? "Queue Overload" : "Submission Failed", 
+        title: "Submission Failed", 
         variant: "destructive", 
-        description: isRateLimit 
-          ? "The AI queue is full. Please wait a few seconds." 
-          : error instanceof Error ? error.message : "Internal error" 
+        description: error instanceof Error ? error.message : "Internal error" 
       })
     }
   }
@@ -670,7 +662,7 @@ export default function GeneratorPage() {
                            <span>Estimated time</span>
                            <span className="text-primary">{estimatedTime} seconds</span>
                         </div>
-                        <Progress value={((6 - estimatedTime) / 6) * 100} className="h-1 bg-slate-100" />
+                        <Progress value={((8 - estimatedTime) / 8) * 100} className="h-1 bg-slate-100" />
                       </div>
                     )}
                     
