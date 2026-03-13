@@ -18,8 +18,8 @@ const supabase = createBrowserSupabaseClient()
 
 // Helper to get current user ID
 const getUserId = async () => {
-  const { data: { user } } = await supabase.auth.getUser();
-  return user?.id;
+  const { data: { session } } = await supabase.auth.getSession();
+  return session?.user?.id;
 };
 
 // --- WORK LOGS ---
@@ -27,12 +27,18 @@ export const getLogs = async (): Promise<WorkLog[]> => {
   const { data, error } = await supabase
     .from('work_logs')
     .select('*')
-    .order('createdAt', { ascending: false });
+    .order('created_at', { ascending: false });
   if (error) {
     console.error('Error fetching logs:', error.message);
     return [];
   }
-  return data || [];
+  return (data || []).map(log => ({
+    ...log,
+    projectId: log.project_id,
+    githubUrl: log.github_url,
+    liveUrl: log.live_url,
+    createdAt: log.created_at
+  }));
 };
 
 export const saveLog = async (logData: Partial<WorkLog>) => {
@@ -42,9 +48,13 @@ export const saveLog = async (logData: Partial<WorkLog>) => {
   const { data, error } = await supabase
     .from('work_logs')
     .insert([{
-      ...logData,
+      content: logData.content,
+      project_id: logData.projectId,
+      technologies: logData.technologies || [],
+      github_url: logData.githubUrl,
+      live_url: logData.liveUrl,
       user_id: userId,
-      createdAt: new Date().toISOString()
+      created_at: new Date().toISOString()
     }])
     .select()
     .single();
@@ -58,12 +68,20 @@ export const getProjects = async (): Promise<Project[]> => {
   const { data, error } = await supabase
     .from('projects')
     .select('*')
-    .order('createdAt', { ascending: false });
+    .order('created_at', { ascending: false });
   if (error) {
     console.error('Error fetching projects:', error.message);
     return [];
   }
-  return data || [];
+  return (data || []).map(p => ({
+    ...p,
+    problemSolved: p.problem_solved,
+    techStack: p.tech_stack,
+    githubUrl: p.github_url,
+    liveUrl: p.live_url,
+    imageUrl: p.image_url,
+    createdAt: p.created_at
+  }));
 };
 
 export const saveProject = async (project: Partial<Project>) => {
@@ -73,11 +91,20 @@ export const saveProject = async (project: Partial<Project>) => {
   const { data, error } = await supabase
     .from('projects')
     .insert([{
-      ...project,
+      name: project.name,
+      description: project.description,
+      client: project.client,
+      problem_solved: project.problemSolved,
+      solution: project.solution,
+      tech_stack: project.techStack,
+      role: project.role,
+      achievements: project.achievements || [],
+      github_url: project.githubUrl,
+      live_url: project.liveUrl,
+      image_url: project.imageUrl,
       user_id: userId,
-      createdAt: new Date().toISOString(),
-      status: 'draft',
-      achievements: project.achievements || []
+      created_at: new Date().toISOString(),
+      status: 'draft'
     }])
     .select()
     .single();
@@ -87,9 +114,17 @@ export const saveProject = async (project: Partial<Project>) => {
 };
 
 export const updateProject = async (id: string, updates: Partial<Project>) => {
+  const mappedUpdates: any = {};
+  if (updates.name !== undefined) mappedUpdates.name = updates.name;
+  if (updates.description !== undefined) mappedUpdates.description = updates.description;
+  if (updates.problemSolved !== undefined) mappedUpdates.problem_solved = updates.problemSolved;
+  if (updates.solution !== undefined) mappedUpdates.solution = updates.solution;
+  if (updates.achievements !== undefined) mappedUpdates.achievements = updates.achievements;
+  if (updates.status !== undefined) mappedUpdates.status = updates.status;
+
   const { error } = await supabase
     .from('projects')
-    .update(updates)
+    .update(mappedUpdates)
     .eq('id', id);
   if (error) throw error;
 };
@@ -107,8 +142,15 @@ export const getProfile = async (): Promise<UserProfile | null> => {
 
   if (error) {
     console.error('Error fetching profile:', error.message);
+    return null;
   }
-  return data;
+  
+  if (!data) return null;
+
+  return {
+    ...data,
+    yearsExperience: data.years_experience
+  };
 };
 
 export const saveProfile = async (profile: UserProfile) => {
@@ -117,21 +159,48 @@ export const saveProfile = async (profile: UserProfile) => {
 
   const { error } = await supabase
     .from('user_profiles')
-    .upsert({ ...profile, user_id: userId });
+    .upsert({ 
+      user_id: userId,
+      name: profile.name,
+      title: profile.title,
+      email: profile.email,
+      phone: profile.phone,
+      location: profile.location,
+      summary: profile.summary,
+      years_experience: profile.yearsExperience,
+      github: profile.github,
+      linkedin: profile.linkedin,
+      website: profile.website,
+      updated_at: new Date().toISOString()
+    });
   if (error) throw error;
 };
 
 // --- EDUCATION ---
 export const getEducation = async (): Promise<Education[]> => {
-  const { data, error } = await supabase.from('education').select('*');
-  if (error) console.error('Error fetching education:', error.message);
-  return data || [];
+  const { data, error } = await supabase.from('education').select('*').order('start_date', { ascending: false });
+  if (error) return [];
+  return (data || []).map(edu => ({
+    ...edu,
+    startDate: edu.start_date,
+    endDate: edu.end_date
+  }));
 };
 
 export const saveEducation = async (edu: Education) => {
   const userId = await getUserId();
   if (!userId) return;
-  const { error } = await supabase.from('education').insert([{ ...edu, user_id: userId }]);
+  const { error } = await supabase.from('education').insert([{ 
+    institution: edu.institution,
+    degree: edu.degree,
+    field: edu.field,
+    start_date: edu.startDate,
+    end_date: edu.endDate,
+    current: edu.current,
+    description: edu.description,
+    achievements: edu.achievements || [],
+    user_id: userId 
+  }]);
   if (error) throw error;
 };
 
@@ -142,15 +211,20 @@ export const deleteEducation = async (id: string) => {
 
 // --- SKILLS ---
 export const getSkills = async (): Promise<Skill[]> => {
-  const { data, error } = await supabase.from('skills').select('*');
-  if (error) console.error('Error fetching skills:', error.message);
+  const { data, error } = await supabase.from('skills').select('*').order('category');
+  if (error) return [];
   return data || [];
 };
 
 export const saveSkill = async (skill: Skill) => {
   const userId = await getUserId();
   if (!userId) return;
-  const { error } = await supabase.from('skills').insert([{ ...skill, user_id: userId }]);
+  const { error } = await supabase.from('skills').insert([{ 
+    name: skill.name,
+    category: skill.category,
+    level: skill.level,
+    user_id: userId 
+  }]);
   if (error) throw error;
 };
 
@@ -161,22 +235,42 @@ export const deleteSkill = async (id: string) => {
 
 // --- EXPERIENCE ---
 export const getWorkExperience = async (): Promise<WorkExperience[]> => {
-  const { data, error } = await supabase.from('work_experience').select('*');
-  if (error) console.error('Error fetching experience:', error.message);
-  return data || [];
+  const { data, error } = await supabase.from('work_experience').select('*').order('start_date', { ascending: false });
+  if (error) return [];
+  return (data || []).map(exp => ({
+    ...exp,
+    employmentType: exp.employment_type,
+    startDate: exp.start_date,
+    endDate: exp.end_date
+  }));
 };
 
 export const saveWorkExperience = async (exp: WorkExperience) => {
   const userId = await getUserId();
   if (!userId) return;
-  const { error } = await supabase.from('work_experience').upsert({ ...exp, user_id: userId });
+  const { error } = await supabase.from('work_experience').insert([{ 
+    company: exp.company,
+    role: exp.role,
+    employment_type: exp.employmentType,
+    location: exp.location,
+    start_date: exp.startDate,
+    end_date: exp.endDate,
+    current: exp.current,
+    description: exp.description,
+    achievements: exp.achievements || [],
+    technologies: exp.technologies || [],
+    user_id: userId 
+  }]);
   if (error) throw error;
 };
 
 export const updateWorkExperience = async (id: string, updates: Partial<WorkExperience>) => {
+  const mappedUpdates: any = {};
+  if (updates.achievements !== undefined) mappedUpdates.achievements = updates.achievements;
+  
   const { error } = await supabase
     .from('work_experience')
-    .update(updates)
+    .update(mappedUpdates)
     .eq('id', id);
   if (error) throw error;
 };
@@ -186,23 +280,27 @@ export const deleteWorkExperience = async (id: string) => {
   if (error) throw error;
 };
 
-// --- CERTIFICATIONS ---
+// --- ADDITIONAL DATA ---
 export const getCertifications = async (): Promise<Certification[]> => {
   const { data, error } = await supabase.from('certifications').select('*');
-  return data || [];
+  return (data || []).map(c => ({ ...c, issueDate: c.issue_date, expiryDate: c.expiry_date }));
 };
 
 export const saveCertification = async (cert: Certification) => {
   const userId = await getUserId();
   if (!userId) return;
-  await supabase.from('certifications').insert([{ ...cert, user_id: userId }]);
+  await supabase.from('certifications').insert([{ 
+    name: cert.name, 
+    issuer: cert.issuer, 
+    issue_date: cert.issueDate, 
+    user_id: userId 
+  }]);
 };
 
 export const deleteCertification = async (id: string) => {
   await supabase.from('certifications').delete().eq('id', id);
 };
 
-// --- LANGUAGES ---
 export const getLanguages = async (): Promise<Language[]> => {
   const { data, error } = await supabase.from('languages').select('*');
   return data || [];
@@ -211,14 +309,13 @@ export const getLanguages = async (): Promise<Language[]> => {
 export const saveLanguage = async (lang: Language) => {
   const userId = await getUserId();
   if (!userId) return;
-  await supabase.from('languages').insert([{ ...lang, user_id: userId }]);
+  await supabase.from('languages').insert([{ name: lang.name, proficiency: lang.proficiency, user_id: userId }]);
 };
 
 export const deleteLanguage = async (id: string) => {
   await supabase.from('languages').delete().eq('id', id);
 };
 
-// --- AWARDS ---
 export const getAwards = async (): Promise<Award[]> => {
   const { data, error } = await supabase.from('awards').select('*');
   return data || [];
@@ -227,30 +324,33 @@ export const getAwards = async (): Promise<Award[]> => {
 export const saveAward = async (award: Award) => {
   const userId = await getUserId();
   if (!userId) return;
-  await supabase.from('awards').insert([{ ...award, user_id: userId }]);
+  await supabase.from('awards').insert([{ title: award.title, issuer: award.issuer, date: award.date, user_id: userId }]);
 };
 
 export const deleteAward = async (id: string) => {
   await supabase.from('awards').delete().eq('id', id);
 };
 
-// --- VOLUNTEER WORK ---
 export const getVolunteerWork = async (): Promise<VolunteerWork[]> => {
   const { data, error } = await supabase.from('volunteer_work').select('*');
-  return data || [];
+  return (data || []).map(v => ({ ...v, startDate: v.start_date, endDate: v.end_date }));
 };
 
 export const saveVolunteerWork = async (vol: VolunteerWork) => {
   const userId = await getUserId();
   if (!userId) return;
-  await supabase.from('volunteer_work').insert([{ ...vol, user_id: userId }]);
+  await supabase.from('volunteer_work').insert([{ 
+    organization: vol.organization, 
+    role: vol.role, 
+    start_date: vol.startDate, 
+    user_id: userId 
+  }]);
 };
 
 export const deleteVolunteerWork = async (id: string) => {
   await supabase.from('volunteer_work').delete().eq('id', id);
 };
 
-// --- PUBLICATIONS ---
 export const getPublications = async (): Promise<Publication[]> => {
   const { data, error } = await supabase.from('publications').select('*');
   return data || [];
@@ -259,7 +359,7 @@ export const getPublications = async (): Promise<Publication[]> => {
 export const savePublication = async (pub: Publication) => {
   const userId = await getUserId();
   if (!userId) return;
-  await supabase.from('publications').insert([{ ...pub, user_id: userId }]);
+  await supabase.from('publications').insert([{ title: pub.title, publisher: pub.publisher, date: pub.date, user_id: userId }]);
 };
 
 export const deletePublication = async (id: string) => {

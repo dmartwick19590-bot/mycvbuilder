@@ -14,7 +14,7 @@ CREATE TABLE public.user_profiles (
   phone TEXT,
   location TEXT,
   summary TEXT,
-  yearsExperience TEXT,
+  years_experience TEXT,
   github TEXT,
   linkedin TEXT,
   website TEXT,
@@ -28,28 +28,28 @@ CREATE TABLE public.projects (
   name TEXT NOT NULL,
   description TEXT NOT NULL,
   client TEXT,
-  problemSolved TEXT,
+  problem_solved TEXT,
   solution TEXT,
-  techStack TEXT,
+  tech_stack TEXT,
   role TEXT,
   achievements TEXT[] DEFAULT '{}',
-  githubUrl TEXT,
-  liveUrl TEXT,
-  imageUrl TEXT,
+  github_url TEXT,
+  live_url TEXT,
+  image_url TEXT,
   status TEXT DEFAULT 'draft',
-  createdAt TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
 -- WORK LOGS
 CREATE TABLE public.work_logs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) NOT NULL,
-  projectId UUID REFERENCES public.projects(id) ON DELETE SET NULL,
+  project_id UUID REFERENCES public.projects(id) ON DELETE SET NULL,
   content TEXT NOT NULL,
   technologies TEXT[] DEFAULT '{}',
-  githubUrl TEXT,
-  liveUrl TEXT,
-  createdAt TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+  github_url TEXT,
+  live_url TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
 -- EDUCATION
@@ -59,8 +59,8 @@ CREATE TABLE public.education (
   institution TEXT NOT NULL,
   degree TEXT NOT NULL,
   field TEXT,
-  startDate TEXT,
-  endDate TEXT,
+  start_date TEXT,
+  end_date TEXT,
   current BOOLEAN DEFAULT false,
   description TEXT,
   achievements TEXT[] DEFAULT '{}'
@@ -81,10 +81,10 @@ CREATE TABLE public.work_experience (
   user_id UUID REFERENCES auth.users(id) NOT NULL,
   company TEXT NOT NULL,
   role TEXT NOT NULL,
-  employmentType TEXT,
+  employment_type TEXT,
   location TEXT,
-  startDate TEXT NOT NULL,
-  endDate TEXT,
+  start_date TEXT NOT NULL,
+  end_date TEXT,
   current BOOLEAN DEFAULT false,
   description TEXT,
   achievements TEXT[] DEFAULT '{}',
@@ -97,8 +97,8 @@ CREATE TABLE public.certifications (
   user_id UUID REFERENCES auth.users(id) NOT NULL,
   name TEXT NOT NULL,
   issuer TEXT NOT NULL,
-  issueDate TEXT,
-  expiryDate TEXT,
+  issue_date TEXT,
+  expiry_date TEXT,
   url TEXT
 );
 
@@ -123,8 +123,8 @@ CREATE TABLE public.volunteer_work (
   user_id UUID REFERENCES auth.users(id) NOT NULL,
   organization TEXT NOT NULL,
   role TEXT NOT NULL,
-  startDate TEXT,
-  endDate TEXT,
+  start_date TEXT,
+  end_date TEXT,
   description TEXT
 );
 
@@ -139,8 +139,6 @@ CREATE TABLE public.publications (
 ```
 
 ## 2. Row Level Security (RLS)
-
-Enable RLS and create policies so users can only access their own data.
 
 ```sql
 -- Enable RLS on all tables
@@ -157,8 +155,6 @@ ALTER TABLE public.volunteer_work ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.publications ENABLE ROW LEVEL SECURITY;
 
 -- Generic Policy Template: "Users can manage their own [TABLE]"
--- We will apply this to all tables where user_id check is needed.
-
 DO $$ 
 DECLARE 
     t text;
@@ -166,31 +162,23 @@ BEGIN
     FOR t IN 
         SELECT table_name 
         FROM information_schema.tables 
-        WHERE table_schema = 'public' 
+        WHERE table_schema = 'public' AND table_name != 'user_profiles'
     LOOP
-        EXECUTE format('CREATE POLICY "Users can manage their own %I" ON public.%I 
-                        FOR ALL USING (auth.uid() = user_id) 
-                        WITH CHECK (auth.uid() = user_id);', t, t);
+        EXECUTE format('CREATE POLICY "Users can manage their own %I" ON public.%I FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);', t, t);
     END LOOP;
 END $$;
+
+-- Special policy for user_profiles since the key is user_id not a separate column
+CREATE POLICY "Users can manage their own profile" ON public.user_profiles FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 ```
 
 ## 3. Indexes for Performance
 
 ```sql
--- Faster lookup for user data
 CREATE INDEX idx_work_logs_user_id ON public.work_logs(user_id);
 CREATE INDEX idx_projects_user_id ON public.projects(user_id);
 CREATE INDEX idx_skills_user_id ON public.skills(user_id);
 
--- Faster sorting by date
-CREATE INDEX idx_work_logs_created_at ON public.work_logs(createdAt DESC);
-CREATE INDEX idx_projects_created_at ON public.projects(createdAt DESC);
+CREATE INDEX idx_work_logs_created_at ON public.work_logs(created_at DESC);
+CREATE INDEX idx_projects_created_at ON public.projects(created_at DESC);
 ```
-
-## 4. Realtime Setup
-
-Ensure you enable Realtime for your tables in the Supabase Dashboard:
-1. Go to **Database** > **Replication**.
-2. Click on the **supabase_realtime** publication.
-3. Toggle the switch for **work_logs**, **projects**, and **user_profiles**.
