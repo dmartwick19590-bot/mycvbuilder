@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useState, useEffect } from "react"
 import {
   LayoutDashboard,
   Briefcase,
@@ -39,13 +40,13 @@ const navItems = [
 ]
 
 export function AppSidebar() {
-  const [mounted, setMounted] = React.useState(false)
+  const [mounted, setMounted] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
   const supabase = useSupabaseClient()
   const session = useSession()
 
-  React.useEffect(() => {
+  useEffect(() => {
     setMounted(true)
   }, [])
 
@@ -54,20 +55,13 @@ export function AppSidebar() {
     router.push("/login")
   }
 
-  // Isolation of dynamic session data to prevent hydration mismatch
-  const userPrefix = mounted && session?.user?.email 
+  const userPrefix = session?.user?.email 
     ? session.user.email.split('@')[0] 
     : null;
 
-  // To prevent hydration mismatch, we ensure the rendered HTML matches on both server and client initially
+  // Prevent hydration mismatch by returning null until mounted
   if (!mounted) {
-    return (
-      <Sidebar collapsible="icon" className="border-r border-slate-200 bg-white">
-        <SidebarHeader className="p-4" />
-        <SidebarContent />
-        <SidebarFooter className="p-4" />
-      </Sidebar>
-    )
+    return null
   }
 
   return (

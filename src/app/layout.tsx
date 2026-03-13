@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Toaster } from '@/components/ui/toaster';
 import { SupabaseProvider } from './supabase-provider';
 import { AuthGuard } from '@/components/auth/auth-guard';
+import { AppSidebar } from '@/components/layout/app-sidebar';
 
 export const metadata: Metadata = {
   title: 'Resolyn | Automate Your Professional Journey',
