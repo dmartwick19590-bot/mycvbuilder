@@ -21,8 +21,8 @@ const ProjectInputSchema = z.object({
   techStack: z.string().describe('The technologies used in the project (e.g., Next.js, Supabase).'),
   role: z.string().describe('The user\'s role in the project (e.g., Full Stack Developer).'),
   achievements: z.array(z.string()).describe('Key achievements and impact from the project.'),
-  githubUrl: z.string().url().optional().describe('Link to the GitHub repository.'),
-  liveUrl: z.string().url().optional().describe('Link to the live project.'),
+  githubUrl: z.string().url().optional().nullable().describe('Link to the GitHub repository.'),
+  liveUrl: z.string().url().optional().nullable().describe('Link to the live project.'),
 });
 
 const ExperienceInputSchema = z.object({
@@ -30,9 +30,9 @@ const ExperienceInputSchema = z.object({
   company: z.string(),
   role: z.string(),
   startDate: z.string(),
-  endDate: z.string().optional(),
-  location: z.string().optional(),
-  description: z.string().optional(),
+  endDate: z.string().optional().nullable(),
+  location: z.string().optional().nullable(),
+  description: z.string().optional().nullable(),
   achievements: z.array(z.string()).optional(),
   technologies: z.array(z.string()).optional(),
 });
@@ -43,7 +43,7 @@ const EducationInputSchema = z.object({
   degree: z.string(),
   field: z.string(),
   startDate: z.string(),
-  endDate: z.string().optional(),
+  endDate: z.string().optional().nullable(),
   achievements: z.array(z.string()).optional(),
 });
 
@@ -135,16 +135,18 @@ JOB DESCRIPTION:
    - Provide "improvementSuggestions" (3-5 items) highlighting missing keywords, skills to learn, or specific achievements to add to increase the match score.
 
 ---
+CRITICAL: You MUST preserve the exact "id" field for every Experience, Project, Skill, and Education item in your JSON response.
+
 MASTER DATA FOR PROCESSING:
 
 SKILLS:
 {{#each skills}}
-- {{{name}}} (Category: {{{category}}})
+- {{{name}}} (Category: {{{category}}}) | ID: {{{id}}}
 {{/each}}
 
 WORK EXPERIENCE:
 {{#each experiences}}
-  Company: {{{company}}} | Role: {{{role}}}
+  ID: {{{id}}} | Company: {{{company}}} | Role: {{{role}}}
   Achievements:
   {{#each achievements}}
     - {{{this}}}
@@ -153,7 +155,7 @@ WORK EXPERIENCE:
 
 PROJECTS:
 {{#each projects}}
-  Project: {{{name}}} | Stack: {{{techStack}}}
+  ID: {{{id}}} | Project: {{{name}}} | Stack: {{{techStack}}}
   Description: {{{description}}}
   Achievements:
   {{#each achievements}}

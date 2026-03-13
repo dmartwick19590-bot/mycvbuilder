@@ -48,10 +48,15 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
             </h1>
             <p className="text-xl text-slate-400 font-bold uppercase tracking-[0.4em]">{profile.title}</p>
           </div>
-          <div className="flex flex-col items-end gap-3 max-w-[220px] pt-2">
-            <ContactItem icon={Mail} text={profile.email} className="break-all" />
-            <ContactItem icon={Phone} text={profile.phone} />
-            <ContactItem icon={MapPin} text={profile.location} />
+          <div className="flex flex-col items-end gap-3 max-w-[240px] pt-2">
+            <div className="flex items-center gap-2 text-right justify-end group">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 group-hover:text-primary transition-colors break-all">
+                {profile.email}
+              </span>
+              <Mail className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+            </div>
+            {profile.phone && <ContactItem icon={Phone} text={profile.phone} />}
+            {profile.location && <ContactItem icon={MapPin} text={profile.location} />}
             <div className="flex gap-3 mt-2">
               {profile.github && <Github className="h-4 w-4 text-slate-300" />}
               {profile.linkedin && <Linkedin className="h-4 w-4 text-slate-300" />}
@@ -142,20 +147,20 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
             </h1>
             <p className="text-xl text-[#64748B] uppercase tracking-[0.5em] font-bold">{profile.title}</p>
           </div>
-          <div className="flex flex-col gap-4 text-[10px] font-black tracking-[0.3em] text-[#64748B] uppercase max-w-[220px] items-end text-right">
-            <div className="flex items-center gap-2 break-all justify-end w-full">
-               <span className="truncate">{profile.email}</span>
+          <div className="flex flex-col gap-4 text-[10px] font-black tracking-[0.3em] text-[#64748B] uppercase max-w-[240px] items-end text-right">
+            <div className="flex items-center gap-2 justify-end w-full">
+               <span className="break-all">{profile.email}</span>
                <Mail className="h-3.5 w-3.5 shrink-0" />
             </div>
             {profile.github && (
-              <div className="flex items-center gap-2 truncate justify-end w-full">
-                <span>{profile.github.replace('https://', '')}</span>
+              <div className="flex items-center gap-2 justify-end w-full">
+                <span className="break-all">{profile.github.replace('https://', '')}</span>
                 <Github className="h-3.5 w-3.5 shrink-0" />
               </div>
             )}
             {profile.location && (
               <div className="flex items-center gap-2 justify-end w-full">
-                <span>{profile.location}</span>
+                <span className="break-words">{profile.location}</span>
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
               </div>
             )}
@@ -236,20 +241,20 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
           <h1 className="text-7xl font-black uppercase tracking-tighter text-slate-950 leading-[0.8] break-words">{profile.name}</h1>
           <p className="text-2xl font-black text-slate-400 uppercase tracking-[0.5em]">{profile.title}</p>
           <div className="flex flex-wrap justify-center gap-x-10 gap-y-4 text-[11px] font-black uppercase tracking-[0.4em] text-slate-300 max-w-[85%]">
-            <div className="flex items-center gap-2 break-all">
-              <Mail className="h-3.5 w-3.5" />
-              <span>{profile.email}</span>
+            <div className="flex items-center gap-2">
+              <Mail className="h-3.5 w-3.5 shrink-0" />
+              <span className="break-all">{profile.email}</span>
             </div>
             {profile.phone && (
               <div className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5" />
+                <Phone className="h-3.5 w-3.5 shrink-0" />
                 <span>{profile.phone}</span>
               </div>
             )}
             {profile.location && (
               <div className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5" />
-                <span>{profile.location}</span>
+                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                <span className="break-words">{profile.location}</span>
               </div>
             )}
           </div>
@@ -330,20 +335,20 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
             </h1>
             <p className="text-3xl font-black bg-gradient-to-r from-indigo-600 to-cyan-500 bg-clip-text text-transparent uppercase tracking-tighter">{profile.title}</p>
           </div>
-          <div className="flex flex-col items-end gap-4 text-[9px] font-black text-slate-400 uppercase tracking-[0.3em] max-w-[220px] text-right pt-2">
-            <div className="flex items-center gap-2 break-all justify-end w-full">
-               <span className="truncate">{profile.email}</span>
+          <div className="flex flex-col items-end gap-4 text-[9px] font-black text-slate-400 uppercase tracking-[0.3em] max-w-[240px] text-right pt-2">
+            <div className="flex items-center gap-2 justify-end w-full">
+               <span className="break-all">{profile.email}</span>
                <Mail className="h-3 w-3 shrink-0" />
             </div>
             {profile.website && (
-              <div className="flex items-center gap-2 truncate justify-end w-full">
-                <span>{profile.website.replace('https://', '')}</span>
+              <div className="flex items-center gap-2 justify-end w-full">
+                <span className="break-all">{profile.website.replace('https://', '')}</span>
                 <Globe className="h-3 w-3 shrink-0" />
               </div>
             )}
             {profile.location && (
               <div className="flex items-center gap-2 justify-end w-full">
-                <span>{profile.location}</span>
+                <span className="break-words">{profile.location}</span>
                 <MapPin className="h-3 w-3 shrink-0" />
               </div>
             )}
@@ -429,7 +434,7 @@ export function AtsTemplate({ profile, projects, experiences, education, skills 
             <h1 className="text-3xl font-bold uppercase tracking-tight break-words">{profile.name}</h1>
             <p className="text-md font-semibold mt-1 text-slate-700">{profile.title}</p>
           </div>
-          <div className="flex flex-col items-end text-[11px] space-y-1 max-w-[220px] text-right">
+          <div className="flex flex-col items-end text-[11px] space-y-1 max-w-[240px] text-right">
             <span className="break-words font-medium">{profile.location}</span>
             <span className="break-words font-medium">{profile.phone}</span>
             <span className="break-all font-medium underline">{profile.email}</span>
