@@ -60,6 +60,15 @@ const TARGET_ROLES = [
   "Product Engineer"
 ]
 
+// Professional Page Wrapper for A4 rendering
+function Page({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="w-[794px] min-h-[1123px] bg-white shadow-[0_20px_40px_rgba(0,0,0,0.3)] rounded-md mb-10 overflow-visible print:shadow-none print:m-0 print:w-full">
+      {children}
+    </div>
+  )
+}
+
 export default function GeneratorPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [allProjects, setAllProjects] = useState<Project[]>([])
@@ -251,20 +260,20 @@ export default function GeneratorPage() {
       additional: additionalData
     }
 
-    if (viewMode === "ats") return <AtsTemplate {...props} />
+    if (viewMode === "ats") return <Page><AtsTemplate {...props} /></Page>
 
     switch(cvStyle) {
-      case "Minimal": return <MinimalTemplate {...props} />
-      case "Developer": return <DeveloperTemplate {...props} />
-      case "Executive": return <ExecutiveTemplate {...props} />
-      case "Freelancer": return <FreelancerTemplate {...props} />
-      default: return <DeveloperTemplate {...props} />
+      case "Minimal": return <Page><MinimalTemplate {...props} /></Page>
+      case "Developer": return <Page><DeveloperTemplate {...props} /></Page>
+      case "Executive": return <Page><ExecutiveTemplate {...props} /></Page>
+      case "Freelancer": return <Page><FreelancerTemplate {...props} /></Page>
+      default: return <Page><DeveloperTemplate {...props} /></Page>
     }
   }
 
   return (
     <div className="flex h-screen overflow-hidden bg-background font-body print:block print:h-auto print:overflow-visible">
-      {/* LEFT: EDITOR PANEL */}
+      {/* LEFT: EDITOR PANEL (Canva/Notion style) */}
       <aside className="w-[380px] flex flex-col border-r bg-white z-10 print:hidden shrink-0">
         <div className="p-6 border-b flex items-center justify-between bg-white sticky top-0 z-20">
           <div className="space-y-0.5">
@@ -436,7 +445,7 @@ export default function GeneratorPage() {
         </ScrollArea>
       </aside>
 
-      {/* RIGHT: PREVIEW WORKSPACE */}
+      {/* RIGHT: PREVIEW WORKSPACE (Canva/Notion style) */}
       <main className="flex-1 flex flex-col bg-slate-100 overflow-hidden relative print:bg-white print:overflow-visible">
         {/* TOOLBAR */}
         <header className="h-16 bg-white border-b px-8 flex items-center justify-between z-10 print:hidden shrink-0">
@@ -486,29 +495,22 @@ export default function GeneratorPage() {
           </div>
         </header>
 
-        {/* DOCUMENT VIEWER AREA (Professional architecture) */}
+        {/* DOCUMENT VIEWER AREA */}
         <div className="flex-1 overflow-y-auto p-12 flex justify-center scroll-smooth print:p-0 print:overflow-visible bg-slate-100/50">
-          <div className="h-fit relative print:shadow-none">
-             {/* The "A4 Page" Centered Wrapper */}
-             <div 
-                className={cn(
-                  "origin-top transition-all duration-300 print:transform-none print:w-full",
-                  viewMode === "markdown" ? "w-[1000px] bg-white rounded-2xl shadow-xl p-16" : "w-[794px] bg-white shadow-[0_40px_80px_-15px_rgba(0,0,0,0.3)] rounded-sm overflow-visible"
-                )}
-                style={{ 
-                  transform: viewMode !== "markdown" ? `scale(${zoom})` : 'none',
-                  minHeight: viewMode !== "markdown" ? '1123px' : 'auto',
-                  marginBottom: viewMode !== "markdown" ? '100px' : '0' // Ensure breathing space at bottom when scrolling
-                }}
-             >
-                {viewMode === "markdown" ? (
-                  <div className="prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm text-slate-600">
-                    {optimizedData?.markdownContent || "# Optimization Required\n\nClick the 'Optimize' button in the left panel to generate your professional narrative."}
-                  </div>
-                ) : (
-                  renderVisualTemplate()
-                )}
-             </div>
+          <div 
+             className="h-fit relative origin-top transition-all duration-300 print:transform-none print:w-full"
+             style={{ 
+               transform: viewMode !== "markdown" ? `scale(${zoom})` : 'none',
+               width: viewMode === "markdown" ? '1000px' : '794px'
+             }}
+          >
+             {viewMode === "markdown" ? (
+               <div className="bg-white rounded-2xl shadow-xl p-16 prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm text-slate-600">
+                 {optimizedData?.markdownContent || "# Optimization Required\n\nClick the 'Optimize' button in the left panel to generate your professional narrative."}
+               </div>
+             ) : (
+               renderVisualTemplate()
+             )}
 
              {/* LOADING OVERLAY */}
              {generating && (

@@ -23,7 +23,7 @@ interface TemplateProps {
 
 export function MinimalTemplate({ profile, projects, experiences, education, skills, additional }: TemplateProps) {
   return (
-    <div className="max-w-4xl mx-auto p-20 bg-white text-slate-900 shadow-sm font-sans space-y-20 min-h-[1100px] rounded-2xl overflow-visible">
+    <div className="w-full bg-white text-slate-900 font-sans p-20 space-y-20 min-h-[1123px] overflow-visible">
       <header className="space-y-12 border-b pb-16 border-slate-100">
         <h1 className="text-7xl font-black tracking-tighter text-slate-950 leading-[0.85]">{profile.name}</h1>
         <p className="text-2xl text-slate-400 font-bold uppercase tracking-[0.5em]">{profile.title}</p>
@@ -97,7 +97,7 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
   }, {} as Record<string, string[]>)
 
   return (
-    <div className="max-w-4xl mx-auto p-20 bg-[#020617] text-[#E2E8F0] shadow-2xl font-mono space-y-24 min-h-[1100px] border border-slate-800/50 rounded-2xl overflow-visible">
+    <div className="w-full bg-[#020617] text-[#E2E8F0] font-mono p-20 space-y-24 min-h-[1123px] overflow-visible">
       <header className="flex flex-col md:flex-row justify-between items-start gap-16 border-b border-[#0F172A] pb-20">
         <div className="space-y-10">
           <h1 className="text-8xl font-black tracking-tighter bg-gradient-to-r from-[#3B82F6] to-[#22D3EE] bg-clip-text text-transparent leading-[0.85] uppercase">
@@ -179,7 +179,7 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
 
 export function ExecutiveTemplate({ profile, projects, experiences, education, skills, additional }: TemplateProps) {
   return (
-    <div className="max-w-4xl mx-auto p-24 bg-white text-slate-900 shadow-2xl space-y-28 border-t-[20px] border-slate-950 min-h-[1100px] rounded-2xl overflow-visible">
+    <div className="w-full bg-white text-slate-900 p-24 space-y-28 border-t-[20px] border-slate-950 min-h-[1123px] overflow-visible">
       <header className="flex flex-col items-center text-center space-y-12 border-b border-slate-100 pb-24">
         <h1 className="text-9xl font-black uppercase tracking-tighter text-slate-950 leading-[0.8]">{profile.name}</h1>
         <p className="text-3xl font-black text-slate-400 uppercase tracking-[0.6em]">{profile.title}</p>
@@ -253,7 +253,7 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
 
 export function FreelancerTemplate({ profile, projects, experiences, education, skills, services, additional }: TemplateProps) {
   return (
-    <div className="max-w-4xl mx-auto p-24 bg-slate-50 text-slate-900 shadow-2xl space-y-32 rounded-[4rem] border border-slate-200/60 overflow-visible min-h-[1100px]">
+    <div className="w-full bg-slate-50 text-slate-900 p-24 space-y-32 min-h-[1123px] overflow-visible">
       <header className="flex flex-col md:flex-row justify-between items-start md:items-end border-b border-slate-200/60 pb-24 gap-16">
         <div className="space-y-10">
           <h1 className="text-[10rem] font-black text-slate-900 tracking-tighter leading-[0.7]">{profile.name}</h1>
@@ -336,7 +336,7 @@ export function FreelancerTemplate({ profile, projects, experiences, education, 
 
 export function AtsTemplate({ profile, projects, experiences, education, skills }: TemplateProps) {
   return (
-    <div className="max-w-4xl mx-auto p-16 bg-white text-black font-sans space-y-10 min-h-[1100px] rounded-none shadow-none text-left overflow-visible">
+    <div className="w-full bg-white text-black font-sans p-16 space-y-10 min-h-[1123px] overflow-visible">
       <div className="text-center space-y-4 border-b-2 border-black pb-8">
         <h1 className="text-4xl font-bold uppercase tracking-tight">{profile.name}</h1>
         <p className="text-md font-medium">{profile.location} | {profile.phone} | {profile.email}</p>
