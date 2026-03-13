@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -222,44 +223,20 @@ export default function GeneratorPage() {
   const handleRunOptimization = async () => {
     if (!profile?.name) return
     
-    // Payload Trimming & Strict Key Selection: Eliminate database redundancy
-    const selectedProjects = allProjects
-      .filter(p => selectedProjectIds.includes(p.id))
-      .map(p => ({
-        id: p.id,
-        name: p.name,
-        description: p.description?.substring(0, 1000) || "", 
-        techStack: p.techStack || "",
-        role: p.role || "",
-        achievements: p.achievements || []
-      }));
-
-    const selectedExperiences = allExperiences
-      .filter(e => selectedExperienceIds.includes(e.id))
-      .map(e => ({
-        id: e.id,
-        company: e.company,
-        role: e.role,
-        startDate: e.startDate,
-        endDate: e.endDate,
-        description: e.description?.substring(0, 1000) || "",
-        achievements: e.achievements || []
-      }));
-    
     setGenerating(true)
     setJobStatus('pending')
     try {
       const finalTarget = customTargetRole || targetRole
+      
+      // CRITICAL PAYLOAD OPTIMIZATION: Send minimal metadata.
+      // The server worker will fetch the actual data using the user_id.
       const payload = {
-        userName: profile.name,
-        userRole: profile.title,
         targetRole: finalTarget,
         jobDescription: showJobMatching ? jobDescription : undefined,
-        summary: profile.summary,
-        experiences: selectedExperiences,
-        projects: selectedProjects,
-        skills: skills.map(s => ({ id: s.id, name: s.name, category: s.category })), 
+        selectedProjectIds,
+        selectedExperienceIds,
         outputFormat: "CV",
+        style: cvStyle
       }
 
       // Step 1: Submit to Queue (Database Entry)

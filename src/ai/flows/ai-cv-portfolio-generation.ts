@@ -1,8 +1,9 @@
+
 'use server';
 /**
  * @fileOverview Modular ATS-intelligent optimization engine.
  * Orchestrates Job Analysis, Smart Ranking, CV Optimization, and ATS Scoring.
- * Updated to eliminate redundant database fields and strictly follow Zod schemas.
+ * Optimized with minimal queue payloads and internal data fetching.
  */
 
 import { ai } from '@/ai/genkit';
@@ -103,7 +104,7 @@ function rankProjects(projects: any[], jobAnalysis: any, targetRole?: string) {
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   const startTime = Date.now();
   try {
-    // 1. Validation & Payload Sanitization: Remove redundant database fields
+    // 1. Validation & Payload Sanitization
     if (!input.userName) throw new Error("User name is missing.");
     
     const prunedInput = {
@@ -197,7 +198,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
 }
 
 /**
- * Server-Side AI Worker: Picks a job from the queue and processes it.
+ * Server-Side AI Worker: Optimized to fetch full user data internally.
  */
 export async function processQueuedJob(jobId: string) {
   const supabase = await createClient();
@@ -213,10 +214,55 @@ export async function processQueuedJob(jobId: string) {
 
     if (fetchError || !job) throw new Error("Could not find or claim job.");
 
-    // 2. Run AI Flow
-    const result = await aiCvPortfolioGeneration(job.payload as AiCvPortfolioGenerationInput);
+    const userId = job.user_id;
+    const minimalPayload = job.payload as any;
 
-    // 3. Complete Job
+    // 2. CRITICAL OPTIMIZATION: Internal data fetching
+    const [profileRes, experiencesRes, projectsRes, skillsRes, educationRes] = await Promise.all([
+      supabase.from('user_profiles').select('*').eq('user_id', userId).maybeSingle(),
+      supabase.from('work_experience').select('*').eq('user_id', userId).in('id', minimalPayload.selectedExperienceIds || []),
+      supabase.from('projects').select('*').eq('user_id', userId).in('id', minimalPayload.selectedProjectIds || []),
+      supabase.from('skills').select('*').eq('user_id', userId),
+      supabase.from('education').select('*').eq('user_id', userId)
+    ]);
+
+    const profile = profileRes.data;
+    if (!profile) throw new Error("User profile not found for optimization.");
+
+    // Prepare full input for AI
+    const aiInput: AiCvPortfolioGenerationInput = {
+      userName: profile.name || "Candidate",
+      userRole: profile.title || "",
+      targetRole: minimalPayload.targetRole,
+      jobDescription: minimalPayload.jobDescription,
+      summary: profile.summary || "",
+      experiences: (experiencesRes.data || []).map(e => ({
+        id: e.id,
+        company: e.company,
+        role: e.role,
+        startDate: e.start_date,
+        endDate: e.end_date,
+        description: e.description,
+        achievements: e.achievements || []
+      })),
+      projects: (projectsRes.data || []).map(p => ({
+        id: p.id,
+        name: p.name,
+        description: p.description,
+        techStack: p.tech_stack,
+        role: p.role,
+        achievements: p.achievements || []
+      })),
+      skills: (skillsRes.data || []).map(s => ({ id: s.id, name: s.name, category: s.category })),
+      education: educationRes.data || [],
+      outputFormat: minimalPayload.outputFormat || "CV",
+      style: minimalPayload.style
+    };
+
+    // 3. Run AI Flow
+    const result = await aiCvPortfolioGeneration(aiInput);
+
+    // 4. Complete Job
     await supabase
       .from('ai_jobs')
       .update({ 
