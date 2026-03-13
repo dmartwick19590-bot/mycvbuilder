@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -223,8 +222,29 @@ export default function GeneratorPage() {
   const handleRunOptimization = async () => {
     if (!profile?.name) return
     
-    const selectedProjects = allProjects.filter(p => selectedProjectIds.includes(p.id))
-    const selectedExperiences = allExperiences.filter(e => selectedExperienceIds.includes(e.id))
+    // Payload Optimization: Only send essential fields to stay within token budgets
+    const selectedProjects = allProjects
+      .filter(p => selectedProjectIds.includes(p.id))
+      .map(p => ({
+        id: p.id,
+        name: p.name,
+        description: p.description?.substring(0, 1000), // AI only needs the gist
+        techStack: p.techStack,
+        role: p.role,
+        achievements: p.achievements
+      }));
+
+    const selectedExperiences = allExperiences
+      .filter(e => selectedExperienceIds.includes(e.id))
+      .map(e => ({
+        id: e.id,
+        company: e.company,
+        role: e.role,
+        startDate: e.startDate,
+        endDate: e.endDate,
+        description: e.description?.substring(0, 1000),
+        achievements: e.achievements
+      }));
     
     setGenerating(true)
     setJobStatus('pending')
@@ -238,7 +258,7 @@ export default function GeneratorPage() {
         summary: profile.summary,
         experiences: selectedExperiences,
         projects: selectedProjects,
-        skills,
+        skills: skills.map(s => ({ id: s.id, name: s.name, category: s.category })), // Minify skills
         outputFormat: "CV",
       }
 
@@ -246,11 +266,11 @@ export default function GeneratorPage() {
       const jobId = await createAIJob('cv_optimization', payload)
       setJobIdInProgress(jobId)
 
-      // Step 2: Start Background Processing (Simulated Workers)
+      // Step 2: Start Background Processing
       (async () => {
         try {
           await updateAIJob(jobId, { status: 'processing' } as any)
-          const result = await aiCvPortfolioGeneration(payload)
+          const result = await aiCvPortfolioGeneration(payload as any)
           await updateAIJob(jobId, { status: 'completed', result } as any)
         } catch (err: any) {
           await updateAIJob(jobId, { status: 'failed', error: err.message } as any)

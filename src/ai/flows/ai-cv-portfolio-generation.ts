@@ -2,6 +2,7 @@
 /**
  * @fileOverview Modular ATS-intelligent optimization engine.
  * Orchestrates Job Analysis, Smart Ranking, CV Optimization, and ATS Scoring.
+ * Updated with Token Budgeting to prevent payload explosion.
  */
 
 import { ai } from '@/ai/genkit';
@@ -27,6 +28,7 @@ const ExperienceInputSchema = z.object({
   role: z.string(),
   startDate: z.string(),
   endDate: z.string().optional().nullable(),
+  description: z.string().optional().nullable(),
   achievements: z.array(z.string()).optional().default([]),
 });
 
@@ -53,8 +55,15 @@ const AiCvPortfolioGenerationInputSchema = z.object({
 export type AiCvPortfolioGenerationInput = z.infer<typeof AiCvPortfolioGenerationInputSchema>;
 
 /**
+ * Truncates long text to prevent token budget explosion.
+ */
+function truncateText(text: string | null | undefined, limit: number = 2500): string {
+  if (!text) return "";
+  return text.length > limit ? text.substring(0, limit) + "..." : text;
+}
+
+/**
  * Calculates a relevance score for projects based on Job Analysis.
- * Scoring: +3 for Tech Match, +2 for Keyword Match, +1 for Role Match.
  */
 function rankProjects(projects: any[], jobAnalysis: any, targetRole?: string) {
   if (!jobAnalysis || !projects.length) return projects;
@@ -67,7 +76,6 @@ function rankProjects(projects: any[], jobAnalysis: any, targetRole?: string) {
     let scoreA = 0;
     let scoreB = 0;
 
-    // Scoring Project A
     const techA = a.techStack?.toLowerCase() || '';
     const descA = a.description?.toLowerCase() || '';
     const roleA = a.role?.toLowerCase() || '';
@@ -76,7 +84,6 @@ function rankProjects(projects: any[], jobAnalysis: any, targetRole?: string) {
     jobKeywords.forEach(k => { if (descA.includes(k)) scoreA += 2; });
     if (targetRoleLower && roleA.includes(targetRoleLower)) scoreA += 1;
 
-    // Scoring Project B
     const techB = b.techStack?.toLowerCase() || '';
     const descB = b.description?.toLowerCase() || '';
     const roleB = b.role?.toLowerCase() || '';
@@ -92,31 +99,47 @@ function rankProjects(projects: any[], jobAnalysis: any, targetRole?: string) {
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   const startTime = Date.now();
   try {
-    // 1. Validation
+    // 1. Validation & Payload Trimming (Token Budgeting)
     if (!input.userName) throw new Error("User name is missing.");
-    if (!input.projects?.length && !input.experiences?.length) {
+    
+    // Prune inputs to stay within context window
+    const prunedInput = {
+      ...input,
+      jobDescription: truncateText(input.jobDescription, 4000),
+      summary: truncateText(input.summary, 1500),
+      projects: (input.projects || []).map(p => ({
+        ...p,
+        description: truncateText(p.description, 2000)
+      })),
+      experiences: (input.experiences || []).map(e => ({
+        ...e,
+        description: truncateText(e.description, 2000)
+      }))
+    };
+
+    if (!prunedInput.projects?.length && !prunedInput.experiences?.length) {
       throw new Error("Add at least one project or experience to optimize.");
     }
 
-    // 2. Stage 1: Job Analysis (if JD provided) - Wrapped with Retry
+    // 2. Stage 1: Job Analysis (if JD provided)
     let jobAnalysis = null;
-    if (input.jobDescription) {
-      jobAnalysis = await retryAI(() => analyzeJob(input.jobDescription!.slice(0, 4000)));
+    if (prunedInput.jobDescription) {
+      jobAnalysis = await retryAI(() => analyzeJob(prunedInput.jobDescription!));
     }
 
-    // 3. Stage 2: Smart Ranking & CV Optimization - Wrapped with Retry
-    const rankedProjects = rankProjects(input.projects || [], jobAnalysis, input.targetRole);
+    // 3. Stage 2: Smart Ranking & CV Optimization
+    const rankedProjects = rankProjects(prunedInput.projects || [], jobAnalysis, prunedInput.targetRole);
 
     const optimizedProfile = await retryAI(() => optimizeCv({
-      summary: input.summary,
-      skills: input.skills,
-      experiences: input.experiences,
+      summary: prunedInput.summary,
+      skills: prunedInput.skills,
+      experiences: prunedInput.experiences,
       projects: rankedProjects,
       jobAnalysis,
-      targetRole: input.targetRole,
+      targetRole: prunedInput.targetRole,
     }));
 
-    // 4. Stage 3: ATS Scoring - Wrapped with Retry
+    // 4. Stage 3: ATS Scoring
     const scoringResult = await retryAI(() => scoreAts({
       optimizedProfile,
       jobAnalysis,
@@ -133,7 +156,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       model: "gemini-2.0-flash",
       status: "success",
       latency: Date.now() - startTime,
-      prompt_text: `Optimization for ${input.targetRole}. JD Present: ${!!input.jobDescription}`,
+      prompt_text: `Optimization for ${prunedInput.targetRole}. JD Present: ${!!prunedInput.jobDescription}`,
       response_text: JSON.stringify(result, null, 2)
     });
 
@@ -141,7 +164,6 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : 'Internal AI error';
     
-    // Logging failure
     await logAIRequest({
       model: "gemini-2.0-flash",
       status: "error",
@@ -150,7 +172,6 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       prompt_text: JSON.stringify(input, null, 2)
     });
 
-    // Log failure for forensic debugging
     await logAIError({
       error_type: 'AI_GENERATION_FAILED',
       message: errorMsg,
