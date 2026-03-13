@@ -97,31 +97,31 @@ const aiCvPortfolioGenerationPrompt = ai.definePrompt({
   prompt: `You are an expert ATS (Applicant Tracking System) architect and technical career coach. 
 Your goal is to optimize a candidate's profile for a specific target role and style, maximizing for ATS compatibility.
 
-### STAGE 1: JOB INTELLIGENCE
-Analyze the TARGET ROLE and JOB DESCRIPTION below. Extract key hard skills, technologies, frameworks, and core ATS keywords.
+### STAGE 1: JOB INTELLIGENCE & KEYWORD EXTRACTION
+Analyze the TARGET ROLE and JOB DESCRIPTION below. Extract key hard skills, frameworks, and core ATS keywords that recruiters look for.
 
 TARGET ROLE: {{{targetRole}}}
-STYLE: {{{style}}}
-
 {{#if jobDescription}}
 JOB DESCRIPTION:
 {{{jobDescription}}}
 {{/if}}
 
-### STAGE 2: CONTENT OPTIMIZATION
-1. **REORDER SKILLS**: Move skills directly found in the Job Description to the top.
-2. **SORT PROJECTS**: Prioritize projects that demonstrate the most relevant technologies.
-3. **REWRITE ACHIEVEMENTS**: Use quantifiable results and specific technical vocabulary from the JD (e.g., if they mention "Scalability", highlight scale in the achievements).
-4. **TAILORED SUMMARY**: Write a summary that incorporates 2-3 high-value JD keywords naturally.
+### STAGE 2: INTELLIGENT CONTENT OPTIMIZATION
+1. **REORDER SKILLS**: Sort skills based on ATS priority (JD keywords first).
+2. **REWRITE ACHIEVEMENTS**: Transform all bullet points into impact-focused statements using the X-Y-Z formula (Accomplished [X] as measured by [Y], by doing [Z]) and incorporate extracted JD keywords.
+3. **PROMOTE PROJECTS**: Prioritize projects that demonstrate direct experience with the technologies mentioned in the Job Description.
+4. **OPTIMIZE SUMMARY**: Rewrite the summary to incorporate the top 3 high-value keywords from the JD naturally.
 
-### STAGE 3: MATCH SCORING & GAP ANALYSIS
-1. **MATCH SCORE**: Calculate a percentage (0-100) based on how well the candidate's existing data matches the JD requirements.
-2. **IMPROVEMENT SUGGESTIONS**: Identify 3-5 specific gaps (e.g., "Missing Experience with Docker", "Add more quantifiable metrics to achievements").
+### STAGE 3: ATS MATCH SCORING & GAP ANALYSIS
+1. **MATCH SCORE**: Calculate a percentage (0-100) based on how well the candidate's existing data aligns with the JD requirements.
+2. **IMPROVEMENT SUGGESTIONS**: Identify 3-5 specific gaps (e.g., "Missing Experience with Kubernetes", "Needs more quantifiable metrics in experience section").
 
 ---
 CRITICAL: You MUST preserve the exact "id" field for every Experience, Project, Skill, and Education item.
 
 MASTER DATA:
+
+SUMMARY: {{{summary}}}
 
 SKILLS:
 {{#each skills}}
@@ -130,7 +130,7 @@ SKILLS:
 
 WORK EXPERIENCE:
 {{#each experiences}}
-  ID: {{{id}}} | Company: {{{company}}} | Role: {{{role}}}
+  ID: {{{id}}} | Company: {{{company}}} | Role: {{{role}}} | Description: {{{description}}}
   Achievements:
   {{#each achievements}}
     - {{{this}}}
@@ -158,9 +158,9 @@ const aiCvPortfolioGenerationFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      // Pre-flight validation to prevent token waste and 500 errors
+      // Pre-flight validation
       if (!input.userName) {
-        throw new Error("User name is missing from profile. Please update your Basic Profile first.");
+        throw new Error("User name is missing. Please update your Basic Profile first.");
       }
       
       if (!input.projects?.length && !input.experiences?.length) {

@@ -50,13 +50,13 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
           </div>
           <div className="flex flex-col items-end gap-3 max-w-[240px] pt-2">
             <div className="flex items-center gap-2 text-right justify-end group">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 group-hover:text-primary transition-colors break-all overflow-wrap-anywhere">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 group-hover:text-primary transition-colors break-all">
                 {profile.email}
               </span>
               <Mail className="h-3.5 w-3.5 shrink-0 text-slate-300" />
             </div>
-            {profile.phone && <ContactItem icon={Phone} text={profile.phone} />}
-            {profile.location && <ContactItem icon={MapPin} text={profile.location} />}
+            {profile.phone && <ContactItem icon={Phone} text={profile.phone} className="break-all" />}
+            {profile.location && <ContactItem icon={MapPin} text={profile.location} className="break-words" />}
             <div className="flex gap-3 mt-2">
               {profile.github && <Github className="h-4 w-4 text-slate-300" />}
               {profile.linkedin && <Linkedin className="h-4 w-4 text-slate-300" />}
@@ -248,7 +248,7 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
             {profile.phone && (
               <div className="flex items-center gap-2">
                 <Phone className="h-3.5 w-3.5 shrink-0" />
-                <span>{profile.phone}</span>
+                <span className="break-all">{profile.phone}</span>
               </div>
             )}
             {profile.location && (
@@ -419,6 +419,23 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
               ))}
             </div>
           </section>
+
+          {experiences.length > 0 && (
+            <section className="space-y-16 cv-section">
+              <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-300">Background</h2>
+              <div className="space-y-12">
+                {experiences.map(exp => (
+                  <div key={exp.id} className="space-y-4 cv-section-item">
+                    <div className="flex justify-between items-baseline">
+                      <h4 className="text-xl font-black text-slate-800 tracking-tighter uppercase break-words">{exp.role}</h4>
+                      <span className="text-[9px] font-bold text-slate-300 uppercase tracking-widest">{exp.startDate} — {exp.endDate || 'Present'}</span>
+                    </div>
+                    <p className="text-sm font-bold text-indigo-500 uppercase tracking-widest break-words">{exp.company}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </main>
       </div>
     </div>
@@ -436,12 +453,12 @@ export function AtsTemplate({ profile, projects, experiences, education, skills 
           </div>
           <div className="flex flex-col items-end text-[11px] space-y-1 max-w-[240px] text-right">
             <span className="break-words font-medium">{profile.location}</span>
-            <span className="break-words font-medium">{profile.phone}</span>
+            <span className="break-all font-medium">{profile.phone}</span>
             <span className="break-all font-medium underline">{profile.email}</span>
             <div className="flex flex-wrap justify-end gap-3 mt-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-               {profile.linkedin && <span>LinkedIn</span>}
-               {profile.github && <span>GitHub</span>}
-               {profile.website && <span>Portfolio</span>}
+               {profile.linkedin && <span className="break-all">LinkedIn</span>}
+               {profile.github && <span className="break-all">GitHub</span>}
+               {profile.website && <span className="break-all">Portfolio</span>}
             </div>
           </div>
         </div>
