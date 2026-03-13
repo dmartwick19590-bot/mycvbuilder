@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -66,35 +65,40 @@ export default function GeneratorPage() {
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true)
-      const [prof, projects, experiences, edu, sk, c, l, a, v, p] = await Promise.all([
-        getProfile(),
-        getProjects(),
-        getWorkExperience(),
-        getEducation(),
-        getSkills(),
-        getCertifications(),
-        getLanguages(),
-        getAwards(),
-        getVolunteerWork(),
-        getPublications()
-      ])
-      
-      setProfile(prof)
-      setAllProjects(projects)
-      setAllExperiences(experiences)
-      setEducation(edu)
-      setSkills(sk)
-      setAdditionalData({
-        certs: c,
-        langs: l,
-        awards: a,
-        volunteers: v,
-        publications: p
-      })
-      
-      setSelectedProjectIds(projects.map(p => p.id))
-      setSelectedExperienceIds(experiences.map(e => e.id))
-      setLoading(false)
+      try {
+        const [prof, projects, experiences, edu, sk, c, l, a, v, p] = await Promise.all([
+          getProfile(),
+          getProjects(),
+          getWorkExperience(),
+          getEducation(),
+          getSkills(),
+          getCertifications(),
+          getLanguages(),
+          getAwards(),
+          getVolunteerWork(),
+          getPublications()
+        ])
+        
+        setProfile(prof)
+        setAllProjects(projects)
+        setAllExperiences(experiences)
+        setEducation(edu)
+        setSkills(sk)
+        setAdditionalData({
+          certs: c,
+          langs: l,
+          awards: a,
+          volunteers: v,
+          publications: p
+        })
+        
+        setSelectedProjectIds(projects.map(p => p.id))
+        setSelectedExperienceIds(experiences.map(e => e.id))
+      } catch (error) {
+        console.error("Failed to fetch generator data", error)
+      } finally {
+        setLoading(false)
+      }
     }
     fetchData()
   }, [])
@@ -270,7 +274,7 @@ export default function GeneratorPage() {
             <CardHeader className="pb-3">
               <CardTitle className="text-lg font-headline flex items-center gap-2">
                 <Target className="h-4 w-4 text-primary" /> Generate CV for:
-              </Target>
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <Select value={targetRole} onValueChange={setTargetRole}>
