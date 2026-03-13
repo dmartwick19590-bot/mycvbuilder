@@ -54,22 +54,27 @@ export function AppSidebar() {
     router.push("/login")
   }
 
+  // Isolation of dynamic session data to prevent hydration mismatch
+  const userPrefix = mounted && session?.user?.email 
+    ? session.user.email.split('@')[0] 
+    : null;
+
   return (
     <Sidebar collapsible="icon" className="border-r border-slate-200 bg-white">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3 px-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl brand-gradient text-white shadow-lg shadow-indigo-500/20">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl brand-gradient text-white shadow-lg shadow-indigo-500/20 shrink-0">
             <Sparkles className="h-5 w-5" />
           </div>
           <div className="flex flex-col min-w-0">
             <span className="font-headline text-xl font-bold tracking-tight group-data-[collapsible=icon]:hidden brand-text-gradient">
               Resolyn
             </span>
-            {mounted && session?.user?.email ? (
+            {userPrefix && (
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider group-data-[collapsible=icon]:hidden truncate">
-                {session.user.email.split('@')[0]}
+                {userPrefix}
               </span>
-            ) : null}
+            )}
           </div>
         </div>
       </SidebarHeader>
