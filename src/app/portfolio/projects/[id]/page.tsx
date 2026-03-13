@@ -7,24 +7,43 @@ import { Project } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { ChevronLeft, Github, Globe, Cpu, CheckCircle2, ArrowRight, Briefcase } from "lucide-react"
+import { ChevronLeft, Github, Globe, Loader2, ArrowRight } from "lucide-react"
 import Link from "next/link"
 
 export default function CaseStudyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const [project, setProject] = useState<Project | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const allProjects = getProjects()
-    const foundProject = allProjects.find(p => p.id === id)
-    setProject(foundProject || null)
+    const fetchData = async () => {
+      setLoading(true)
+      try {
+        const allProjects = await getProjects()
+        const foundProject = allProjects.find(p => p.id === id)
+        setProject(foundProject || null)
+      } catch (error) {
+        console.error("Failed to load project detail", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchData()
   }, [id])
 
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
   if (!project) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center space-y-4">
-        <p className="text-muted-foreground">Project not found.</p>
-        <Button asChild variant="outline">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="text-center space-y-4 p-8 bg-white rounded-2xl shadow-sm border border-slate-200">
+        <p className="text-slate-500 font-medium">Project not found.</p>
+        <Button asChild variant="outline" className="font-bold">
           <Link href="/portfolio">Back to Portfolio</Link>
         </Button>
       </div>
@@ -32,12 +51,12 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
   )
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-body">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-body">
       <div className="container mx-auto max-w-4xl px-6 py-12 md:py-24 space-y-16">
         <nav>
-          <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+          <Button asChild variant="ghost" size="sm" className="text-slate-500 hover:text-primary font-bold">
             <Link href="/portfolio">
-              <ChevronLeft className="mr-2 h-4 w-4" /> Portfolio
+              <ChevronLeft className="mr-2 h-4 w-4" /> Back to Portfolio
             </Link>
           </Button>
         </nav>
@@ -51,24 +70,24 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
                 </Badge>
               ))}
             </div>
-            <h1 className="text-5xl md:text-7xl font-headline font-black tracking-tighter">
+            <h1 className="text-5xl md:text-7xl font-headline font-black tracking-tighter text-slate-900">
               {project.name}
             </h1>
-            <p className="text-xl text-muted-foreground font-medium">
+            <p className="text-xl text-slate-500 font-medium">
               Role: {project.role}
             </p>
           </div>
 
           <div className="flex gap-4">
             {project.githubUrl && (
-              <Button asChild variant="outline" className="border-white/10">
+              <Button asChild variant="outline" className="border-slate-200 font-bold bg-white">
                 <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
                   <Github className="mr-2 h-4 w-4" /> Github
                 </a>
               </Button>
             )}
             {project.liveUrl && (
-              <Button asChild className="bg-primary hover:bg-primary/90">
+              <Button asChild className="bg-primary hover:bg-primary/90 font-bold text-white shadow-lg shadow-primary/20">
                 <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
                   <Globe className="mr-2 h-4 w-4" /> Live Site
                 </a>
@@ -81,45 +100,45 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
           <div className="md:col-span-2 space-y-16">
             <section className="space-y-6">
               <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-primary">The Problem</h2>
-              <p className="text-xl md:text-2xl font-medium leading-relaxed text-foreground/90">
+              <p className="text-xl md:text-2xl font-medium leading-relaxed text-slate-800">
                 {project.problemSolved || "Identifying core technical challenges to deliver value."}
               </p>
             </section>
 
             <section className="space-y-6">
               <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-accent">The Solution</h2>
-              <p className="text-xl md:text-2xl font-medium leading-relaxed text-foreground/90">
+              <p className="text-xl md:text-2xl font-medium leading-relaxed text-slate-800">
                 {project.solution || "Implementing a robust architecture focused on scalability and performance."}
               </p>
             </section>
 
             <section className="space-y-6">
-              <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-muted-foreground">The Outcome</h2>
+              <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-400">The Outcome</h2>
               <div className="space-y-6">
                 {project.achievements.length > 0 ? (
                   project.achievements.map((achievement, i) => (
                     <div key={i} className="flex gap-4 items-start group">
                       <div className="mt-2 shrink-0 h-1.5 w-1.5 rounded-full bg-primary" />
-                      <p className="text-lg leading-relaxed text-muted-foreground group-hover:text-foreground transition-colors">
+                      <p className="text-lg leading-relaxed text-slate-600 group-hover:text-slate-900 transition-colors">
                         {achievement}
                       </p>
                     </div>
                   ))
                 ) : (
-                  <p className="text-lg text-muted-foreground italic">Successful project completion with delivered requirements.</p>
+                  <p className="text-lg text-slate-400 italic">Successful project completion with delivered requirements.</p>
                 )}
               </div>
             </section>
           </div>
 
           <aside className="space-y-8">
-            <Card className="glass-card border-white/5 bg-white/5 sticky top-8">
+            <Card className="glass-card border-slate-200 bg-white sticky top-8 shadow-sm">
               <CardContent className="p-6 space-y-6">
                 <div className="space-y-2">
-                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Technologies</h4>
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Technologies</h4>
                   <div className="flex flex-wrap gap-2">
                     {project.techStack.split(',').map(tech => (
-                      <span key={tech} className="text-xs font-medium text-foreground px-2 py-1 bg-white/5 rounded">
+                      <span key={tech} className="text-xs font-medium text-slate-700 px-2 py-1 bg-slate-50 rounded border border-slate-100">
                         {tech.trim()}
                       </span>
                     ))}
@@ -128,14 +147,14 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
 
                 {project.client && (
                   <div className="space-y-2">
-                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Client</h4>
-                    <p className="text-sm font-semibold">{project.client}</p>
+                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Client</h4>
+                    <p className="text-sm font-semibold text-slate-900">{project.client}</p>
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Date</h4>
-                  <p className="text-sm font-semibold">
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Date</h4>
+                  <p className="text-sm font-semibold text-slate-900">
                     {new Date(project.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
                   </p>
                 </div>
@@ -144,11 +163,11 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
           </aside>
         </div>
 
-        <footer className="pt-24 border-t border-white/5 text-center">
-          <p className="text-sm text-muted-foreground">
+        <footer className="pt-24 border-t border-slate-200 text-center">
+          <p className="text-sm text-slate-500 font-medium">
             Ready to build something similar?
           </p>
-          <Button asChild variant="link" className="mt-2 text-primary">
+          <Button asChild variant="link" className="mt-2 text-primary font-bold">
             <Link href="/portfolio">View more projects <ArrowRight className="ml-2 h-4 w-4" /></Link>
           </Button>
         </footer>
