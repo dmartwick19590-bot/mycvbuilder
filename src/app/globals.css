@@ -62,4 +62,17 @@
   .print-hidden {
     display: none !important;
   }
+  /* Ensure the content fills the page correctly */
+  main, .flex-1, .overflow-y-auto {
+    overflow: visible !important;
+    height: auto !important;
+    display: block !important;
+    background: white !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  /* Hide browser default headers/footers */
+  ::-webkit-scrollbar {
+    display: none;
+  }
 }

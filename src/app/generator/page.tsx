@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -63,7 +62,7 @@ const TARGET_ROLES = [
 // Professional Page Wrapper for A4 rendering
 function Page({ children }: { children: React.ReactNode }) {
   return (
-    <div className="w-[794px] min-h-[1123px] bg-white shadow-[0_20px_40px_rgba(0,0,0,0.3)] rounded-md mb-10 overflow-visible print:shadow-none print:m-0 print:w-full">
+    <div className="cv-page w-[794px] min-h-[1123px] bg-white shadow-[0_20px_40px_rgba(0,0,0,0.3)] rounded-md mb-10 overflow-visible print:shadow-none print:m-0 print:w-full print:rounded-none print:min-h-[297mm]">
       {children}
     </div>
   )
@@ -273,7 +272,7 @@ export default function GeneratorPage() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background font-body print:block print:h-auto print:overflow-visible">
-      {/* LEFT: EDITOR PANEL (Canva/Notion style) */}
+      {/* LEFT: EDITOR PANEL */}
       <aside className="w-[380px] flex flex-col border-r bg-white z-10 print:hidden shrink-0">
         <div className="p-6 border-b flex items-center justify-between bg-white sticky top-0 z-20">
           <div className="space-y-0.5">
@@ -445,7 +444,7 @@ export default function GeneratorPage() {
         </ScrollArea>
       </aside>
 
-      {/* RIGHT: PREVIEW WORKSPACE (Canva/Notion style) */}
+      {/* RIGHT: PREVIEW WORKSPACE */}
       <main className="flex-1 flex flex-col bg-slate-100 overflow-hidden relative print:bg-white print:overflow-visible">
         {/* TOOLBAR */}
         <header className="h-16 bg-white border-b px-8 flex items-center justify-between z-10 print:hidden shrink-0">
@@ -498,7 +497,7 @@ export default function GeneratorPage() {
         {/* DOCUMENT VIEWER AREA */}
         <div className="flex-1 overflow-y-auto p-12 flex justify-center scroll-smooth print:p-0 print:overflow-visible bg-slate-100/50">
           <div 
-             className="h-fit relative origin-top transition-all duration-300 print:transform-none print:w-full"
+             className="h-fit relative origin-top transition-all duration-300 print:transform-none print:w-full print:bg-white"
              style={{ 
                transform: viewMode !== "markdown" ? `scale(${zoom})` : 'none',
                width: viewMode === "markdown" ? '1000px' : '794px'
