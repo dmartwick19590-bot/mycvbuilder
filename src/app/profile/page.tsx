@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/hooks/use-toast"
-import { User, GraduationCap, Code, Save, Plus, Trash2, Github, Linkedin, Globe, Mail, Phone, MapPin } from "lucide-react"
+import { User, GraduationCap, Code, Save, Plus, Trash2, Github, Linkedin, Globe, Mail, Phone, MapPin, Briefcase } from "lucide-react"
 
 export default function ProfilePage() {
   const { toast } = useToast()
@@ -22,6 +22,7 @@ export default function ProfilePage() {
     phone: "",
     location: "",
     summary: "",
+    yearsExperience: "",
     github: "",
     linkedin: "",
     website: ""
@@ -119,11 +120,15 @@ export default function ProfilePage() {
                   <Label>Location</Label>
                   <Input value={profile.location} onChange={e => setProfile({...profile, location: e.target.value})} className="bg-background/50 border-white/10" placeholder="New York, NY" />
                 </div>
+                <div className="space-y-2">
+                  <Label>Years of Experience</Label>
+                  <Input value={profile.yearsExperience} onChange={e => setProfile({...profile, yearsExperience: e.target.value})} className="bg-background/50 border-white/10" placeholder="e.g., 5+" />
+                </div>
               </div>
 
               <div className="space-y-2">
                 <Label>Professional Summary</Label>
-                <Textarea value={profile.summary} onChange={e => setProfile({...profile, summary: e.target.value})} className="min-h-[120px] bg-background/50 border-white/10" placeholder="Tell your story..." />
+                <Textarea value={profile.summary} onChange={e => setProfile({...profile, summary: e.target.value})} className="min-h-[120px] bg-background/50 border-white/10" placeholder="Tell your story... (If left blank or short, AI will generate one based on your data)" />
               </div>
 
               <div className="grid gap-6 md:grid-cols-3 pt-6 border-t border-white/5">

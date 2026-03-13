@@ -66,6 +66,7 @@ export default function GeneratorPage() {
       const result = await aiCvPortfolioGeneration({
         userName: profile.name,
         userRole: profile.title,
+        yearsExperience: profile.yearsExperience,
         email: profile.email,
         phone: profile.phone,
         location: profile.location,

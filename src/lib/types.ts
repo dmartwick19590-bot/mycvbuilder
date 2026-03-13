@@ -30,6 +30,7 @@ export interface UserProfile {
   phone?: string;
   location?: string;
   summary: string;
+  yearsExperience?: string;
   github?: string;
   linkedin?: string;
   website?: string;

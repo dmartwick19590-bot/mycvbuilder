@@ -39,6 +39,7 @@ const SkillInputSchema = z.object({
 const AiCvPortfolioGenerationInputSchema = z.object({
   userName: z.string().describe('The name of the user.'),
   userRole: z.string().describe('The professional role of the user.'),
+  yearsExperience: z.string().optional().describe('Total years of professional experience.'),
   email: z.string().optional(),
   phone: z.string().optional(),
   location: z.string().optional(),
@@ -74,6 +75,7 @@ Your task is to generate professional content based on a structured career datab
 USER PROFILE:
 Name: {{{userName}}}
 Role: {{{userRole}}}
+Experience: {{{yearsExperience}}}
 Email: {{{email}}}
 Phone: {{{phone}}}
 Location: {{{location}}}
@@ -118,6 +120,7 @@ If format is "CV":
 - Use impactful action verbs.
 - Adjust the tone based on the Persona Style (Developer, Freelancer, Startup Founder).
 - Include sections for Header, Professional Summary, Skills, Experience (using the projects provided), and Education.
+- IMPORTANT: For the Professional Summary section, if the provided summary is missing or too brief, craft a high-impact 2-3 sentence introduction that highlights their years of experience, core technical stack (from skills), and most significant project achievements.
 
 If format is "Portfolio":
 - Create a narrative "About Me" and project showcase.

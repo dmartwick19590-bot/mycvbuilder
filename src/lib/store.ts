@@ -63,6 +63,7 @@ export const getProfile = (): UserProfile => getStored(PROFILE_KEY, {
   title: '',
   email: '',
   summary: '',
+  yearsExperience: '',
 });
 export const saveProfile = (profile: UserProfile) => setStored(PROFILE_KEY, profile);
 
