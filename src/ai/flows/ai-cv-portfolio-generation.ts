@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview This file provides AI capabilities to generate optimized professional career data
- * tailored for a specific job role.
+ * tailored for a specific job role and job description.
  *
  * - aiCvPortfolioGeneration - A function that handles the optimization of professional content.
  * - AiCvPortfolioGenerationInput - The input type for the aiCvPortfolioGeneration function.
@@ -57,6 +57,7 @@ const AiCvPortfolioGenerationInputSchema = z.object({
   userName: z.string().describe('The name of the user.'),
   userRole: z.string().describe('The current professional role of the user.'),
   targetRole: z.string().optional().describe('The job role the user is applying for (e.g., Frontend Developer).'),
+  jobDescription: z.string().optional().describe('The specific job description text to match against for keyword optimization.'),
   yearsExperience: z.string().optional().describe('Total years of professional experience.'),
   email: z.string().optional(),
   phone: z.string().optional(),
@@ -75,11 +76,11 @@ const AiCvPortfolioGenerationInputSchema = z.object({
 export type AiCvPortfolioGenerationInput = z.infer<typeof AiCvPortfolioGenerationInputSchema>;
 
 const AiCvPortfolioGenerationOutputSchema = z.object({
-  optimizedSummary: z.string().describe('An AI-optimized professional summary tailored for the target role.'),
-  optimizedSkills: z.array(SkillInputSchema).describe('Reordered skills list prioritizing those most relevant to the target role.'),
+  optimizedSummary: z.string().describe('An AI-optimized professional summary tailored for the target role and keywords.'),
+  optimizedSkills: z.array(SkillInputSchema).describe('Reordered skills list prioritizing those mentioned in the job description.'),
   optimizedExperiences: z.array(ExperienceInputSchema).describe('Tailored work experiences with rewritten, impact-focused achievement bullets.'),
   optimizedProjects: z.array(ProjectInputSchema).describe('Prioritized projects with tailored descriptions and achievements.'),
-  suggestedServices: z.array(z.string()).optional().describe('A list of 3-5 specialized services offered by the user (primarily for Freelancer style).'),
+  suggestedServices: z.array(z.string()).optional().describe('A list of 3-5 specialized services offered by the user.'),
   markdownContent: z.string().describe('A full markdown representation of the optimized CV.'),
 });
 export type AiCvPortfolioGenerationOutput = z.infer<typeof AiCvPortfolioGenerationOutputSchema>;
@@ -93,34 +94,39 @@ const aiCvPortfolioGenerationPrompt = ai.definePrompt({
   input: { schema: AiCvPortfolioGenerationInputSchema },
   output: { schema: AiCvPortfolioGenerationOutputSchema },
   prompt: `You are an expert career coach and technical resume architect. 
-Your goal is to optimize a candidate's profile for a specific target role and style.
+Your goal is to optimize a candidate's profile for a specific target role and style, specifically matching for ATS keywords found in a job description if provided.
 
 ---
 TARGET ROLE: {{{targetRole}}}
 STYLE: {{{style}}}
-(CRITICAL: You MUST re-prioritize and re-order everything to match this role and style.)
+
+{{#if jobDescription}}
+JOB DESCRIPTION:
+{{{jobDescription}}}
+(CRITICAL: Analyze this text. Extract core technologies, soft skills, and requirements. You MUST re-prioritize and re-order everything to match these keywords.)
+{{/if}}
 
 ### OPTIMIZATION STRATEGY:
 
 1. **REORDER SKILLS (PRIORITY #1)**: 
-   - Move skills directly required for "{{{targetRole}}}" to the top.
+   - Move skills directly required for "{{{targetRole}}}" and those found in the "JOB DESCRIPTION" to the top.
    - For a Freelancer, prioritize technical tools that can be sold as "Services".
 
 2. **SORT PROJECTS (PRIORITY #2)**:
-   - Sort "optimizedProjects" such that projects best demonstrating skills for "{{{targetRole}}}" appear first.
+   - Sort "optimizedProjects" such that projects best demonstrating skills mentioned in the job description appear first.
    - For Freelancers, this section is CRITICAL and should be highly detailed.
 
 3. **TAILORED SUMMARY**:
-   - Write a high-impact "Optimized Summary".
-   - If style is "Freelancer", write as a Consultant offering solutions (e.g., "Freelance full-stack developer building SaaS dashboards...").
+   - Write a high-impact "Optimized Summary". 
+   - Incorporate 2-3 key keywords from the Job Description naturally.
+   - If style is "Freelancer", write as a Consultant offering solutions.
 
 4. **REWRITE ACHIEVEMENTS**:
-   - For Backend: focus on scalability, APIs, performance.
-   - For Frontend: focus on UI fidelity, React performance, UX.
-   - For Freelancer: focus on "Client Deliverables" and "Business Outcomes".
+   - Focus on quantifiable results.
+   - Use the specific technical vocabulary from the Job Description (e.g., if they say "UI performance", mention "performance optimization" in achievements).
 
 5. **SUGGESTED SERVICES (For Freelancer style)**:
-   - Generate a list of 3-5 specific services the user can offer based on their history (e.g., "SaaS Development", "Authentication Systems").
+   - Generate a list of 3-5 specific services the user can offer based on their history.
 
 ---
 MASTER DATA FOR PROCESSING:

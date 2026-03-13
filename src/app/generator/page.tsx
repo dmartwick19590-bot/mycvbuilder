@@ -12,7 +12,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
-import { Wand2, Loader2, Copy, Check, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download, Target, Sparkles, Layout, ChevronRight } from "lucide-react"
+import { Textarea } from "@/components/ui/textarea"
+import { Wand2, Loader2, Copy, Check, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download, Target, Sparkles, Layout, ChevronRight, FileSearch } from "lucide-react"
 import { aiCvPortfolioGeneration, AiCvPortfolioGenerationOutput } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -43,6 +44,8 @@ export default function GeneratorPage() {
   const [cvStyle, setCvStyle] = useState<CVStyle>("Developer")
   const [targetRole, setTargetRole] = useState<string>(TARGET_ROLES[0])
   const [customTargetRole, setCustomTargetRole] = useState("")
+  const [jobDescription, setJobDescription] = useState("")
+  const [showJobMatching, setShowJobMatching] = useState(false)
   
   const [generating, setGenerating] = useState(false)
   const [optimizedData, setOptimizedData] = useState<AiCvPortfolioGenerationOutput | null>(null)
@@ -100,6 +103,7 @@ export default function GeneratorPage() {
         userName: profile.name,
         userRole: profile.title,
         targetRole: finalTarget,
+        jobDescription: showJobMatching ? jobDescription : undefined,
         yearsExperience: profile.yearsExperience,
         email: profile.email,
         phone: profile.phone,
@@ -117,7 +121,10 @@ export default function GeneratorPage() {
       })
       
       setOptimizedData(result)
-      toast({ title: `Optimized for ${finalTarget}`, description: "Skills and achievements have been re-prioritized." })
+      toast({ 
+        title: `Optimized for ${finalTarget}`, 
+        description: showJobMatching ? "CV tailored to job description keywords." : "Skills and achievements have been re-prioritized." 
+      })
     } catch (error) {
       toast({ title: "Optimization Failed", variant: "destructive" })
     } finally {
@@ -202,7 +209,7 @@ export default function GeneratorPage() {
 
       <div className="grid gap-10 lg:grid-cols-3 print:block">
         <aside className="lg:col-span-1 space-y-8 print:hidden">
-          {/* Simple Target Role Selector */}
+          {/* Target Role & AI Matching */}
           <Card className="glass-card border-primary/20 bg-primary/5">
             <CardHeader className="pb-3">
               <CardTitle className="text-lg font-headline flex items-center gap-2">
@@ -231,6 +238,30 @@ export default function GeneratorPage() {
                   />
                 </div>
               )}
+
+              <div className="pt-4 border-t border-white/5 space-y-4">
+                <div className="flex items-center justify-between">
+                   <Label htmlFor="job-matching-toggle" className="text-sm font-medium flex items-center gap-2 cursor-pointer">
+                     <FileSearch className="h-4 w-4 text-accent" /> AI Job Matching
+                   </Label>
+                   <Checkbox 
+                     id="job-matching-toggle" 
+                     checked={showJobMatching} 
+                     onCheckedChange={(checked) => setShowJobMatching(!!checked)} 
+                   />
+                </div>
+                {showJobMatching && (
+                  <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
+                    <Label className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Paste Job Description</Label>
+                    <Textarea 
+                      placeholder="Paste the job posting text here to extract keywords and optimize for ATS..."
+                      value={jobDescription}
+                      onChange={(e) => setJobDescription(e.target.value)}
+                      className="min-h-[120px] bg-background/50 border-white/10 text-xs leading-relaxed"
+                    />
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
 
@@ -337,8 +368,12 @@ export default function GeneratorPage() {
                     <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-accent animate-pulse" />
                   </div>
                   <div className="space-y-2">
-                    <p className="text-xl font-headline font-bold">Optimization Engine</p>
-                    <p className="text-sm text-muted-foreground italic">Tailoring achievements and reordering skills for <br/><span className="text-accent font-bold uppercase tracking-widest">{customTargetRole || targetRole}</span>...</p>
+                    <p className="text-xl font-headline font-bold">AI Matching Engine</p>
+                    <p className="text-sm text-muted-foreground italic">
+                      {showJobMatching 
+                        ? "Scanning job description for keywords and re-prioritizing your career data..." 
+                        : `Tailoring achievements and reordering skills for ${customTargetRole || targetRole}...`}
+                    </p>
                   </div>
                 </div>
               </div>
