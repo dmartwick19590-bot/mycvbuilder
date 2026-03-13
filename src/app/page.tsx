@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, Briefcase, History, Wand2, ChevronRight, Loader2 } from "lucide-react"
+import { Plus, Briefcase, History, Wand2, ChevronRight, Loader2, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { getLogs, getProjects } from "@/lib/store"
 import { WorkLog, Project } from "@/lib/types"
@@ -28,24 +28,23 @@ export default function Dashboard() {
   }, [])
 
   return (
-    <div className="container mx-auto max-w-5xl p-6 space-y-12">
-      <header className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between py-4 border-b border-border">
-        <div className="space-y-1">
-          <h1 className="font-headline text-3xl font-bold tracking-tight text-foreground">WorkCV</h1>
-          <p className="text-muted-foreground text-sm italic">"A work journal that automatically becomes your CV."</p>
+    <div className="container mx-auto max-w-6xl p-6 space-y-12">
+      <header className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between py-8 border-b border-slate-200">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-indigo-500" />
+            <span className="text-xs font-black uppercase tracking-[0.3em] text-indigo-500/60">Professional Hub</span>
+          </div>
+          <h1 className="font-headline text-4xl font-black tracking-tighter text-slate-900">WorkCV Dashboard</h1>
+          <p className="text-slate-500 text-sm italic">Capture the small updates that build a professional legacy.</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button asChild variant="outline" className="hover:bg-accent/5">
+          <Button asChild variant="outline" className="border-slate-200 hover:bg-slate-50">
             <Link href="/logs">
-              <Plus className="mr-2 h-4 w-4" /> Add Work Log
+              <Plus className="mr-2 h-4 w-4 text-indigo-500" /> Add Work Log
             </Link>
           </Button>
-          <Button asChild variant="outline" className="hover:bg-accent/5">
-            <Link href="/projects/new">
-              <Plus className="mr-2 h-4 w-4" /> Add Project
-            </Link>
-          </Button>
-          <Button asChild className="bg-primary hover:bg-primary/90 text-white font-semibold">
+          <Button asChild className="brand-gradient hover:opacity-90 text-white font-bold shadow-lg shadow-indigo-500/20">
             <Link href="/generator">
               <Wand2 className="mr-2 h-4 w-4" /> Generate CV
             </Link>
@@ -55,17 +54,17 @@ export default function Dashboard() {
 
       {loading ? (
         <div className="flex justify-center p-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
         </div>
       ) : (
         <div className="grid gap-12">
-          <section className="space-y-4">
+          <section className="space-y-6">
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-2xl font-bold flex items-center gap-2">
-                <History className="h-5 w-5 text-muted-foreground" />
+              <h2 className="font-headline text-2xl font-black tracking-tight flex items-center gap-2">
+                <History className="h-5 w-5 text-slate-400" />
                 Recent Work Logs
               </h2>
-              <Button asChild variant="link" className="text-muted-foreground hover:text-foreground">
+              <Button asChild variant="link" className="text-indigo-600 font-bold hover:text-indigo-500">
                 <Link href="/logs" className="flex items-center gap-1 text-sm">
                   View All Logs <ChevronRight className="h-3 w-3" />
                 </Link>
@@ -75,23 +74,26 @@ export default function Dashboard() {
             <Card className="glass-card overflow-hidden">
               <CardContent className="p-0">
                 {logs.length > 0 ? (
-                  <ul className="divide-y divide-border">
+                  <ul className="divide-y divide-slate-100">
                     {logs.slice(0, 5).map((log) => (
-                      <li key={log.id} className="p-4 flex items-start gap-3 group hover:bg-accent/5 transition-colors">
-                        <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary/60" />
+                      <li key={log.id} className="p-6 flex items-start gap-4 group hover:bg-slate-50/80 transition-colors">
+                        <div className="mt-1.5 h-2 w-2 rounded-full brand-gradient shrink-0" />
                         <div className="flex-1 space-y-1">
-                          <p className="text-sm leading-relaxed text-foreground/90">{log.content}</p>
-                          <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">
-                            {new Date(log.createdAt).toLocaleDateString()}
+                          <p className="text-md leading-relaxed text-slate-700 font-medium">{log.content}</p>
+                          <p className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">
+                            {new Date(log.createdAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
                           </p>
                         </div>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <div className="p-12 text-center space-y-3">
-                    <p className="text-muted-foreground italic">No logs captured today yet.</p>
-                    <Button asChild variant="secondary" size="sm">
+                  <div className="p-16 text-center space-y-6">
+                    <div className="mx-auto w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center">
+                      <History className="h-8 w-8 text-slate-200" />
+                    </div>
+                    <p className="text-slate-400 font-medium italic">Your professional journal is empty. Start today.</p>
+                    <Button asChild variant="secondary" className="bg-slate-100 font-bold">
                       <Link href="/logs">Log your first task</Link>
                     </Button>
                   </div>
@@ -100,57 +102,59 @@ export default function Dashboard() {
             </Card>
           </section>
 
-          <section className="space-y-6">
+          <section className="space-y-8">
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-2xl font-bold flex items-center gap-2">
-                <Briefcase className="h-5 w-5 text-muted-foreground" />
-                Projects
+              <h2 className="font-headline text-2xl font-black tracking-tight flex items-center gap-2">
+                <Briefcase className="h-5 w-5 text-slate-400" />
+                Strategic Projects
               </h2>
-              <Button asChild variant="link" className="text-muted-foreground hover:text-foreground">
+              <Button asChild variant="link" className="text-indigo-600 font-bold hover:text-indigo-500">
                 <Link href="/projects" className="flex items-center gap-1 text-sm">
                   Manage Projects <ChevronRight className="h-3 w-3" />
                 </Link>
               </Button>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {projects.length > 0 ? (
                 projects.slice(0, 4).map((project) => (
                   <Link key={project.id} href={`/projects/${project.id}`}>
-                    <Card className="glass-card h-full hover:border-primary/50 transition-all group">
-                      <CardHeader className="p-4 pb-2">
-                        <CardTitle className="text-sm font-bold truncate group-hover:text-primary transition-colors">
+                    <Card className="glass-card h-full hover:border-indigo-200 transition-all group hover:shadow-xl hover:shadow-indigo-500/5">
+                      <CardHeader className="p-6 pb-2">
+                        <CardTitle className="text-lg font-bold truncate group-hover:text-indigo-600 transition-colors">
                           {project.name}
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="p-4 pt-0">
-                        <p className="text-[10px] text-muted-foreground line-clamp-1 mb-2">
+                      <CardContent className="p-6 pt-0">
+                        <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mb-4 truncate">
                           {project.techStack || "No stack specified"}
                         </p>
-                        <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
-                          <div className="h-full bg-primary/40 w-2/3" />
+                        <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                          <div className="h-full brand-gradient w-2/3 opacity-40" />
                         </div>
                       </CardContent>
                     </Card>
                   </Link>
                 ))
               ) : (
-                <Card className="col-span-full glass-card border-dashed p-8 flex flex-col items-center justify-center text-center space-y-4">
-                  <Briefcase className="h-8 w-8 text-muted-foreground/30" />
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">No projects yet</p>
-                    <p className="text-xs text-muted-foreground">The AI can help you group logs into projects.</p>
+                <Card className="col-span-full glass-card border-dashed p-16 flex flex-col items-center justify-center text-center space-y-6">
+                  <Briefcase className="h-12 w-12 text-slate-200" />
+                  <div className="space-y-2">
+                    <p className="text-lg font-bold text-slate-900">No projects architected yet</p>
+                    <p className="text-sm text-slate-500">The AI can help you group work logs into professional projects.</p>
                   </div>
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/logs">Analyze Logs</Link>
+                  <Button asChild variant="outline" className="border-indigo-200 text-indigo-600 font-bold">
+                    <Link href="/logs">Analyze History</Link>
                   </Button>
                 </Card>
               )}
               
               <Link href="/projects/new">
-                <Card className="h-full border-dashed bg-transparent hover:bg-accent/5 transition-colors flex flex-col items-center justify-center p-4 min-h-[120px]">
-                  <Plus className="h-6 w-6 text-muted-foreground mb-2" />
-                  <span className="text-xs font-semibold text-muted-foreground">New Project</span>
+                <Card className="h-full border-dashed border-slate-300 bg-transparent hover:bg-slate-50 transition-all flex flex-col items-center justify-center p-8 min-h-[160px] group">
+                  <div className="h-10 w-10 rounded-full bg-slate-100 flex items-center justify-center mb-3 group-hover:brand-gradient transition-all">
+                    <Plus className="h-6 w-6 text-slate-400 group-hover:text-white transition-colors" />
+                  </div>
+                  <span className="text-sm font-bold text-slate-400 group-hover:text-slate-600">New Project</span>
                 </Card>
               </Link>
             </div>
@@ -158,9 +162,9 @@ export default function Dashboard() {
         </div>
       )}
 
-      <footer className="pt-12 text-center">
-        <p className="text-xs text-muted-foreground opacity-50 font-mono tracking-tighter uppercase">
-          Capture Small Updates • Build A Professional Legacy
+      <footer className="pt-24 text-center">
+        <p className="text-[10px] text-slate-400 font-black tracking-[0.5em] uppercase">
+          Build A Legacy • One Log At A Time
         </p>
       </footer>
     </div>

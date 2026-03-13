@@ -9,7 +9,8 @@ import {
   LogOut,
   Plus,
   Globe,
-  UserCircle
+  UserCircle,
+  Sparkles
 } from "lucide-react"
 
 import {
@@ -48,18 +49,18 @@ export function AppSidebar() {
   }
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-border bg-card">
+    <Sidebar collapsible="icon" className="border-r border-slate-200 bg-white">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3 px-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-            <Wand2 className="h-5 w-5" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl brand-gradient text-white shadow-lg shadow-indigo-500/20">
+            <Sparkles className="h-5 w-5" />
           </div>
           <div className="flex flex-col">
-            <span className="font-headline text-xl font-bold tracking-tight group-data-[collapsible=icon]:hidden text-foreground">
+            <span className="font-headline text-xl font-bold tracking-tight group-data-[collapsible=icon]:hidden brand-text-gradient">
               WorkCV
             </span>
             {session?.user?.email ? (
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider group-data-[collapsible=icon]:hidden">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider group-data-[collapsible=icon]:hidden">
                 {session.user.email.split('@')[0]}
               </span>
             ) : null}
@@ -74,10 +75,10 @@ export function AppSidebar() {
                 asChild
                 isActive={pathname === item.href}
                 tooltip={item.name}
-                className="rounded-xl h-10 px-4 data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
+                className="rounded-xl h-10 px-4 data-[active=true]:bg-indigo-50 data-[active=true]:text-indigo-600 hover:bg-slate-50 transition-colors"
               >
                 <Link href={item.href}>
-                  <item.icon className="h-4 w-4" />
+                  <item.icon className={`h-4 w-4 ${pathname === item.href ? 'text-indigo-600' : 'text-slate-500'}`} />
                   <span className="font-medium">{item.name}</span>
                 </Link>
               </SidebarMenuButton>
@@ -87,10 +88,10 @@ export function AppSidebar() {
         <SidebarSeparator className="my-6 opacity-50" />
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Add New Project" className="rounded-xl border border-dashed border-border hover:border-primary/50 hover:bg-primary/5">
+            <SidebarMenuButton asChild tooltip="Add New Project" className="rounded-xl border border-dashed border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition-all">
               <Link href="/projects/new">
-                <Plus className="h-4 w-4" />
-                <span className="font-semibold">New Project</span>
+                <Plus className="h-4 w-4 text-indigo-500" />
+                <span className="font-semibold text-slate-600">New Project</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -99,7 +100,7 @@ export function AppSidebar() {
       <SidebarFooter className="p-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={handleSignOut} tooltip="Sign out" className="rounded-xl hover:bg-destructive/10 hover:text-destructive transition-colors">
+            <SidebarMenuButton onClick={handleSignOut} tooltip="Sign out" className="rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors">
               <LogOut className="h-4 w-4" />
               <span className="font-medium">{session ? "Sign out" : "Sign in"}</span>
             </SidebarMenuButton>

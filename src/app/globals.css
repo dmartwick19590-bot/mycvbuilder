@@ -36,12 +36,16 @@
   }
 }
 
-.timeline-line {
-  @apply absolute left-4 top-0 h-full w-px bg-border md:left-1/2;
+.brand-gradient {
+  @apply bg-gradient-to-r from-[#4F46E5] to-[#06B6D4];
+}
+
+.brand-text-gradient {
+  @apply bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] bg-clip-text text-transparent;
 }
 
 .glass-card {
-  @apply bg-card/80 backdrop-blur-sm border border-border shadow-sm;
+  @apply bg-white/80 backdrop-blur-sm border border-slate-200/60 shadow-sm;
 }
 
 @media print {
@@ -57,10 +61,5 @@
   }
   .print-hidden {
     display: none !important;
-  }
-  .print-container {
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
   }
 }
