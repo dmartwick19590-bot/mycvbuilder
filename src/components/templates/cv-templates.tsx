@@ -95,47 +95,37 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
     return acc
   }, {} as Record<string, string[]>)
 
-  // Palette from Feedback:
-  // Background: #020617 (Deep Navy)
-  // Surface: #0F172A (Slate Navy)
-  // Primary Accent: #3B82F6 (Blue)
-  // Secondary Accent: #22D3EE (Cyan)
-  // Primary Text: #E2E8F0 (Slate-200)
-  // Secondary Text: #94A3B8 (Slate-400)
-
   return (
-    <div className="max-w-4xl mx-auto p-12 bg-[#020617] text-[#94A3B8] shadow-2xl font-mono space-y-12 min-h-[1100px] border border-slate-800/50">
+    <div className="max-w-4xl mx-auto p-12 bg-[#020617] text-[#E2E8F0] shadow-2xl font-mono space-y-12 min-h-[1100px] border border-slate-800/50">
       <header className="flex flex-col md:flex-row justify-between items-start gap-8 border-b border-[#0F172A] pb-10">
-        <div className="space-y-4">
-          <h1 className="text-5xl font-black tracking-tight text-[#E2E8F0] leading-none">{profile.name}</h1>
-          <p className="text-lg text-[#3B82F6] uppercase tracking-[0.3em] font-bold">{profile.title}</p>
+        <div className="space-y-2">
+          <h1 className="text-5xl font-black tracking-tight text-[#60A5FA] leading-none">{profile.name}</h1>
+          <p className="text-lg text-[#E2E8F0] uppercase tracking-[0.3em] font-bold opacity-80">{profile.title}</p>
         </div>
         <div className="flex flex-col gap-3 text-[10px] font-bold tracking-[0.2em] text-[#94A3B8] uppercase">
-          {profile.github && <a href={profile.github} className="flex items-center gap-2 hover:text-[#22D3EE] transition-colors"><Github className="h-4 w-4 text-[#3B82F6]" /> // github</a>}
-          {profile.linkedin && <a href={profile.linkedin} className="flex items-center gap-2 hover:text-[#22D3EE] transition-colors"><Linkedin className="h-4 w-4 text-[#3B82F6]" /> // linkedin</a>}
-          <span className="flex items-center gap-2"><Mail className="h-4 w-4 text-[#3B82F6]" /> {profile.email}</span>
+          {profile.github && <a href={profile.github} className="flex items-center gap-2 hover:text-[#22D3EE] transition-colors"><Github className="h-4 w-4 text-[#60A5FA]" /> // github</a>}
+          {profile.linkedin && <a href={profile.linkedin} className="flex items-center gap-2 hover:text-[#22D3EE] transition-colors"><Linkedin className="h-4 w-4 text-[#60A5FA]" /> // linkedin</a>}
+          <span className="flex items-center gap-2"><Mail className="h-4 w-4 text-[#60A5FA]" /> {profile.email}</span>
         </div>
       </header>
 
       <section className="space-y-8">
-        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-[#0F172A] flex items-center gap-4">
-          <span className="h-px flex-1 bg-[#0F172A]" />
+        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-[#22D3EE] flex items-center gap-4">
           ./tech_stack
           <span className="h-px flex-1 bg-[#0F172A]" />
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           {Object.entries(groupedSkills).map(([cat, items]) => (
             <div key={cat} className="space-y-3">
-              <h3 className="text-[9px] text-[#3B82F6] font-black uppercase tracking-widest">{cat}</h3>
-              <p className="text-[12px] leading-relaxed text-[#94A3B8] font-medium">{items.join(', ')}</p>
+              <h3 className="text-[9px] text-[#64748B] font-black uppercase tracking-widest">{cat}</h3>
+              <p className="text-[12px] leading-relaxed text-[#E2E8F0] font-medium">{items.join(', ')}</p>
             </div>
           ))}
         </div>
       </section>
 
       <section className="space-y-12">
-        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-[#0F172A] flex items-center gap-4">
-          <span className="h-px flex-1 bg-[#0F172A]" />
+        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-[#22D3EE] flex items-center gap-4">
           ./work_history
           <span className="h-px flex-1 bg-[#0F172A]" />
         </h2>
@@ -144,14 +134,14 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
             <div key={exp.id} className="space-y-5">
               <div className="flex justify-between items-baseline border-b border-[#0F172A] pb-3">
                 <h3 className="text-md font-bold text-[#E2E8F0]">
-                  {exp.role} <span className="text-[#22D3EE] font-medium">@</span> {exp.company}
+                  {exp.role} <span className="text-[#60A5FA] font-medium">@</span> {exp.company}
                 </h3>
-                <span className="text-[10px] text-[#94A3B8] font-black tracking-widest">{exp.startDate} — {exp.endDate || 'PRESENT'}</span>
+                <span className="text-[10px] text-[#64748B] font-black tracking-widest">{exp.startDate} — {exp.endDate || 'PRESENT'}</span>
               </div>
               <ul className="space-y-3">
                 {exp.achievements.map((a, i) => (
-                  <li key={i} className="text-[13px] text-[#94A3B8] flex gap-5 leading-relaxed">
-                    <span className="text-[#3B82F6] mt-1 opacity-50">❯</span>
+                  <li key={i} className="text-[13px] text-[#E2E8F0] flex gap-5 leading-relaxed opacity-90">
+                    <span className="text-[#60A5FA] mt-1 opacity-70">❯</span>
                     <span className="flex-1">{a}</span>
                   </li>
                 ))}
@@ -162,19 +152,18 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
       </section>
 
       <section className="space-y-8">
-        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-[#0F172A] flex items-center gap-4">
-          <span className="h-px flex-1 bg-[#0F172A]" />
+        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-[#22D3EE] flex items-center gap-4">
           ./selected_projects
           <span className="h-px flex-1 bg-[#0F172A]" />
         </h2>
         <div className="grid gap-6 md:grid-cols-2">
           {projects.map((p) => (
-            <div key={p.id} className="p-6 bg-[#0F172A]/30 border border-[#0F172A] rounded-lg space-y-4 hover:border-[#3B82F6]/30 transition-all group">
-              <h3 className="text-sm font-bold text-[#22D3EE] group-hover:text-[#E2E8F0] transition-colors uppercase tracking-widest">{p.name}</h3>
-              <p className="text-[12px] text-[#94A3B8] leading-relaxed font-medium italic opacity-80">{p.description}</p>
+            <div key={p.id} className="p-6 bg-[#0F172A]/30 border border-[#0F172A] rounded-lg space-y-4 hover:border-[#60A5FA]/30 transition-all group">
+              <h3 className="text-sm font-bold text-[#60A5FA] group-hover:text-[#22D3EE] transition-colors uppercase tracking-widest">{p.name}</h3>
+              <p className="text-[12px] text-[#E2E8F0] leading-relaxed font-medium italic opacity-80">{p.description}</p>
               <div className="flex flex-wrap gap-2 pt-2">
                 {p.techStack.split(',').map(s => (
-                  <span key={s} className="text-[9px] px-2 py-0.5 bg-[#020617] text-[#3B82F6] border border-[#0F172A] rounded uppercase font-black tracking-tighter">{s.trim()}</span>
+                  <span key={s} className="text-[9px] px-2 py-0.5 bg-[#020617] text-[#22D3EE] border border-[#0F172A] rounded uppercase font-black tracking-tighter">{s.trim()}</span>
                 ))}
               </div>
             </div>
