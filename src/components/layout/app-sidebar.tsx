@@ -39,10 +39,15 @@ const navItems = [
 ]
 
 export function AppSidebar() {
+  const [mounted, setMounted] = React.useState(false)
   const pathname = usePathname()
   const router = useRouter()
   const supabase = useSupabaseClient()
   const session = useSession()
+
+  React.useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
@@ -60,7 +65,7 @@ export function AppSidebar() {
             <span className="font-headline text-xl font-bold tracking-tight group-data-[collapsible=icon]:hidden brand-text-gradient">
               Resolyn
             </span>
-            {session?.user?.email ? (
+            {mounted && session?.user?.email ? (
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider group-data-[collapsible=icon]:hidden truncate">
                 {session.user.email.split('@')[0]}
               </span>
@@ -114,7 +119,7 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton onClick={handleSignOut} tooltip="Sign out" className="rounded-xl h-11 hover:bg-red-50 hover:text-red-600 transition-colors">
               <LogOut className="h-4 w-4" />
-              <span className="font-medium">{session ? "Sign out" : "Sign in"}</span>
+              <span className="font-medium">{mounted && session ? "Sign out" : "Sign in"}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
