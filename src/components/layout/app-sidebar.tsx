@@ -26,6 +26,7 @@ import {
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useSession, useSupabaseClient } from "@supabase/auth-helpers-react"
+import { cn } from "@/lib/utils"
 
 const navItems = [
   { name: "Dashboard", icon: LayoutDashboard, href: "/" },
@@ -69,26 +70,37 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent className="px-3">
         <SidebarMenu>
-          {navItems.map((item) => (
-            <SidebarMenuItem key={item.name}>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname === item.href}
-                tooltip={item.name}
-                className="rounded-xl h-10 px-4 data-[active=true]:bg-indigo-50 data-[active=true]:text-indigo-600 hover:bg-slate-50 transition-colors"
-              >
-                <Link href={item.href}>
-                  <item.icon className={`h-4 w-4 ${pathname === item.href ? 'text-indigo-600' : 'text-slate-500'}`} />
-                  <span className="font-medium">{item.name}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
+          {navItems.map((item) => {
+            const isActive = pathname === item.href;
+            return (
+              <SidebarMenuItem key={item.name}>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isActive}
+                  tooltip={item.name}
+                  className={cn(
+                    "rounded-xl h-11 px-4 transition-all duration-200 group",
+                    isActive 
+                      ? "bg-[#EEF2FF] text-[#4F46E5] hover:bg-[#EEF2FF]" 
+                      : "hover:bg-slate-50 text-slate-600"
+                  )}
+                >
+                  <Link href={item.href}>
+                    <item.icon className={cn(
+                      "h-4 w-4 transition-colors",
+                      isActive ? "text-[#4F46E5]" : "text-slate-400 group-hover:text-slate-600"
+                    )} />
+                    <span className="font-semibold tracking-tight">{item.name}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            );
+          })}
         </SidebarMenu>
         <SidebarSeparator className="my-6 opacity-50" />
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Add New Project" className="rounded-xl border border-dashed border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition-all">
+            <SidebarMenuButton asChild tooltip="Add New Project" className="rounded-xl h-11 border border-dashed border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition-all">
               <Link href="/projects/new">
                 <Plus className="h-4 w-4 text-indigo-500" />
                 <span className="font-semibold text-slate-600">New Project</span>
@@ -100,7 +112,7 @@ export function AppSidebar() {
       <SidebarFooter className="p-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={handleSignOut} tooltip="Sign out" className="rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors">
+            <SidebarMenuButton onClick={handleSignOut} tooltip="Sign out" className="rounded-xl h-11 hover:bg-red-50 hover:text-red-600 transition-colors">
               <LogOut className="h-4 w-4" />
               <span className="font-medium">{session ? "Sign out" : "Sign in"}</span>
             </SidebarMenuButton>
