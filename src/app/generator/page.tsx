@@ -226,7 +226,7 @@ export default function GeneratorPage() {
           <p className="text-muted-foreground text-sm">One profile. Unlimited targeted applications.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" onClick={handleDownload} className="border-white/10 hover:bg-white/5">
+          <Button variant="outline" onClick={handleDownload} className="border-slate-200 hover:bg-slate-50">
             <Download className="h-4 w-4 mr-2" /> Export PDF
           </Button>
           <Button 
@@ -252,7 +252,7 @@ export default function GeneratorPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <Progress value={optimizedData.matchScore} className="h-2 bg-white/5" />
+                <Progress value={optimizedData.matchScore} className="h-2 bg-slate-200" />
                 <div className="space-y-3 pt-2">
                   <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
                     <Lightbulb className="h-3 w-3" /> Improvement Suggestions
@@ -278,7 +278,7 @@ export default function GeneratorPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <Select value={targetRole} onValueChange={setTargetRole}>
-                <SelectTrigger className="bg-background/50 border-white/10 h-12">
+                <SelectTrigger className="bg-background/50 border-slate-200 h-12">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -299,7 +299,7 @@ export default function GeneratorPage() {
                 </div>
               )}
 
-              <div className="pt-4 border-t border-white/5 space-y-4">
+              <div className="pt-4 border-t border-slate-100 space-y-4">
                 <div className="flex items-center justify-between">
                    <Label htmlFor="job-matching-toggle" className="text-sm font-medium flex items-center gap-2 cursor-pointer">
                      <FileSearch className="h-4 w-4 text-accent" /> AI Job Matching
@@ -318,10 +318,10 @@ export default function GeneratorPage() {
                         placeholder="Paste the job posting text here to extract keywords and optimize for ATS..."
                         value={jobDescription}
                         onChange={(e) => setJobDescription(e.target.value)}
-                        className="min-h-[120px] bg-background/50 border-white/10 text-xs leading-relaxed pb-8"
+                        className="min-h-[120px] bg-background/50 border-slate-200 text-xs leading-relaxed pb-8"
                       />
                       <div className="absolute bottom-2 right-2 flex items-center gap-1">
-                        <span className="text-[8px] uppercase font-bold text-muted-foreground bg-white/5 px-2 py-0.5 rounded">ATS Optimization ON</span>
+                        <span className="text-[8px] uppercase font-bold text-muted-foreground bg-slate-100 px-2 py-0.5 rounded">ATS Optimization ON</span>
                       </div>
                     </div>
                   </div>
@@ -344,7 +344,7 @@ export default function GeneratorPage() {
                   { id: "Executive", desc: "Leadership roles", icon: TrendingUp },
                   { id: "Freelancer", desc: "Client work focused", icon: Heart }
                 ].map((style) => (
-                  <div key={style.id} className="flex items-center space-x-3 p-3 rounded-lg border border-white/5 hover:bg-white/5 transition-colors group cursor-pointer" onClick={() => setCvStyle(style.id as CVStyle)}>
+                  <div key={style.id} className="flex items-center space-x-3 p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors group cursor-pointer" onClick={() => setCvStyle(style.id as CVStyle)}>
                     <RadioGroupItem value={style.id} id={`style-${style.id.toLowerCase()}`} />
                     <Label htmlFor={`style-${style.id.toLowerCase()}`} className="cursor-pointer flex-1 flex items-start gap-3">
                       <style.icon className={`h-4 w-4 mt-0.5 ${cvStyle === style.id ? 'text-primary' : 'text-muted-foreground'}`} />
@@ -366,7 +366,7 @@ export default function GeneratorPage() {
                 <Label className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Include Experience</Label>
                 <div className="space-y-1">
                   {allExperiences.map((exp) => (
-                    <div key={exp.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/5 transition-colors">
+                    <div key={exp.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-slate-50 transition-colors">
                       <Checkbox id={`exp-${exp.id}`} checked={selectedExperienceIds.includes(exp.id)} onCheckedChange={() => toggleExperience(exp.id)} />
                       <Label htmlFor={`exp-${exp.id}`} className="text-xs font-medium cursor-pointer flex-1 truncate">{exp.company}</Label>
                     </div>
@@ -377,7 +377,7 @@ export default function GeneratorPage() {
                 <Label className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Include Projects</Label>
                 <div className="space-y-1">
                   {allProjects.map((project) => (
-                    <div key={project.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/5 transition-colors">
+                    <div key={project.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-slate-50 transition-colors">
                       <Checkbox id={`project-${project.id}`} checked={selectedProjectIds.includes(project.id)} onCheckedChange={() => toggleProject(project.id)} />
                       <Label htmlFor={`project-${project.id}`} className="text-xs font-medium cursor-pointer flex-1 truncate">{project.name}</Label>
                     </div>
@@ -392,16 +392,16 @@ export default function GeneratorPage() {
           <div className="flex items-center justify-between print:hidden">
              <div className="flex gap-4 items-center">
                <h2 className="font-headline text-2xl font-bold">Preview</h2>
-               <div className="flex bg-muted p-1 rounded-md h-9">
+               <div className="flex bg-slate-100 p-1 rounded-md h-9">
                  <button 
                    onClick={() => setViewMode("visual")} 
-                   className={`px-3 text-xs font-bold rounded-sm transition-all ${viewMode === "visual" ? "bg-background shadow-sm" : "opacity-50"}`}
+                   className={`px-3 text-xs font-bold rounded-sm transition-all ${viewMode === "visual" ? "bg-white shadow-sm" : "opacity-50 text-slate-500"}`}
                  >
                    Visual
                  </button>
                  <button 
                    onClick={() => setViewMode("markdown")} 
-                   className={`px-3 text-xs font-bold rounded-sm transition-all ${viewMode === "markdown" ? "bg-background shadow-sm" : "opacity-50"}`}
+                   className={`px-3 text-xs font-bold rounded-sm transition-all ${viewMode === "markdown" ? "bg-white shadow-sm" : "opacity-50 text-slate-500"}`}
                  >
                    Markdown
                  </button>
@@ -414,27 +414,29 @@ export default function GeneratorPage() {
              )}
           </div>
 
-          <div className="min-h-[800px] rounded-xl border border-white/5 bg-white/5 overflow-hidden relative print:border-none print:bg-white print:min-h-0 print:overflow-visible">
+          <div className="min-h-[800px] rounded-2xl border border-slate-200/60 bg-slate-50/50 overflow-hidden relative print:border-none print:bg-white print:min-h-0 print:overflow-visible shadow-[0_20px_40px_rgba(0,0,0,0.1)]">
             {viewMode === "visual" ? (
-              <div className="p-4 overflow-auto max-h-[1000px] print:p-0 print:max-h-none print:overflow-visible">
-                {renderVisualTemplate()}
+              <div className="p-8 overflow-auto max-h-[1000px] print:p-0 print:max-h-none print:overflow-visible flex justify-center">
+                <div className="w-full max-w-4xl shadow-[0_20px_40px_rgba(0,0,0,0.3)] rounded-2xl overflow-hidden transition-all duration-500">
+                  {renderVisualTemplate()}
+                </div>
               </div>
             ) : (
-              <div className="p-12 prose prose-invert max-w-none whitespace-pre-wrap font-mono text-sm print:hidden text-muted-foreground">
+              <div className="p-12 prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm print:hidden text-slate-600 bg-white min-h-[800px]">
                 {optimizedData?.markdownContent || "Click 'Generate Targeted CV' to see the optimized content."}
               </div>
             )}
 
             {generating && (
-              <div className="absolute inset-0 bg-background/60 backdrop-blur-sm flex items-center justify-center z-20 print:hidden text-center">
-                <div className="flex flex-col items-center gap-6 p-10 bg-card border border-white/10 rounded-2xl shadow-2xl">
+              <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center z-20 print:hidden text-center">
+                <div className="flex flex-col items-center gap-6 p-10 bg-white border border-slate-200 rounded-3xl shadow-2xl">
                   <div className="relative">
                     <Loader2 className="h-16 w-16 animate-spin text-primary" />
                     <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-accent animate-pulse" />
                   </div>
                   <div className="space-y-2">
                     <p className="text-xl font-headline font-bold">AI Matching Engine</p>
-                    <p className="text-sm text-muted-foreground italic">
+                    <p className="text-sm text-slate-500 italic">
                       {showJobMatching 
                         ? "Extracting keywords, calculating match score, and re-prioritizing your career data..." 
                         : `Tailoring achievements and reordering skills for ${customTargetRole || targetRole}...`}

@@ -22,7 +22,7 @@ interface TemplateProps {
 
 export function MinimalTemplate({ profile, projects, experiences, education, skills, additional }: TemplateProps) {
   return (
-    <div className="max-w-4xl mx-auto p-16 bg-white text-slate-900 shadow-sm font-sans space-y-16 min-h-[1100px]">
+    <div className="max-w-4xl mx-auto p-16 bg-white text-slate-900 shadow-sm font-sans space-y-16 min-h-[1100px] rounded-2xl">
       <header className="space-y-8 border-b pb-12 border-slate-100">
         <h1 className="text-6xl font-black tracking-tight text-slate-950 leading-none">{profile.name}</h1>
         <p className="text-2xl text-slate-500 font-semibold tracking-tight">{profile.title}</p>
@@ -96,7 +96,7 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
   }, {} as Record<string, string[]>)
 
   return (
-    <div className="max-w-4xl mx-auto p-16 bg-[#020617] text-[#E2E8F0] shadow-2xl font-mono space-y-24 min-h-[1100px] border border-slate-800/50">
+    <div className="max-w-4xl mx-auto p-16 bg-[#020617] text-[#E2E8F0] shadow-2xl font-mono space-y-24 min-h-[1100px] border border-slate-800/50 rounded-2xl">
       <header className="flex flex-col md:flex-row justify-between items-start gap-12 border-b border-[#0F172A] pb-16">
         <div className="space-y-6">
           <h1 className="text-7xl font-black tracking-tighter bg-gradient-to-r from-[#3B82F6] to-[#22D3EE] bg-clip-text text-transparent leading-none uppercase">
@@ -178,7 +178,7 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
 
 export function ExecutiveTemplate({ profile, projects, experiences, education, skills, additional }: TemplateProps) {
   return (
-    <div className="max-w-4xl mx-auto p-20 bg-white text-slate-900 shadow-2xl space-y-24 border-t-[16px] border-slate-950 min-h-[1100px]">
+    <div className="max-w-4xl mx-auto p-20 bg-white text-slate-900 shadow-2xl space-y-24 border-t-[16px] border-slate-950 min-h-[1100px] rounded-2xl">
       <header className="flex flex-col items-center text-center space-y-10 border-b border-slate-100 pb-20">
         <h1 className="text-8xl font-black uppercase tracking-tighter text-slate-950 leading-[0.85]">{profile.name}</h1>
         <p className="text-2xl font-bold text-slate-400 uppercase tracking-[0.6em]">{profile.title}</p>
