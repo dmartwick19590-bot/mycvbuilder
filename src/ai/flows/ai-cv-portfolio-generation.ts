@@ -113,7 +113,7 @@ Your task is to generate professional content based on a structured career datab
 USER PROFILE:
 Name: {{{userName}}}
 Role: {{{userRole}}}
-Experience: {{{yearsExperience}}}
+Experience: {{{yearsExperience}}} years
 Email: {{{email}}}
 Phone: {{{phone}}}
 Location: {{{location}}}
@@ -159,7 +159,6 @@ PROJECTS:
   Description: {{{description}}}
   Role: {{{role}}}
   Tech Stack: {{{techStack}}}
-  {{#if client}}Client: {{{client}}}{{/if}}
   Achievements:
   {{#each achievements}}
     - {{{this}}}
@@ -169,56 +168,29 @@ PROJECTS:
 
 ---
 ADDITIONAL:
-{{#if certifications}}
-Certifications:
-{{#each certifications}}
-- {{{name}}} by {{{issuer}}} ({{{date}}})
-{{/each}}
-{{/if}}
+{{#if certifications}}Certifications: {{#each certifications}}{{{name}}} ({{{issuer}}}), {{/each}}{{/if}}
+{{#if languages}}Languages: {{#each languages}}{{{name}}} ({{{proficiency}}}), {{/each}}{{/if}}
 
-{{#if languages}}
-Languages:
-{{#each languages}}
-- {{{name}}} ({{{proficiency}}})
-{{/each}}
-{{/if}}
-
-{{#if awards}}
-Awards:
-{{#each awards}}
-- {{{title}}} from {{{issuer}}} ({{{date}}})
-{{/each}}
-{{/if}}
-
-{{#if volunteer}}
-Volunteer Work:
-{{#each volunteer}}
-- {{{role}}} at {{{organization}}} ({{{date}}})
-{{/each}}
-{{/if}}
-
-{{#if publications}}
-Publications:
-{{#each publications}}
-- {{{title}}} ({{{publisher}}}, {{{date}}})
-{{/each}}
-{{/if}}
 ---
 
 Generate content for a "{{{outputFormat}}}" based on the data above.
 
 If format is "CV":
 - Create a clean, markdown-formatted professional resume.
-- Header must include: Name, Professional Title, Email, Phone, Location, and Links.
-- Use impactful action verbs.
-- Adjust the tone based on the Persona Style (Developer, Freelancer, Startup Founder).
-- Sections: Header, Professional Summary, Skills, Work Experience, Projects, Education, and a combined "Additional Information" or specific sections for Certs/Awards if they exist.
+- Header: Name and Professional Title on top lines.
+- Contact Info: A single line for Email | Phone | LinkedIn | Portfolio.
+- Professional Summary: A high-impact 2-3 sentence paragraph. If the user summary is brief, expand it using their skills and experience.
+- Skills Section: GROUP BY CATEGORY (e.g., Frontend, Backend, Tools). List category name then a comma-separated list of skills.
+- Experience Section: Order chronologically. Use bullet points for achievements.
+- Projects Section: List notable projects with their tech stack.
+- Education Section: Standard format.
+- Tone: Adjust based on Style (Developer: technical/precise, Freelancer: client-focused/versatile, Startup Founder: leadership/impact-driven).
 
 If format is "Portfolio":
-- Create a narrative "About Me" and project showcase.
+- Create a narrative "About Me" bio and a structured project showcase suitable for a personal website.
 
 If format is "LinkedIn":
-- Generate a 3-paragraph summary focused on the user's trajectory.
+- Generate a 3-paragraph summary focused on professional trajectory and core value proposition.
 
 Your output should strictly be the generated content without conversational text.`,
 });
