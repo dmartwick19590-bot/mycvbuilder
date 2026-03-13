@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -118,6 +119,8 @@ export default function GeneratorPage() {
 
   // Job Queue Management
   const [jobIdInProgress, setJobIdInProgress] = useState<string | null>(null)
+  const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
+  const [estimatedTime, setEstimatedTime] = useState(6)
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
@@ -161,15 +164,30 @@ export default function GeneratorPage() {
     fetchData()
   }, [])
 
+  useEffect(() => {
+    let timer: NodeJS.Timeout
+    if (generating && jobStatus === 'processing') {
+      timer = setInterval(() => {
+        setEstimatedTime(prev => (prev > 1 ? prev - 1 : 1))
+      }, 1000)
+    } else {
+      setEstimatedTime(6)
+    }
+    return () => clearInterval(timer)
+  }, [generating, jobStatus])
+
   const pollJobStatus = async (id: string) => {
     try {
       const job = await getAIJob(id)
       if (!job) return
 
+      setJobStatus(job.status)
+
       if (job.status === 'completed' && job.result) {
         setOptimizedData(job.result)
         setGenerating(false)
         setJobIdInProgress(null)
+        setJobStatus(null)
         if (pollingInterval.current) {
           clearInterval(pollingInterval.current)
           pollingInterval.current = null
@@ -178,6 +196,7 @@ export default function GeneratorPage() {
       } else if (job.status === 'failed') {
         setGenerating(false)
         setJobIdInProgress(null)
+        setJobStatus(null)
         if (pollingInterval.current) {
           clearInterval(pollingInterval.current)
           pollingInterval.current = null
@@ -208,6 +227,7 @@ export default function GeneratorPage() {
     const selectedExperiences = allExperiences.filter(e => selectedExperienceIds.includes(e.id))
     
     setGenerating(true)
+    setJobStatus('pending')
     try {
       const finalTarget = customTargetRole || targetRole
       const payload = {
@@ -247,6 +267,7 @@ export default function GeneratorPage() {
       })
     } catch (error: any) {
       setGenerating(false)
+      setJobStatus(null)
       const isRateLimit = error?.message?.includes('429') || error?.message?.includes('RESOURCE_EXHAUSTED')
       toast({ 
         title: isRateLimit ? "Queue Overload" : "Submission Failed", 
@@ -600,16 +621,42 @@ export default function GeneratorPage() {
               <div className="fixed inset-0 lg:ml-[380px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center rounded-sm transition-opacity duration-300">
                 <div className="bg-white p-12 rounded-[2.5rem] shadow-2xl border flex flex-col items-center gap-8 text-center max-w-sm">
                   <div className="relative">
-                    <div className="h-20 w-20 rounded-full border-4 border-slate-100 border-t-primary animate-spin" />
-                    <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-primary animate-pulse" />
+                    <div className={cn(
+                      "h-20 w-20 rounded-full border-4 border-slate-100 border-t-primary animate-spin",
+                      jobStatus === 'failed' && "border-red-500 border-t-red-500 animate-none",
+                      jobStatus === 'completed' && "border-green-500 border-t-green-500 animate-none"
+                    )} />
+                    {jobStatus === 'pending' && <Clock className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-primary animate-pulse" />}
+                    {jobStatus === 'processing' && <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-primary animate-pulse" />}
+                    {jobStatus === 'failed' && <XCircle className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-red-500" />}
+                    {jobStatus === 'completed' && <CheckCircle2 className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-green-500" />}
                   </div>
                   <div className="space-y-2">
-                    <h3 className="text-xl font-black tracking-tight">AI Job Queue</h3>
+                    <h3 className="text-xl font-black tracking-tight uppercase">
+                      {jobStatus === 'pending' && "Job Pending"}
+                      {jobStatus === 'processing' && "AI Processing"}
+                      {jobStatus === 'completed' && "Optimization Ready"}
+                      {jobStatus === 'failed' && "Job Failed"}
+                    </h3>
                     <p className="text-sm text-slate-500 leading-relaxed font-medium">
-                      {jobIdInProgress ? "Job in progress. This prevents timeouts and ensures full context analysis." : "Submitting to infrastructure..."}
+                      {jobStatus === 'pending' && "Waiting for infrastructure resources..."}
+                      {jobStatus === 'processing' && "Synthesizing professional achievements and matching job context..."}
+                      {jobStatus === 'failed' && "An error occurred during the optimization process."}
                     </p>
+                    
+                    {jobStatus === 'processing' && (
+                      <div className="pt-4 space-y-2">
+                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-400">
+                           <span>Estimated time</span>
+                           <span className="text-primary">{estimatedTime} seconds</span>
+                        </div>
+                        <Progress value={((6 - estimatedTime) / 6) * 100} className="h-1 bg-slate-100" />
+                      </div>
+                    )}
+                    
                     <div className="pt-2 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                      <Clock className="h-3 w-3" /> Asynchronous Processing
+                      <div className={cn("h-1.5 w-1.5 rounded-full", jobStatus === 'processing' ? "bg-green-500 animate-pulse" : "bg-slate-300")} />
+                      Status: <span className="text-slate-900">{jobStatus || "Submitting"}</span>
                     </div>
                   </div>
                 </div>
