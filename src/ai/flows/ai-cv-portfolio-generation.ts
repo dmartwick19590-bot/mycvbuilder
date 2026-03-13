@@ -35,8 +35,8 @@ const ExperienceInputSchema = z.object({
   endDate: z.string().optional().nullable(),
   location: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
-  achievements: z.array(z.string()).optional(),
-  technologies: z.array(z.string()).optional(),
+  achievements: z.array(z.string()).optional().default([]),
+  technologies: z.array(z.string()).optional().default([]),
 });
 
 const EducationInputSchema = z.object({
@@ -46,7 +46,7 @@ const EducationInputSchema = z.object({
   field: z.string(),
   startDate: z.string(),
   endDate: z.string().optional().nullable(),
-  achievements: z.array(z.string()).optional(),
+  achievements: z.array(z.string()).optional().default([]),
 });
 
 const SkillInputSchema = z.object({
@@ -68,10 +68,10 @@ const AiCvPortfolioGenerationInputSchema = z.object({
   website: z.string().optional(),
   github: z.string().optional(),
   summary: z.string().optional().describe('User professional summary.'),
-  experiences: z.array(ExperienceInputSchema).optional().describe('Professional work history.'),
-  projects: z.array(ProjectInputSchema).describe('A list of projects.'),
-  education: z.array(EducationInputSchema).optional().describe('User education background.'),
-  skills: z.array(SkillInputSchema).optional().describe('User skills list.'),
+  experiences: z.array(ExperienceInputSchema).optional().default([]).describe('Professional work history.'),
+  projects: z.array(ProjectInputSchema).optional().default([]).describe('A list of projects.'),
+  education: z.array(EducationInputSchema).optional().default([]).describe('User education background.'),
+  skills: z.array(SkillInputSchema).optional().default([]).describe('User skills list.'),
   outputFormat: z.enum(['CV', 'Portfolio', 'LinkedIn']).describe('The desired format for the output.'),
   style: z.enum(['Minimal', 'Developer', 'Executive', 'Freelancer']).optional().describe('The professional style or template persona.'),
 });
@@ -175,8 +175,18 @@ const aiCvPortfolioGenerationFlow = ai.defineFlow(
     outputSchema: AiCvPortfolioGenerationOutputSchema,
   },
   async (input) => {
-    const { output } = await aiCvPortfolioGenerationPrompt(input);
-    if (!output) throw new Error('Failed to generate optimized content from AI.');
-    return output;
+    try {
+      // Prevent token overflow on massive job descriptions
+      if (input.jobDescription) {
+        input.jobDescription = input.jobDescription.slice(0, 4000);
+      }
+
+      const { output } = await aiCvPortfolioGenerationPrompt(input);
+      if (!output) throw new Error('AI returned empty output');
+      return output;
+    } catch (error) {
+      console.error('AI OPTIMIZATION ERROR:', error);
+      throw new Error(error instanceof Error ? error.message : 'AI optimization failed');
+    }
   },
 );

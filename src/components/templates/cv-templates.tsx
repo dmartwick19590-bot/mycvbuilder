@@ -21,7 +21,7 @@ interface TemplateProps {
   }
 }
 
-function ContactItem({ icon: Icon, text, label, className }: { icon: any, text: string | undefined, label?: string, className?: string }) {
+function ContactItem({ icon: Icon, text, className }: { icon: any, text: string | undefined, className?: string }) {
   if (!text) return null
   return (
     <div className={cn("flex items-center gap-2 text-right justify-end group", className)}>
