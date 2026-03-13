@@ -99,6 +99,7 @@ export default function GeneratorPage() {
         })),
         projects: selectedProjects.map(p => ({
           name: p.name,
+          description: p.description || p.problemSolved || "Project developed with modern technologies.",
           techStack: p.techStack,
           role: p.role,
           achievements: p.achievements,
@@ -254,7 +255,7 @@ export default function GeneratorPage() {
             {content && (
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" className="border-white/10" onClick={handleCopy}>
-                  {copied ? <Check className="h-4 w-4 mr-2" /> : <Check className="h-4 w-4 mr-2" />}
+                  {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
                   Copy Markdown
                 </Button>
               </div>

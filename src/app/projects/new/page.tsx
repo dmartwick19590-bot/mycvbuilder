@@ -17,6 +17,7 @@ export default function NewProjectPage() {
   const { toast } = useToast()
   const [formData, setFormData] = useState({
     name: "",
+    description: "",
     client: "",
     role: "",
     techStack: "",
@@ -27,10 +28,10 @@ export default function NewProjectPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!formData.name || !formData.techStack || !formData.role) {
+    if (!formData.name || !formData.techStack || !formData.role || !formData.description) {
       toast({
         title: "Missing Information",
-        description: "Name, Role, and Tech Stack are required.",
+        description: "Name, Role, Description, and Tech Stack are required.",
         variant: "destructive"
       })
       return
@@ -80,16 +81,6 @@ export default function NewProjectPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="client">Client (optional)</Label>
-                <Input 
-                  id="client" 
-                  placeholder="e.g., Acme Corp" 
-                  value={formData.client}
-                  onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                  className="bg-background/50 border-white/10"
-                />
-              </div>
-              <div className="space-y-2">
                 <Label htmlFor="role">Your Role *</Label>
                 <Input 
                   id="role" 
@@ -109,13 +100,34 @@ export default function NewProjectPage() {
                   className="bg-background/50 border-white/10"
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="client">Client (optional)</Label>
+                <Input 
+                  id="client" 
+                  placeholder="e.g., Acme Corp" 
+                  value={formData.client}
+                  onChange={(e) => setFormData({ ...formData, client: e.target.value })}
+                  className="bg-background/50 border-white/10"
+                />
+              </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="problemSolved">What problem did this project solve?</Label>
+              <Label htmlFor="description">Project Description *</Label>
+              <Textarea 
+                id="description" 
+                placeholder="A brief overview of what the project is..." 
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                className="bg-background/50 border-white/10 min-h-[80px]"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="problemSolved">Specific Challenge (Optional)</Label>
               <Textarea 
                 id="problemSolved" 
-                placeholder="Briefly describe the challenge or goal..." 
+                placeholder="What specific problem did this project solve?" 
                 value={formData.problemSolved}
                 onChange={(e) => setFormData({ ...formData, problemSolved: e.target.value })}
                 className="bg-background/50 border-white/10 min-h-[100px]"

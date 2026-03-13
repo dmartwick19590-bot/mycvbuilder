@@ -11,6 +11,7 @@ export interface WorkLog {
 export interface Project {
   id: string;
   name: string;
+  description: string;
   client?: string;
   problemSolved?: string;
   solution?: string;
@@ -21,6 +22,7 @@ export interface Project {
   status: 'draft' | 'published';
   githubUrl?: string;
   liveUrl?: string;
+  imageUrl?: string;
 }
 
 export interface UserProfile {

@@ -13,6 +13,7 @@ import { z } from 'genkit';
 
 const ProjectInputSchema = z.object({
   name: z.string().describe('The name of the project.'),
+  description: z.string().describe('Brief description of the project.'),
   client: z.string().optional().describe('The client for whom the project was done.'),
   problemSolved: z.string().optional().describe('The problem that the project aimed to solve.'),
   solution: z.string().optional().describe('The solution implemented by the project.'),
@@ -127,6 +128,7 @@ WORK EXPERIENCE:
 PROJECTS:
 {{#each projects}}
   Project Name: {{{name}}}
+  Description: {{{description}}}
   Role: {{{role}}}
   Tech Stack: {{{techStack}}}
   {{#if client}}Client: {{{client}}}{{/if}}
@@ -147,6 +149,12 @@ If format is "CV":
 - Adjust the tone based on the Persona Style (Developer, Freelancer, Startup Founder).
 - Include sections for Header, Professional Summary, Skills, Work Experience, Projects, and Education.
 - IMPORTANT: For the Professional Summary section, if the provided summary is missing or too brief, craft a high-impact 2-3 sentence introduction that highlights their years of experience, core technical stack (from skills), and most significant project/experience achievements.
+- IMPORTANT: Format Projects as follows:
+  **Project Name**
+  {{{description}}}
+  *Stack: {{{techStack}}}*
+  {{#each achievements}}- {{{this}}}
+  {{/each}}
 
 If format is "Portfolio":
 - Create a narrative "About Me" and project showcase.
