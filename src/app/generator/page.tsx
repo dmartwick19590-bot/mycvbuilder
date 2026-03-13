@@ -28,8 +28,10 @@ const TARGET_ROLES = [
   "Full Stack Engineer",
   "Product Engineer",
   "Engineering Manager",
+  "CTO / Tech Lead",
+  "SaaS Architect",
   "Freelance Consultant",
-  "SaaS Architect"
+  "DevOps Engineer"
 ]
 
 export default function GeneratorPage() {
@@ -119,7 +121,7 @@ export default function GeneratorPage() {
       })
       
       setOptimizedData(result)
-      toast({ title: `Optimized for ${finalTarget}`, description: "Skills and projects have been re-prioritized." })
+      toast({ title: `Optimized for ${finalTarget}`, description: "Skills and achievements have been re-prioritized." })
     } catch (error) {
       toast({ title: "Optimization Failed", variant: "destructive" })
     } finally {
@@ -183,7 +185,7 @@ export default function GeneratorPage() {
     <div className="container mx-auto max-w-6xl p-6 space-y-10 print:p-0 print:max-w-none">
       <header className="flex justify-between items-end print:hidden">
         <div className="space-y-1">
-          <h1 className="font-headline text-4xl font-bold tracking-tight">CV Builder</h1>
+          <h1 className="font-headline text-4xl font-bold tracking-tight">CV Generator</h1>
           <p className="text-muted-foreground text-sm">One profile. Unlimited targeted applications.</p>
         </div>
         <div className="flex gap-2">
@@ -213,7 +215,7 @@ export default function GeneratorPage() {
               <CardTitle className="text-lg font-headline flex items-center gap-2">
                 <Target className="h-4 w-4 text-accent" /> Target Job Role
               </CardTitle>
-              <CardDescription className="text-[10px] uppercase tracking-wider">AI will re-prioritize your profile for this</CardDescription>
+              <CardDescription className="text-[10px] uppercase tracking-wider">AI will re-prioritize and rewrite your CV for this role</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">

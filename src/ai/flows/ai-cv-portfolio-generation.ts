@@ -96,7 +96,7 @@ Your goal is to optimize a candidate's profile for a specific target role.
 
 ---
 TARGET ROLE: {{{targetRole}}}
-(CRITICAL: You MUST re-prioritize and re-order everything to match this role.)
+(CRITICAL: You MUST re-prioritize and re-order everything to match this role. If the target is "Backend Developer", move API and database work to the top. If "Frontend Developer", move UI and React work to the top.)
 
 ---
 MASTER USER PROFILE:
@@ -109,19 +109,22 @@ Summary: {{{summary}}}
 
 1. **REORDER SKILLS (PRIORITY #1)**: 
    - Move skills directly required for "{{{targetRole}}}" to the top of the list.
-   - For example, if target is "Frontend Developer", move React/Next.js/Tailwind to the very top. 
-   - Move less relevant skills (e.g., Backend skills for a Frontend role) to the bottom of the list. Do not delete them, just de-prioritize.
+   - Example: If target is "Frontend Developer", move React/Next.js/Tailwind/UI Design to the very top.
+   - Example: If target is "Backend Developer", move Node.js/Supabase/API Development/PostgreSQL to the very top.
+   - Move less relevant skills to the bottom. Do not delete them.
 
 2. **SORT PROJECTS (PRIORITY #2)**:
    - Sort the "optimizedProjects" array such that projects that best demonstrate skills for "{{{targetRole}}}" appear first.
    - Rewrite project descriptions to emphasize the technologies and outcomes most valuable for the target role.
 
 3. **TAILORED SUMMARY**:
-   - Write a high-impact "Optimized Summary" that explicitly bridges the user's background with the requirements of a "{{{targetRole}}}".
+   - Write a high-impact "Optimized Summary" that explicitly bridges the user's background with the requirements of a "{{{targetRole}}}". Use keywords found in industry job descriptions for this role.
 
 4. **REWRITE ACHIEVEMENTS**:
    - Rewrite work experience and project achievement bullets to use action verbs and keywords relevant to the target role.
-   - Shift the focus of achievements to the specific technical domain of the target role (e.g., focus on performance and UI for Frontend roles).
+   - SHIFT THE EMPHASIS: 
+     - For Backend roles, focus on scalability, database performance, API security, and architecture.
+     - For Frontend roles, focus on user experience, responsive design, performance optimization, and UI fidelity.
 
 ---
 MASTER DATA FOR PROCESSING:
