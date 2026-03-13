@@ -61,7 +61,7 @@ const TARGET_ROLES = [
 // Professional Page Wrapper for A4 rendering
 function Page({ children }: { children: React.ReactNode }) {
   return (
-    <div className="cv-page shadow-[0_20px_50px_rgba(0,0,0,0.15)] rounded-sm mb-12 overflow-visible print:shadow-none print:m-0 print:rounded-none">
+    <div className="cv-page shadow-[0_20px_50px_rgba(0,0,0,0.15)] rounded-sm mb-12 overflow-visible print:shadow-none print:m-0 print:rounded-none bg-white">
       {children}
     </div>
   )
@@ -72,7 +72,7 @@ function DocumentViewer({ children, zoom, viewMode }: { children: React.ReactNod
   return (
     <div className="flex-1 overflow-y-auto p-12 flex flex-col items-center scroll-smooth print:p-0 print:overflow-visible bg-slate-100/50">
       <div 
-         className="relative origin-top transition-all duration-300 print:transform-none print:w-full print:bg-white"
+         className="relative origin-top transition-all duration-300 print:transform-none print:w-full print:bg-white overflow-visible"
          style={{ 
            transform: viewMode !== "markdown" ? `scale(${zoom})` : 'none',
          }}

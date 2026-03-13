@@ -27,7 +27,7 @@ function ContactItem({ icon: Icon, text, label }: { icon: any, text: string | un
       <TooltipTrigger asChild>
         <span className="flex items-center gap-3 break-words max-w-[280px] cursor-help">
           <Icon className="h-4 w-4 shrink-0 text-slate-300 print:text-slate-400" />
-          <span className="truncate print:whitespace-normal print:overflow-visible">{text}</span>
+          <span className="truncate print:whitespace-normal print:overflow-visible break-words">{text}</span>
         </span>
       </TooltipTrigger>
       <TooltipContent>
@@ -37,16 +37,20 @@ function ContactItem({ icon: Icon, text, label }: { icon: any, text: string | un
   )
 }
 
-export function MinimalTemplate({ profile, projects, experiences, education, skills, additional }: TemplateProps) {
+export function MinimalTemplate({ profile, projects, experiences, education, skills }: TemplateProps) {
   return (
     <div className="w-full bg-white text-slate-900 font-sans p-20 space-y-20 min-h-[1123px] overflow-visible">
-      <header className="space-y-12 border-b pb-16 border-slate-100">
-        <h1 className="text-7xl font-black tracking-tighter text-slate-950 leading-[0.85] break-words max-w-full">{profile.name}</h1>
-        <p className="text-2xl text-slate-400 font-bold uppercase tracking-[0.5em]">{profile.title}</p>
-        <div className="flex flex-wrap gap-x-12 gap-y-4 text-sm font-bold uppercase tracking-widest text-slate-300">
-          <ContactItem icon={Mail} text={profile.email} />
-          <ContactItem icon={Phone} text={profile.phone} />
-          <ContactItem icon={MapPin} text={profile.location} />
+      <header className="border-b pb-16 border-slate-100">
+        <div className="flex justify-between items-start">
+          <div className="space-y-6 flex-1 pr-12">
+            <h1 className="text-7xl font-black tracking-tighter text-slate-950 leading-[0.85] break-words uppercase">{profile.name}</h1>
+            <p className="text-2xl text-slate-400 font-bold uppercase tracking-[0.5em]">{profile.title}</p>
+          </div>
+          <div className="flex flex-col items-end gap-4 text-xs font-bold uppercase tracking-widest text-slate-300 max-w-[240px] text-right">
+            <ContactItem icon={Mail} text={profile.email} />
+            <ContactItem icon={Phone} text={profile.phone} />
+            <ContactItem icon={MapPin} text={profile.location} />
+          </div>
         </div>
       </header>
 
@@ -111,7 +115,7 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
   )
 }
 
-export function DeveloperTemplate({ profile, projects, experiences, education, skills, additional }: TemplateProps) {
+export function DeveloperTemplate({ profile, projects, experiences, education, skills }: TemplateProps) {
   const groupedSkills = skills.reduce((acc, skill) => {
     if (!acc[skill.category]) acc[skill.category] = []
     acc[skill.category].push(skill.name)
@@ -120,17 +124,19 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
 
   return (
     <div className="w-full bg-[#020617] text-[#E2E8F0] font-mono p-20 space-y-24 min-h-[1123px] overflow-visible">
-      <header className="flex flex-col md:flex-row justify-between items-start gap-16 border-b border-[#0F172A] pb-20">
-        <div className="space-y-10">
-          <h1 className="text-8xl font-black tracking-tighter bg-gradient-to-r from-[#3B82F6] to-[#22D3EE] bg-clip-text text-transparent leading-[0.85] uppercase break-words max-w-full">
-            {profile.name}
-          </h1>
-          <p className="text-2xl text-[#64748B] uppercase tracking-[0.5em] font-bold">{profile.title}</p>
-        </div>
-        <div className="flex flex-col gap-6 text-[11px] font-black tracking-[0.4em] text-[#64748B] uppercase max-w-[300px] items-end text-right">
-          <ContactItem icon={Github} text={profile.github} label="GITHUB" />
-          <ContactItem icon={Linkedin} text={profile.linkedin} label="LINKEDIN" />
-          <ContactItem icon={Mail} text={profile.email} />
+      <header className="border-b border-[#0F172A] pb-20">
+        <div className="flex justify-between items-start">
+          <div className="space-y-10 flex-1 pr-16">
+            <h1 className="text-8xl font-black tracking-tighter bg-gradient-to-r from-[#3B82F6] to-[#22D3EE] bg-clip-text text-transparent leading-[0.85] uppercase break-words">
+              {profile.name}
+            </h1>
+            <p className="text-2xl text-[#64748B] uppercase tracking-[0.5em] font-bold">{profile.title}</p>
+          </div>
+          <div className="flex flex-col gap-6 text-[11px] font-black tracking-[0.4em] text-[#64748B] uppercase max-w-[280px] items-end text-right">
+            <ContactItem icon={Github} text={profile.github} label="GITHUB" />
+            <ContactItem icon={Linkedin} text={profile.linkedin} label="LINKEDIN" />
+            <ContactItem icon={Mail} text={profile.email} />
+          </div>
         </div>
       </header>
 
@@ -199,18 +205,18 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
   )
 }
 
-export function ExecutiveTemplate({ profile, projects, experiences, education, skills, additional }: TemplateProps) {
+export function ExecutiveTemplate({ profile, projects, experiences, education, skills }: TemplateProps) {
   return (
     <div className="w-full bg-white text-slate-900 p-24 space-y-28 border-t-[20px] border-slate-950 min-h-[1123px] overflow-visible">
-      <header className="flex flex-col items-center text-center space-y-12 border-b border-slate-100 pb-24">
-        <h1 className="text-9xl font-black uppercase tracking-tighter text-slate-950 leading-[0.8] break-words max-w-full">{profile.name}</h1>
-        <p className="text-3xl font-black text-slate-400 uppercase tracking-[0.6em]">{profile.title}</p>
-        <div className="flex flex-wrap justify-center gap-x-16 gap-y-6 text-[13px] font-black uppercase tracking-[0.5em] text-slate-300">
-          <ContactItem icon={Mail} text={profile.email} />
-          <span className="text-slate-100 opacity-50 hidden md:inline">|</span>
-          <ContactItem icon={MapPin} text={profile.location} />
-          <span className="text-slate-100 opacity-50 hidden md:inline">|</span>
-          <ContactItem icon={Phone} text={profile.phone} />
+      <header className="border-b border-slate-100 pb-24">
+        <div className="flex flex-col items-center text-center space-y-12">
+          <h1 className="text-9xl font-black uppercase tracking-tighter text-slate-950 leading-[0.8] break-words">{profile.name}</h1>
+          <p className="text-3xl font-black text-slate-400 uppercase tracking-[0.6em]">{profile.title}</p>
+          <div className="flex flex-wrap justify-center gap-x-12 gap-y-6 text-[13px] font-black uppercase tracking-[0.5em] text-slate-300 max-w-[80%]">
+            <ContactItem icon={Mail} text={profile.email} />
+            <ContactItem icon={MapPin} text={profile.location} />
+            <ContactItem icon={Phone} text={profile.phone} />
+          </div>
         </div>
       </header>
 
@@ -273,18 +279,20 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
   )
 }
 
-export function FreelancerTemplate({ profile, projects, experiences, education, skills, services, additional }: TemplateProps) {
+export function FreelancerTemplate({ profile, projects, experiences, skills, services, additional }: TemplateProps) {
   return (
     <div className="w-full bg-slate-50 text-slate-900 p-24 space-y-32 min-h-[1123px] overflow-visible">
-      <header className="flex flex-col md:flex-row justify-between items-start md:items-end border-b border-slate-200/60 pb-24 gap-16">
-        <div className="space-y-10">
-          <h1 className="text-[10rem] font-black text-slate-900 tracking-tighter leading-[0.7] break-words max-w-full">{profile.name}</h1>
-          <p className="text-5xl font-black bg-gradient-to-r from-indigo-600 to-cyan-500 bg-clip-text text-transparent uppercase tracking-tighter">{profile.title}</p>
-        </div>
-        <div className="flex flex-col items-end gap-6 text-[11px] font-black text-slate-400 uppercase tracking-[0.4em] max-w-[350px] text-right">
-          <ContactItem icon={Globe} text={profile.website} />
-          <ContactItem icon={Mail} text={profile.email} />
-          <ContactItem icon={MapPin} text={profile.location} />
+      <header className="border-b border-slate-200/60 pb-24">
+        <div className="flex justify-between items-start">
+          <div className="space-y-10 flex-1 pr-16">
+            <h1 className="text-9xl font-black text-slate-900 tracking-tighter leading-[0.7] break-words uppercase">{profile.name}</h1>
+            <p className="text-5xl font-black bg-gradient-to-r from-indigo-600 to-cyan-500 bg-clip-text text-transparent uppercase tracking-tighter">{profile.title}</p>
+          </div>
+          <div className="flex flex-col items-end gap-6 text-[11px] font-black text-slate-400 uppercase tracking-[0.4em] max-w-[280px] text-right">
+            <ContactItem icon={Globe} text={profile.website} />
+            <ContactItem icon={Mail} text={profile.email} />
+            <ContactItem icon={MapPin} text={profile.location} />
+          </div>
         </div>
       </header>
 
@@ -359,16 +367,23 @@ export function FreelancerTemplate({ profile, projects, experiences, education, 
 
 export function AtsTemplate({ profile, projects, experiences, education, skills }: TemplateProps) {
   return (
-    <div className="w-full bg-white text-black font-sans p-16 space-y-10 min-h-[1123px] overflow-visible">
-      <div className="text-center space-y-4 border-b-2 border-black pb-8">
-        <h1 className="text-4xl font-bold uppercase tracking-tight break-words">{profile.name}</h1>
-        <div className="text-md font-medium flex flex-wrap justify-center gap-2">
-          <span className="break-words">{profile.location}</span> | <span className="break-words">{profile.phone}</span> | <span className="break-all">{profile.email}</span>
-        </div>
-        <div className="text-xs flex flex-wrap justify-center gap-4 font-bold uppercase tracking-widest text-slate-500">
-          {profile.linkedin && <span className="break-all">LinkedIn: {profile.linkedin}</span>}
-          {profile.github && <span className="break-all">GitHub: {profile.github}</span>}
-          {profile.website && <span className="break-all">Portfolio: {profile.website}</span>}
+    <div className="w-full bg-white text-black font-sans p-20 space-y-10 min-h-[1123px] overflow-visible">
+      <div className="border-b-2 border-black pb-8">
+        <div className="flex justify-between items-start">
+          <div className="flex-1 pr-12">
+            <h1 className="text-4xl font-bold uppercase tracking-tight break-words">{profile.name}</h1>
+            <p className="text-lg font-semibold mt-1 text-slate-700">{profile.title}</p>
+          </div>
+          <div className="flex flex-col items-end text-sm space-y-1 max-w-[280px] text-right">
+            <span className="break-words font-medium">{profile.location}</span>
+            <span className="break-words font-medium">{profile.phone}</span>
+            <span className="break-words font-medium underline">{profile.email}</span>
+            <div className="flex flex-wrap justify-end gap-3 mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+               {profile.linkedin && <span>LinkedIn</span>}
+               {profile.github && <span>GitHub</span>}
+               {profile.website && <span>Portfolio</span>}
+            </div>
+          </div>
         </div>
       </div>
 
