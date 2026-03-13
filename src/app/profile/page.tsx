@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
@@ -95,6 +96,7 @@ export default function ProfilePage() {
   const [awards, setAwards] = useState<Award[]>([])
   const [volunteers, setVolunteers] = useState<VolunteerWork[]>([])
   const [publications, setPublications] = useState<Publication[]>([])
+  const [loading, setLoading] = useState(true)
 
   // New Item States
   const [newEdu, setNewEdu] = useState<Partial<Education>>({ 
@@ -153,15 +155,31 @@ export default function ProfilePage() {
   const [isRefining, setIsRefining] = useState<string | null>(null)
 
   useEffect(() => {
-    setProfile(getProfile())
-    setEducation(getEducation())
-    setSkills(getSkills())
-    setExperiences(getWorkExperience())
-    setCerts(getCertifications())
-    setLangs(getLanguages())
-    setAwards(getAwards())
-    setVolunteers(getVolunteerWork())
-    setPublications(getPublications())
+    const fetchData = async () => {
+      setLoading(true)
+      const [prof, edu, sk, exp, c, l, a, v, p] = await Promise.all([
+        getProfile(),
+        getEducation(),
+        getSkills(),
+        getWorkExperience(),
+        getCertifications(),
+        getLanguages(),
+        getAwards(),
+        getVolunteerWork(),
+        getPublications()
+      ])
+      if (prof) setProfile(prof)
+      setEducation(edu)
+      setSkills(sk)
+      setExperiences(exp)
+      setCerts(c)
+      setLangs(l)
+      setAwards(a)
+      setVolunteers(v)
+      setPublications(p)
+      setLoading(false)
+    }
+    fetchData()
   }, [])
 
   // Memoized grouped skills calculation
@@ -174,12 +192,12 @@ export default function ProfilePage() {
     }, {} as Record<string, Skill[]>)
   }, [skills])
 
-  const handleSaveProfile = () => {
-    saveProfile(profile)
+  const handleSaveProfile = async () => {
+    await saveProfile(profile)
     toast({ title: "Profile updated" })
   }
 
-  const handleAddEdu = () => {
+  const handleAddEdu = async () => {
     if (!newEdu.institution || !newEdu.degree) return
     const edu: Education = {
       id: crypto.randomUUID(),
@@ -192,7 +210,7 @@ export default function ProfilePage() {
       description: newEdu.description,
       achievements: newEdu.achievements || []
     }
-    saveEducation(edu)
+    await saveEducation(edu)
     setEducation([edu, ...education])
     setNewEdu({ 
       institution: "",
@@ -206,7 +224,7 @@ export default function ProfilePage() {
     toast({ title: "Education added" })
   }
 
-  const handleAddSkill = () => {
+  const handleAddSkill = async () => {
     if (!newSkill.name) return
     const skill: Skill = {
       id: crypto.randomUUID(),
@@ -214,13 +232,13 @@ export default function ProfilePage() {
       category: newSkill.category as SkillCategory || 'Frontend',
       level: newSkill.level as any || 'Intermediate'
     }
-    saveSkill(skill)
+    await saveSkill(skill)
     setSkills([skill, ...skills])
     setNewSkill({ name: "", category: 'Frontend', level: 'Intermediate' })
     toast({ title: "Skill added" })
   }
 
-  const handleAddExp = () => {
+  const handleAddExp = async () => {
     if (!newExp.company || !newExp.role) return
     const exp: WorkExperience = {
       id: crypto.randomUUID(),
@@ -235,7 +253,7 @@ export default function ProfilePage() {
       achievements: [],
       technologies: newExp.technologies || []
     }
-    saveWorkExperience(exp)
+    await saveWorkExperience(exp)
     setExperiences([exp, ...experiences])
     setNewExp({ 
       company: "",
@@ -252,46 +270,46 @@ export default function ProfilePage() {
     toast({ title: "Experience added" })
   }
 
-  const handleAddCert = () => {
+  const handleAddCert = async () => {
     if (!newCert.name || !newCert.issuer) return
     const item: Certification = { id: crypto.randomUUID(), name: newCert.name!, issuer: newCert.issuer!, issueDate: newCert.issueDate || "" }
-    saveCertification(item)
+    await saveCertification(item)
     setCerts([item, ...certs])
     setNewCert({ name: "", issuer: "", issueDate: "" })
     toast({ title: "Certification added" })
   }
 
-  const handleAddLang = () => {
+  const handleAddLang = async () => {
     if (!newLang.name) return
     const item: Language = { id: crypto.randomUUID(), name: newLang.name!, proficiency: newLang.proficiency as any || 'Conversational' }
-    saveLanguage(item)
+    await saveLanguage(item)
     setLangs([item, ...langs])
     setNewLang({ name: "", proficiency: 'Conversational' })
     toast({ title: "Language added" })
   }
 
-  const handleAddAward = () => {
+  const handleAddAward = async () => {
     if (!newAward.title || !newAward.issuer) return
     const item: Award = { id: crypto.randomUUID(), title: newAward.title!, issuer: newAward.issuer!, date: newAward.date || "" }
-    saveAward(item)
+    await saveAward(item)
     setAwards([item, ...awards])
     setNewAward({ title: "", issuer: "", date: "" })
     toast({ title: "Award added" })
   }
 
-  const handleAddVol = () => {
+  const handleAddVol = async () => {
     if (!newVol.organization || !newVol.role) return
     const item: VolunteerWork = { id: crypto.randomUUID(), organization: newVol.organization!, role: newVol.role!, startDate: newVol.startDate || "" }
-    saveVolunteerWork(item)
+    await saveVolunteerWork(item)
     setVolunteers([item, ...volunteers])
     setNewVol({ organization: "", role: "", startDate: "" })
     toast({ title: "Volunteer work added" })
   }
 
-  const handleAddPub = () => {
+  const handleAddPub = async () => {
     if (!newPub.title || !newPub.publisher) return
     const item: Publication = { id: crypto.randomUUID(), title: newPub.title!, publisher: newPub.publisher!, date: newPub.date || "" }
-    savePublication(item)
+    await savePublication(item)
     setPublications([item, ...publications])
     setNewPub({ title: "", publisher: "", date: "" })
     toast({ title: "Publication added" })
@@ -305,7 +323,7 @@ export default function ProfilePage() {
         existingBulletPoints: exp.achievements
       })
       if (result.achievementStatements) {
-        updateWorkExperience(exp.id, { achievements: result.achievementStatements })
+        await updateWorkExperience(exp.id, { achievements: result.achievementStatements })
         setExperiences(prev => prev.map(e => e.id === exp.id ? { ...e, achievements: result.achievementStatements } : e))
         toast({ title: "Achievements Refined" })
       }
@@ -314,6 +332,14 @@ export default function ProfilePage() {
     } finally {
       setIsRefining(null)
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="container mx-auto p-20 flex justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
   }
 
   return (

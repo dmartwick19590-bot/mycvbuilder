@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -38,6 +39,13 @@ export default function GeneratorPage() {
   const [allExperiences, setAllExperiences] = useState<WorkExperience[]>([])
   const [education, setEducation] = useState<Education[]>([])
   const [skills, setSkills] = useState<Skill[]>([])
+  const [additionalData, setAdditionalData] = useState({
+    certs: [] as Certification[],
+    langs: [] as Language[],
+    awards: [] as Award[],
+    volunteers: [] as VolunteerWork[],
+    publications: [] as Publication[]
+  })
   
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([])
   const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([])
@@ -49,34 +57,46 @@ export default function GeneratorPage() {
   const [showJobMatching, setShowJobMatching] = useState(false)
   
   const [generating, setGenerating] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [optimizedData, setOptimizedData] = useState<AiCvPortfolioGenerationOutput | null>(null)
   const [viewMode, setViewMode] = useState<"visual" | "markdown">("visual")
   const [copied, setCopied] = useState(false)
   const { toast } = useToast()
 
-  const additionalData = {
-    certs: getCertifications(),
-    langs: getLanguages(),
-    awards: getAwards(),
-    volunteers: getVolunteerWork(),
-    publications: getPublications()
-  }
-
   useEffect(() => {
-    const prof = getProfile()
-    const projects = getProjects()
-    const experiences = getWorkExperience()
-    const edu = getEducation()
-    const sk = getSkills()
-    
-    setProfile(prof)
-    setAllProjects(projects)
-    setAllExperiences(experiences)
-    setEducation(edu)
-    setSkills(sk)
-    
-    setSelectedProjectIds(projects.map(p => p.id))
-    setSelectedExperienceIds(experiences.map(e => e.id))
+    const fetchData = async () => {
+      setLoading(true)
+      const [prof, projects, experiences, edu, sk, c, l, a, v, p] = await Promise.all([
+        getProfile(),
+        getProjects(),
+        getWorkExperience(),
+        getEducation(),
+        getSkills(),
+        getCertifications(),
+        getLanguages(),
+        getAwards(),
+        getVolunteerWork(),
+        getPublications()
+      ])
+      
+      setProfile(prof)
+      setAllProjects(projects)
+      setAllExperiences(experiences)
+      setEducation(edu)
+      setSkills(sk)
+      setAdditionalData({
+        certs: c,
+        langs: l,
+        awards: a,
+        volunteers: v,
+        publications: p
+      })
+      
+      setSelectedProjectIds(projects.map(p => p.id))
+      setSelectedExperienceIds(experiences.map(e => e.id))
+      setLoading(false)
+    }
+    fetchData()
   }, [])
 
   const toggleProject = (id: string) => {
@@ -143,6 +163,14 @@ export default function GeneratorPage() {
 
   const handleDownload = () => {
     window.print()
+  }
+
+  if (loading) {
+    return (
+      <div className="container mx-auto p-20 flex justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
   }
 
   if (!profile?.name) {
@@ -242,7 +270,7 @@ export default function GeneratorPage() {
             <CardHeader className="pb-3">
               <CardTitle className="text-lg font-headline flex items-center gap-2">
                 <Target className="h-4 w-4 text-primary" /> Generate CV for:
-              </CardTitle>
+              </Target>
             </CardHeader>
             <CardContent className="space-y-4">
               <Select value={targetRole} onValueChange={setTargetRole}>

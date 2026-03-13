@@ -143,6 +143,78 @@ export const saveWorkExperience = async (exp: WorkExperience) => {
   const { data: { user } } = await supabase.auth.getUser();
   await supabase.from('work_experience').upsert({ ...exp, user_id: user?.id });
 };
+export const updateWorkExperience = async (id: string, updates: Partial<WorkExperience>) => {
+  const { error } = await supabase
+    .from('work_experience')
+    .update(updates)
+    .eq('id', id);
+  if (error) throw error;
+};
 export const deleteWorkExperience = async (id: string) => {
   await supabase.from('work_experience').delete().eq('id', id);
+};
+
+// --- CERTIFICATIONS ---
+export const getCertifications = async (): Promise<Certification[]> => {
+  const { data, error } = await supabase.from('certifications').select('*');
+  return data || [];
+};
+export const saveCertification = async (cert: Certification) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  await supabase.from('certifications').insert([{ ...cert, user_id: user?.id }]);
+};
+export const deleteCertification = async (id: string) => {
+  await supabase.from('certifications').delete().eq('id', id);
+};
+
+// --- LANGUAGES ---
+export const getLanguages = async (): Promise<Language[]> => {
+  const { data, error } = await supabase.from('languages').select('*');
+  return data || [];
+};
+export const saveLanguage = async (lang: Language) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  await supabase.from('languages').insert([{ ...lang, user_id: user?.id }]);
+};
+export const deleteLanguage = async (id: string) => {
+  await supabase.from('languages').delete().eq('id', id);
+};
+
+// --- AWARDS ---
+export const getAwards = async (): Promise<Award[]> => {
+  const { data, error } = await supabase.from('awards').select('*');
+  return data || [];
+};
+export const saveAward = async (award: Award) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  await supabase.from('awards').insert([{ ...award, user_id: user?.id }]);
+};
+export const deleteAward = async (id: string) => {
+  await supabase.from('awards').delete().eq('id', id);
+};
+
+// --- VOLUNTEER WORK ---
+export const getVolunteerWork = async (): Promise<VolunteerWork[]> => {
+  const { data, error } = await supabase.from('volunteer_work').select('*');
+  return data || [];
+};
+export const saveVolunteerWork = async (vol: VolunteerWork) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  await supabase.from('volunteer_work').insert([{ ...vol, user_id: user?.id }]);
+};
+export const deleteVolunteerWork = async (id: string) => {
+  await supabase.from('volunteer_work').delete().eq('id', id);
+};
+
+// --- PUBLICATIONS ---
+export const getPublications = async (): Promise<Publication[]> => {
+  const { data, error } = await supabase.from('publications').select('*');
+  return data || [];
+};
+export const savePublication = async (pub: Publication) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  await supabase.from('publications').insert([{ ...pub, user_id: user?.id }]);
+};
+export const deletePublication = async (id: string) => {
+  await supabase.from('publications').delete().eq('id', id);
 };
