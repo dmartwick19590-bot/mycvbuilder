@@ -1,1 +1,6 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/ai-achievement-builder.ts';
+import '@/ai/flows/ai-cv-portfolio-generation.ts';
+import '@/ai/flows/ai-project-formation-and-grouping.ts';
