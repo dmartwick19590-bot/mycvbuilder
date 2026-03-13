@@ -38,7 +38,8 @@ import {
   Briefcase,
   Sparkles,
   Loader2,
-  CheckCircle2
+  CheckCircle2,
+  X
 } from "lucide-react"
 import { buildAchievements } from "@/ai/flows/ai-achievement-builder"
 
@@ -66,7 +67,9 @@ export default function ProfilePage() {
   const [experiences, setExperiences] = useState<WorkExperience[]>([])
 
   // New Item States
-  const [newEdu, setNewEdu] = useState<Partial<Education>>({ current: false })
+  const [newEdu, setNewEdu] = useState<Partial<Education>>({ current: false, achievements: [] })
+  const [eduAchievementInput, setEduAchievementInput] = useState("")
+  
   const [newSkill, setNewSkill] = useState<Partial<Skill>>({ category: 'Frontend', level: 'Intermediate' })
   const [newExp, setNewExp] = useState<Partial<WorkExperience>>({ current: false, achievements: [], technologies: [] })
   
@@ -94,12 +97,30 @@ export default function ProfilePage() {
       startDate: newEdu.startDate || "",
       endDate: newEdu.endDate,
       current: newEdu.current || false,
-      description: newEdu.description
+      description: newEdu.description,
+      achievements: newEdu.achievements || []
     }
     saveEducation(edu)
     setEducation([edu, ...education])
-    setNewEdu({ current: false })
+    setNewEdu({ current: false, achievements: [] })
     toast({ title: "Education added" })
+  }
+
+  const handleAddEduAchievement = () => {
+    if (eduAchievementInput.trim()) {
+      setNewEdu({
+        ...newEdu,
+        achievements: [...(newEdu.achievements || []), eduAchievementInput.trim()]
+      })
+      setEduAchievementInput("")
+    }
+  }
+
+  const removeEduAchievement = (index: number) => {
+    setNewEdu({
+      ...newEdu,
+      achievements: (newEdu.achievements || []).filter((_, i) => i !== index)
+    })
   }
 
   const handleAddSkill = () => {
@@ -339,31 +360,87 @@ export default function ProfilePage() {
           <Card className="glass-card">
             <CardHeader>
               <CardTitle>Add Education</CardTitle>
+              <CardDescription>Academic background and achievements.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Institution</Label>
-                  <Input value={newEdu.institution || ""} onChange={e => setNewEdu({...newEdu, institution: e.target.value})} className="bg-background/50 border-white/10" />
+                  <Input value={newEdu.institution || ""} onChange={e => setNewEdu({...newEdu, institution: e.target.value})} className="bg-background/50 border-white/10" placeholder="e.g. University of Lagos" />
                 </div>
                 <div className="space-y-2">
                   <Label>Degree</Label>
-                  <Input value={newEdu.degree || ""} onChange={e => setNewEdu({...newEdu, degree: e.target.value})} className="bg-background/50 border-white/10" />
+                  <Input value={newEdu.degree || ""} onChange={e => setNewEdu({...newEdu, degree: e.target.value})} className="bg-background/50 border-white/10" placeholder="e.g. BSc" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Field of Study</Label>
+                  <Input value={newEdu.field || ""} onChange={e => setNewEdu({...newEdu, field: e.target.value})} className="bg-background/50 border-white/10" placeholder="e.g. Computer Science" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
+                    <Label>Start Year</Label>
+                    <Input value={newEdu.startDate || ""} onChange={e => setNewEdu({...newEdu, startDate: e.target.value})} className="bg-background/50 border-white/10" placeholder="2018" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>End Year</Label>
+                    <Input value={newEdu.endDate || ""} onChange={e => setNewEdu({...newEdu, endDate: e.target.value})} className="bg-background/50 border-white/10" placeholder="2022" />
+                  </div>
                 </div>
               </div>
+
+              <div className="space-y-2">
+                <Label>Achievements / Honors</Label>
+                <div className="flex gap-2">
+                  <Input 
+                    value={eduAchievementInput} 
+                    onChange={e => setEduAchievementInput(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && handleAddEduAchievement()}
+                    placeholder="e.g. First Class Honors, Dean's List..." 
+                    className="bg-background/50 border-white/10" 
+                  />
+                  <Button variant="outline" onClick={handleAddEduAchievement} className="border-white/10">
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  {(newEdu.achievements || []).map((a, i) => (
+                    <Badge key={i} className="bg-primary/10 text-primary border-primary/20 py-1 pl-3 pr-2 flex items-center gap-2 group">
+                      {a}
+                      <button onClick={() => removeEduAchievement(i)} className="hover:text-foreground transition-colors">
+                        <X className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
               <Button onClick={handleAddEdu} className="w-full bg-secondary hover:bg-secondary/80">
                 <Plus className="mr-2 h-4 w-4" /> Add Education Entry
               </Button>
             </CardContent>
           </Card>
 
-          <div className="grid gap-4">
+          <div className="grid gap-6">
             {education.map(edu => (
-              <Card key={edu.id} className="glass-card group">
-                <CardContent className="p-4 flex justify-between items-center">
-                  <div>
-                    <h4 className="font-bold">{edu.institution}</h4>
-                    <p className="text-sm text-muted-foreground">{edu.degree} in {edu.field}</p>
+              <Card key={edu.id} className="glass-card group border-white/10">
+                <CardContent className="p-6 flex justify-between items-start">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <GraduationCap className="h-5 w-5 text-primary" />
+                      <h4 className="text-xl font-bold">{edu.degree} in {edu.field}</h4>
+                    </div>
+                    <div className="text-muted-foreground font-medium">
+                      {edu.institution} • {edu.startDate} - {edu.endDate || "Present"}
+                    </div>
+                    {edu.achievements && edu.achievements.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-2">
+                        {edu.achievements.map((a, i) => (
+                          <span key={i} className="text-xs text-foreground/80 bg-white/5 px-2 py-1 rounded border border-white/5">
+                            {a}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <Button variant="ghost" size="icon" onClick={() => {
                     deleteEducation(edu.id)
@@ -374,6 +451,11 @@ export default function ProfilePage() {
                 </CardContent>
               </Card>
             ))}
+            {education.length === 0 && (
+              <div className="text-center py-12 border-2 border-dashed border-white/5 rounded-xl opacity-50">
+                <p className="text-muted-foreground italic">No education entries added yet.</p>
+              </div>
+            )}
           </div>
         </TabsContent>
 

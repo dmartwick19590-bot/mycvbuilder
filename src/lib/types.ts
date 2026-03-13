@@ -47,6 +47,7 @@ export interface Education {
   endDate?: string;
   current: boolean;
   description?: string;
+  achievements?: string[];
 }
 
 export type SkillCategory = 'Frontend' | 'Backend' | 'Mobile' | 'Database' | 'DevOps' | 'Tools' | 'Soft Skills' | 'Other';

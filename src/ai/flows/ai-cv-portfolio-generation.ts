@@ -41,6 +41,7 @@ const EducationInputSchema = z.object({
   field: z.string(),
   startDate: z.string(),
   endDate: z.string().optional(),
+  achievements: z.array(z.string()).optional(),
 });
 
 const SkillInputSchema = z.object({
@@ -108,6 +109,9 @@ SKILLS:
 EDUCATION:
 {{#each education}}
 - {{{degree}}} in {{{field}}}, {{{institution}}} ({{{startDate}}} - {{#if endDate}}{{{endDate}}}{{else}}Present{{/if}})
+  {{#each achievements}}
+  - {{{this}}}
+  {{/each}}
 {{/each}}
 
 ---
@@ -149,6 +153,7 @@ If format is "CV":
 - Adjust the tone based on the Persona Style (Developer, Freelancer, Startup Founder).
 - Include sections for Header, Professional Summary, Skills, Work Experience, Projects, and Education.
 - IMPORTANT: Group the Skills section by their categories (e.g., Frontend, Backend, Tools) to make it highly readable.
+- IMPORTANT: Education normally appears after Work Experience and Projects. Format it clearly with degree, institution, and years. Include any listed academic achievements.
 - IMPORTANT: For the Professional Summary section, if the provided summary is missing or too brief, craft a high-impact 2-3 sentence introduction that highlights their years of experience, core technical stack (from skills), and most significant project/experience achievements.
 - IMPORTANT: Format Projects as follows:
   **Project Name**

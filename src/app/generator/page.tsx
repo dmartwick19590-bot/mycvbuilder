@@ -114,7 +114,8 @@ export default function GeneratorPage() {
           degree: e.degree,
           field: e.field,
           startDate: e.startDate,
-          endDate: e.endDate
+          endDate: e.endDate,
+          achievements: e.achievements
         })),
         skills: skills.map(s => ({
           name: s.name,
