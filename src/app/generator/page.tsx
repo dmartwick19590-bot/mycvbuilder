@@ -40,7 +40,7 @@ import {
   XCircle,
   CheckCircle2
 } from "lucide-react"
-import { aiCvPortfolioGeneration, AiCvPortfolioGenerationOutput } from "@/ai/flows/ai-cv-portfolio-generation"
+import { aiCvPortfolioGeneration } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import Link from "next/link"
@@ -60,7 +60,6 @@ const TARGET_ROLES = [
   "Product Engineer"
 ]
 
-// Professional Page Wrapper for A4 rendering
 function Page({ children }: { children: React.ReactNode }) {
   return (
     <div className="cv-page shadow-[0_20px_50px_rgba(0,0,0,0.15)] rounded-sm mb-12 overflow-visible print:shadow-none print:m-0 print:rounded-none bg-white">
@@ -69,7 +68,6 @@ function Page({ children }: { children: React.ReactNode }) {
   )
 }
 
-// Document Viewer Area
 function DocumentViewer({ children, zoom, viewMode }: { children: React.ReactNode, zoom: number, viewMode: string }) {
   return (
     <div className="flex-1 overflow-y-auto p-12 flex flex-col items-center scroll-smooth print:p-0 print:overflow-visible bg-slate-100/50">
@@ -110,7 +108,7 @@ export default function GeneratorPage() {
   
   const [generating, setGenerating] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [optimizedData, setOptimizedData] = useState<AiCvPortfolioGenerationOutput | null>(null)
+  const [optimizedData, setOptimizedData] = useState<any>(null)
   const [viewMode, setViewMode] = useState<ViewMode>("visual")
   const [copied, setCopied] = useState(false)
   const [zoom, setZoom] = useState(0.85)
@@ -183,20 +181,11 @@ export default function GeneratorPage() {
         userRole: profile.title,
         targetRole: finalTarget,
         jobDescription: showJobMatching ? jobDescription : undefined,
-        yearsExperience: profile.yearsExperience,
-        email: profile.email,
-        phone: profile.phone,
-        location: profile.location,
-        linkedin: profile.linkedin,
-        website: profile.website,
-        github: profile.github,
         summary: profile.summary,
         experiences: selectedExperiences,
         projects: selectedProjects,
-        education,
         skills,
         outputFormat: "CV",
-        style: cvStyle
       })
       
       setOptimizedData(result)
@@ -204,8 +193,15 @@ export default function GeneratorPage() {
         title: `Optimized for ${finalTarget}`, 
         description: showJobMatching ? "CV tailored and match score calculated." : "Skills and achievements have been re-prioritized." 
       })
-    } catch (error) {
-      toast({ title: "Optimization Failed", variant: "destructive", description: error instanceof Error ? error.message : "Internal error" })
+    } catch (error: any) {
+      const isRateLimit = error?.message?.includes('429') || error?.message?.includes('RESOURCE_EXHAUSTED')
+      toast({ 
+        title: isRateLimit ? "AI System Busy" : "Optimization Failed", 
+        variant: "destructive", 
+        description: isRateLimit 
+          ? "The AI is processing too many requests. Please wait a few seconds and try again." 
+          : error instanceof Error ? error.message : "Internal error" 
+      })
     } finally {
       setGenerating(false)
     }
@@ -264,7 +260,6 @@ export default function GeneratorPage() {
     const displayProjects = optimizedData ? optimizedData.optimizedProjects : allProjects.filter(p => selectedProjectIds.includes(p.id))
     const displayExperiences = optimizedData ? optimizedData.optimizedExperiences : allExperiences.filter(e => selectedExperienceIds.includes(e.id))
     const displaySkills = optimizedData ? optimizedData.optimizedSkills : skills
-    const displayServices = optimizedData?.suggestedServices
 
     const props = {
       profile: displayProfile,
@@ -272,7 +267,6 @@ export default function GeneratorPage() {
       experiences: displayExperiences,
       education,
       skills: displaySkills,
-      services: displayServices,
       additional: additionalData
     }
 
@@ -326,12 +320,12 @@ export default function GeneratorPage() {
                         <Monitor className="h-3 w-3" /> Keyword Match
                       </h4>
                       <div className="flex flex-wrap gap-1.5">
-                        {optimizedData.matchedKeywords.slice(0, 8).map((kw, i) => (
+                        {optimizedData.matchedKeywords?.slice(0, 8).map((kw: string, i: number) => (
                           <div key={i} className="flex items-center gap-1 bg-green-50 text-green-700 px-2 py-0.5 rounded text-[10px] font-bold border border-green-100">
                             <CheckCircle2 className="h-2.5 w-2.5" /> {kw}
                           </div>
                         ))}
-                        {optimizedData.missingKeywords.slice(0, 5).map((kw, i) => (
+                        {optimizedData.missingKeywords?.slice(0, 5).map((kw: string, i: number) => (
                           <div key={i} className="flex items-center gap-1 bg-red-50 text-red-700 px-2 py-0.5 rounded text-[10px] font-bold border border-red-100">
                             <XCircle className="h-2.5 w-2.5" /> {kw}
                           </div>
@@ -346,7 +340,7 @@ export default function GeneratorPage() {
                         <Lightbulb className="h-3 w-3" /> Improvement Gaps
                       </h4>
                       <ul className="space-y-2">
-                        {optimizedData.improvementSuggestions.slice(0, 3).map((suggestion, i) => (
+                        {optimizedData.improvementSuggestions?.slice(0, 3).map((suggestion: string, i: number) => (
                           <li key={i} className="text-[11px] text-slate-600 flex gap-2 leading-relaxed">
                             <span className="text-accent font-black">•</span> {suggestion}
                           </li>
@@ -487,7 +481,6 @@ export default function GeneratorPage() {
 
       {/* RIGHT: PREVIEW WORKSPACE */}
       <main className="flex-1 flex flex-col bg-slate-100 overflow-hidden relative print:bg-white print:overflow-visible">
-        {/* TOOLBAR */}
         <header className="h-16 bg-white border-b px-8 flex items-center justify-between z-10 print:hidden shrink-0">
           <div className="flex items-center gap-6">
             <div className="flex bg-slate-100 p-1 rounded-lg">
@@ -535,7 +528,6 @@ export default function GeneratorPage() {
           </div>
         </header>
 
-        {/* DOCUMENT VIEWER AREA */}
         <DocumentViewer zoom={zoom} viewMode={viewMode}>
            {viewMode === "markdown" ? (
              <div className="bg-white rounded-2xl shadow-xl p-16 prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm text-slate-600 w-[1000px] overflow-visible">
@@ -545,7 +537,6 @@ export default function GeneratorPage() {
              renderVisualTemplate()
            )}
 
-           {/* LOADING OVERLAY */}
            {generating && (
               <div className="fixed inset-0 lg:ml-[380px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center rounded-sm transition-opacity duration-300">
                 <div className="bg-white p-12 rounded-[2.5rem] shadow-2xl border flex flex-col items-center gap-8 text-center max-w-sm">
