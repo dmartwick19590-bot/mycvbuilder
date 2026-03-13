@@ -59,6 +59,17 @@ export function AppSidebar() {
     ? session.user.email.split('@')[0] 
     : null;
 
+  // To prevent hydration mismatch, we ensure the rendered HTML matches on both server and client initially
+  if (!mounted) {
+    return (
+      <Sidebar collapsible="icon" className="border-r border-slate-200 bg-white">
+        <SidebarHeader className="p-4" />
+        <SidebarContent />
+        <SidebarFooter className="p-4" />
+      </Sidebar>
+    )
+  }
+
   return (
     <Sidebar collapsible="icon" className="border-r border-slate-200 bg-white">
       <SidebarHeader className="p-4">
@@ -124,7 +135,7 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton onClick={handleSignOut} tooltip="Sign out" className="rounded-xl h-11 hover:bg-red-50 hover:text-red-600 transition-colors">
               <LogOut className="h-4 w-4" />
-              <span className="font-medium">{mounted && session ? "Sign out" : "Sign in"}</span>
+              <span className="font-medium">{session ? "Sign out" : "Sign in"}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
