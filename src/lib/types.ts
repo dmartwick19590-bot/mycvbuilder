@@ -49,10 +49,12 @@ export interface Education {
   description?: string;
 }
 
+export type SkillCategory = 'Frontend' | 'Backend' | 'Mobile' | 'Database' | 'DevOps' | 'Tools' | 'Soft Skills' | 'Other';
+
 export interface Skill {
   id: string;
   name: string;
-  category: 'Language' | 'Framework' | 'Tool' | 'Soft Skill' | 'Other';
+  category: SkillCategory;
   level: 'Beginner' | 'Intermediate' | 'Expert';
 }
 

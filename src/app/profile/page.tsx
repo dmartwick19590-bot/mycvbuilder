@@ -15,7 +15,7 @@ import {
   deleteWorkExperience,
   updateWorkExperience
 } from "@/lib/store"
-import { UserProfile, Education, Skill, WorkExperience } from "@/lib/types"
+import { UserProfile, Education, Skill, WorkExperience, SkillCategory } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
 import { 
   User, 
@@ -40,6 +41,10 @@ import {
   CheckCircle2
 } from "lucide-react"
 import { buildAchievements } from "@/ai/flows/ai-achievement-builder"
+
+const SKILL_CATEGORIES: SkillCategory[] = [
+  'Frontend', 'Backend', 'Mobile', 'Database', 'DevOps', 'Tools', 'Soft Skills', 'Other'
+]
 
 export default function ProfilePage() {
   const { toast } = useToast()
@@ -62,7 +67,7 @@ export default function ProfilePage() {
 
   // New Item States
   const [newEdu, setNewEdu] = useState<Partial<Education>>({ current: false })
-  const [newSkill, setNewSkill] = useState<Partial<Skill>>({ category: 'Framework', level: 'Intermediate' })
+  const [newSkill, setNewSkill] = useState<Partial<Skill>>({ category: 'Frontend', level: 'Intermediate' })
   const [newExp, setNewExp] = useState<Partial<WorkExperience>>({ current: false, achievements: [], technologies: [] })
   
   const [isRefining, setIsRefining] = useState<string | null>(null)
@@ -102,12 +107,12 @@ export default function ProfilePage() {
     const skill: Skill = {
       id: crypto.randomUUID(),
       name: newSkill.name!,
-      category: newSkill.category as any || 'Framework',
+      category: newSkill.category as SkillCategory || 'Frontend',
       level: newSkill.level as any || 'Intermediate'
     }
     saveSkill(skill)
     setSkills([skill, ...skills])
-    setNewSkill({ category: 'Framework', level: 'Intermediate' })
+    setNewSkill({ name: "", category: 'Frontend', level: 'Intermediate' })
     toast({ title: "Skill added" })
   }
 
@@ -157,6 +162,13 @@ export default function ProfilePage() {
       setIsRefining(null)
     }
   }
+
+  // Group skills by category for display
+  const groupedSkills = skills.reduce((acc, skill) => {
+    if (!acc[skill.category]) acc[skill.category] = []
+    acc[skill.category].push(skill)
+    return acc
+  }, {} as Record<string, Skill[]>)
 
   return (
     <div className="container mx-auto max-w-5xl p-6 space-y-10">
@@ -369,29 +381,66 @@ export default function ProfilePage() {
           <Card className="glass-card">
             <CardHeader>
               <CardTitle>Skills Inventory</CardTitle>
+              <CardDescription>Build a structured list of your expertise.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex gap-4">
-                <Input value={newSkill.name || ""} onChange={e => setNewSkill({...newSkill, name: e.target.value})} placeholder="e.g. TypeScript" className="bg-background/50 border-white/10" />
-                <Button onClick={handleAddSkill} className="bg-secondary hover:bg-secondary/80">
-                  <Plus className="h-4 w-4" />
-                </Button>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="sm:col-span-2 space-y-2">
+                  <Label>Skill Name</Label>
+                  <Input 
+                    value={newSkill.name || ""} 
+                    onChange={e => setNewSkill({...newSkill, name: e.target.value})} 
+                    placeholder="e.g. TypeScript" 
+                    className="bg-background/50 border-white/10" 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Category</Label>
+                  <Select 
+                    value={newSkill.category} 
+                    onValueChange={(v: SkillCategory) => setNewSkill({...newSkill, category: v})}
+                  >
+                    <SelectTrigger className="bg-background/50 border-white/10">
+                      <SelectValue placeholder="Category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SKILL_CATEGORIES.map(cat => (
+                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
+              <Button onClick={handleAddSkill} className="w-full bg-secondary hover:bg-secondary/80">
+                <Plus className="mr-2 h-4 w-4" /> Add Skill
+              </Button>
             </CardContent>
           </Card>
 
-          <div className="flex flex-wrap gap-4">
-            {skills.map(skill => (
-              <Badge key={skill.id} className="bg-primary/20 text-primary border-primary/30 py-1 pl-3 pr-2 flex items-center gap-2 group">
-                {skill.name}
-                <button onClick={() => {
-                  deleteSkill(skill.id)
-                  setSkills(skills.filter(s => s.id !== skill.id))
-                }} className="hover:text-foreground transition-colors">
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              </Badge>
+          <div className="space-y-8">
+            {SKILL_CATEGORIES.filter(cat => groupedSkills[cat]?.length > 0).map(category => (
+              <div key={category} className="space-y-3">
+                <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">{category}</h3>
+                <div className="flex flex-wrap gap-3">
+                  {groupedSkills[category].map(skill => (
+                    <Badge key={skill.id} className="bg-primary/20 text-primary border-primary/30 py-1 pl-3 pr-2 flex items-center gap-2 group">
+                      {skill.name}
+                      <button onClick={() => {
+                        deleteSkill(skill.id)
+                        setSkills(skills.filter(s => s.id !== skill.id))
+                      }} className="hover:text-foreground transition-colors">
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              </div>
             ))}
+            {skills.length === 0 && (
+              <div className="text-center py-12 border-2 border-dashed border-white/5 rounded-xl opacity-50">
+                <p className="text-muted-foreground italic">No skills added yet.</p>
+              </div>
+            )}
           </div>
         </TabsContent>
       </Tabs>

@@ -101,7 +101,7 @@ Style: {{{style}}}
 ---
 SKILLS:
 {{#each skills}}
-- {{{name}}} ({{{category}}})
+- {{{name}}} (Category: {{{category}}})
 {{/each}}
 
 ---
@@ -148,6 +148,7 @@ If format is "CV":
 - Use impactful action verbs.
 - Adjust the tone based on the Persona Style (Developer, Freelancer, Startup Founder).
 - Include sections for Header, Professional Summary, Skills, Work Experience, Projects, and Education.
+- IMPORTANT: Group the Skills section by their categories (e.g., Frontend, Backend, Tools) to make it highly readable.
 - IMPORTANT: For the Professional Summary section, if the provided summary is missing or too brief, craft a high-impact 2-3 sentence introduction that highlights their years of experience, core technical stack (from skills), and most significant project/experience achievements.
 - IMPORTANT: Format Projects as follows:
   **Project Name**
