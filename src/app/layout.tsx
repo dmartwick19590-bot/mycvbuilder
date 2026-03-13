@@ -1,9 +1,11 @@
-import type {Metadata} from 'next';
+
+import type { Metadata } from 'next';
 import './globals.css';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Toaster } from '@/components/ui/toaster';
 import { SupabaseProvider } from './supabase-provider';
+import { AuthGuard } from '@/components/auth/auth-guard';
 
 export const metadata: Metadata = {
   title: 'WorkCV | Automate Your Professional Journey',
@@ -24,14 +26,16 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <SupabaseProvider>
-          <SidebarProvider>
-            <div className="flex min-h-screen w-full">
-              <AppSidebar />
-              <main className="flex-1 overflow-auto">
-                {children}
-              </main>
-            </div>
-          </SidebarProvider>
+          <AuthGuard>
+            <SidebarProvider>
+              <div className="flex min-h-screen w-full">
+                <AppSidebar />
+                <main className="flex-1 overflow-auto">
+                  {children}
+                </main>
+              </div>
+            </SidebarProvider>
+          </AuthGuard>
           <Toaster />
         </SupabaseProvider>
       </body>

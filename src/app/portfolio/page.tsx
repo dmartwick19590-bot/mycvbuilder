@@ -1,20 +1,41 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
-import { getProjects } from "@/lib/store"
-import { Project } from "@/lib/types"
+import { getProjects, getProfile } from "@/lib/store"
+import { Project, UserProfile } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Github, Globe, ExternalLink, ArrowRight, Sparkles } from "lucide-react"
+import { Github, Globe, ExternalLink, ArrowRight, Sparkles, Loader2 } from "lucide-react"
 import Link from "next/link"
 
 export default function PortfolioPage() {
   const [projects, setProjects] = useState<Project[]>([])
+  const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    setProjects(getProjects())
+    const fetchData = async () => {
+      setLoading(true)
+      const [fetchedProjects, fetchedProfile] = await Promise.all([
+        getProjects(),
+        getProfile()
+      ])
+      setProjects(fetchedProjects)
+      setProfile(fetchedProfile)
+      setLoading(false)
+    }
+    fetchData()
   }, [])
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/30 font-body">
@@ -26,15 +47,14 @@ export default function PortfolioPage() {
           </div>
           <div className="space-y-2">
             <h1 className="text-6xl md:text-7xl font-headline font-black tracking-tighter">
-              John Doe
+              {profile?.name || "Professional Profile"}
             </h1>
             <p className="text-xl md:text-2xl text-muted-foreground font-medium tracking-tight">
-              Full Stack Developer & Product Builder
+              {profile?.title || "Product Builder"}
             </p>
           </div>
           <p className="max-w-2xl text-muted-foreground leading-relaxed text-lg">
-            Specializing in building high-performance web applications with a focus on clean architecture, 
-            user experience, and scalable backends.
+            {profile?.summary || "Specializing in high-performance solutions and professional excellence."}
           </p>
         </header>
 
@@ -71,7 +91,7 @@ export default function PortfolioPage() {
                     <div className="space-y-4">
                       <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-primary">The Challenge</h4>
                       <p className="text-foreground/90 leading-relaxed line-clamp-4">
-                        {project.problemSolved || "A complex technical challenge requiring a scalable and performant solution."}
+                        {project.problemSolved || "A technical challenge requiring professional excellence."}
                       </p>
                     </div>
 
@@ -100,7 +120,7 @@ export default function PortfolioPage() {
                     </CardHeader>
                     <CardContent className="space-y-6">
                       <ul className="space-y-4">
-                        {project.achievements.length > 0 ? (
+                        {project.achievements && project.achievements.length > 0 ? (
                           project.achievements.slice(0, 3).map((achievement, i) => (
                             <li key={i} className="flex gap-3 text-sm leading-relaxed text-foreground/80">
                               <div className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" />
@@ -135,13 +155,8 @@ export default function PortfolioPage() {
         {/* Footer */}
         <footer className="pt-20 border-t border-white/5 text-center space-y-4">
           <p className="text-xs text-muted-foreground font-mono tracking-widest uppercase">
-            © {new Date().getFullYear()} John Doe • Generated via WorkCV
+            © {new Date().getFullYear()} {profile?.name || "Professional"} • Generated via WorkCV
           </p>
-          <div className="flex justify-center gap-6">
-            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">Twitter</Button>
-            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">LinkedIn</Button>
-            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">Email</Button>
-          </div>
         </footer>
       </div>
     </div>
