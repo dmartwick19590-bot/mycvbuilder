@@ -9,15 +9,22 @@ export const getLogs = (): WorkLog[] => {
   return stored ? JSON.parse(stored) : [];
 };
 
-export const saveLog = (content: string) => {
+export const saveLog = (logData: Partial<WorkLog>) => {
   const logs = getLogs();
   const newLog: WorkLog = {
     id: crypto.randomUUID(),
-    content,
+    content: logData.content || '',
     createdAt: new Date().toISOString(),
-  };
+    ...logData,
+  } as WorkLog;
   localStorage.setItem(LOGS_KEY, JSON.stringify([newLog, ...logs]));
   return newLog;
+};
+
+export const deleteLog = (id: string) => {
+  const logs = getLogs();
+  const filtered = logs.filter(l => l.id !== id);
+  localStorage.setItem(LOGS_KEY, JSON.stringify(filtered));
 };
 
 export const getProjects = (): Project[] => {
@@ -46,4 +53,10 @@ export const updateProject = (id: string, updates: Partial<Project>) => {
   const projects = getProjects();
   const updated = projects.map(p => p.id === id ? { ...p, ...updates } : p);
   localStorage.setItem(PROJECTS_KEY, JSON.stringify(updated));
+};
+
+export const deleteProject = (id: string) => {
+  const projects = getProjects();
+  const filtered = projects.filter(p => p.id !== id);
+  localStorage.setItem(PROJECTS_KEY, JSON.stringify(filtered));
 };

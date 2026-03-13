@@ -3,6 +3,9 @@ export interface WorkLog {
   content: string;
   createdAt: string;
   projectId?: string;
+  technologies?: string[];
+  githubUrl?: string;
+  liveUrl?: string;
 }
 
 export interface Project {
@@ -14,8 +17,8 @@ export interface Project {
   techStack: string;
   role: string;
   achievements: string[];
-  githubUrl?: string;
-  liveUrl?: string;
   createdAt: string;
   status: 'draft' | 'published';
+  githubUrl?: string;
+  liveUrl?: string;
 }
