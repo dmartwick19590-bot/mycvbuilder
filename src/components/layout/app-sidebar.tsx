@@ -61,7 +61,22 @@ export function AppSidebar() {
 
   // Prevent hydration mismatch by returning null until mounted
   if (!mounted) {
-    return null
+    return (
+      <Sidebar collapsible="icon" className="border-r border-slate-200 bg-white">
+        <SidebarHeader className="p-4">
+          <div className="flex items-center gap-3 px-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl brand-gradient text-white shrink-0">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-headline text-xl font-bold tracking-tight brand-text-gradient">
+                Resolyn
+              </span>
+            </div>
+          </div>
+        </SidebarHeader>
+      </Sidebar>
+    );
   }
 
   return (
