@@ -1,4 +1,3 @@
-
 import React from "react"
 import { UserProfile, Project, Education, Skill, WorkExperience, Certification, Language, Award, VolunteerWork, Publication } from "@/lib/types"
 import { Badge } from "@/components/ui/badge"
@@ -11,6 +10,7 @@ interface TemplateProps {
   experiences: WorkExperience[]
   education: Education[]
   skills: Skill[]
+  services?: string[]
   additional: {
     certs: Certification[]
     langs: Language[]
@@ -217,7 +217,7 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
   )
 }
 
-export function FreelancerTemplate({ profile, projects, experiences, education, skills, additional }: TemplateProps) {
+export function FreelancerTemplate({ profile, projects, experiences, education, skills, services, additional }: TemplateProps) {
   return (
     <div className="max-w-4xl mx-auto p-12 bg-zinc-50 text-zinc-900 shadow-lg space-y-12">
       <header className="flex flex-col md:flex-row justify-between items-end border-b border-zinc-300 pb-10">
@@ -233,7 +233,18 @@ export function FreelancerTemplate({ profile, projects, experiences, education, 
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
-        <div className="md:col-span-1 space-y-10">
+        <aside className="md:col-span-1 space-y-10">
+          {services && services.length > 0 && (
+            <section className="space-y-4">
+              <h2 className="text-xs font-bold uppercase tracking-[0.4em] text-primary">Services</h2>
+              <div className="flex flex-col gap-2">
+                {services.map((service, i) => (
+                  <p key={i} className="text-sm font-bold leading-tight">{service}</p>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="space-y-4">
             <h2 className="text-xs font-bold uppercase tracking-[0.4em] text-zinc-400">Core Stack</h2>
             <div className="flex flex-wrap gap-2">
@@ -251,16 +262,16 @@ export function FreelancerTemplate({ profile, projects, experiences, education, 
               ))}
             </div>
           </section>
-        </div>
+        </aside>
 
-        <div className="md:col-span-3 space-y-12">
+        <main className="md:col-span-3 space-y-12">
           <section className="space-y-4">
-            <h2 className="text-xs font-bold uppercase tracking-[0.4em] text-primary">Overview</h2>
+            <h2 className="text-xs font-bold uppercase tracking-[0.4em] text-zinc-400">Overview</h2>
             <p className="text-lg leading-relaxed text-zinc-700">{profile.summary}</p>
           </section>
 
           <section className="space-y-8">
-            <h2 className="text-xs font-bold uppercase tracking-[0.4em] text-zinc-400">Selected Client Projects</h2>
+            <h2 className="text-xs font-bold uppercase tracking-[0.4em] text-primary">Client Results & Projects</h2>
             <div className="grid gap-8">
               {projects.map(p => (
                 <div key={p.id} className="group space-y-4 p-6 bg-white border border-zinc-200 rounded-2xl hover:border-primary transition-all">
@@ -270,11 +281,11 @@ export function FreelancerTemplate({ profile, projects, experiences, education, 
                   </div>
                   <p className="text-sm text-zinc-600 leading-relaxed">{p.description}</p>
                   <div className="space-y-2">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Key Deliverables</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Key Deliverables & Outcomes</p>
                     <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
                       {p.achievements.slice(0, 4).map((a, i) => (
                         <li key={i} className="text-xs text-zinc-500 flex gap-2">
-                          <span className="text-primary">•</span> {a}
+                          <span className="text-primary font-bold">•</span> {a}
                         </li>
                       ))}
                     </ul>
@@ -283,7 +294,7 @@ export function FreelancerTemplate({ profile, projects, experiences, education, 
               ))}
             </div>
           </section>
-        </div>
+        </main>
       </div>
     </div>
   )

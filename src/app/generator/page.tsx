@@ -162,6 +162,7 @@ export default function GeneratorPage() {
     const displayProjects = optimizedData ? optimizedData.optimizedProjects : allProjects.filter(p => selectedProjectIds.includes(p.id))
     const displayExperiences = optimizedData ? optimizedData.optimizedExperiences : allExperiences.filter(e => selectedExperienceIds.includes(e.id))
     const displaySkills = optimizedData ? optimizedData.optimizedSkills : skills
+    const displayServices = optimizedData?.suggestedServices
 
     const props = {
       profile: displayProfile,
@@ -169,6 +170,7 @@ export default function GeneratorPage() {
       experiences: displayExperiences,
       education,
       skills: displaySkills,
+      services: displayServices,
       additional: additionalData
     }
 

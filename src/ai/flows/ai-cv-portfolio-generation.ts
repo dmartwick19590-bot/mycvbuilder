@@ -79,6 +79,7 @@ const AiCvPortfolioGenerationOutputSchema = z.object({
   optimizedSkills: z.array(SkillInputSchema).describe('Reordered skills list prioritizing those most relevant to the target role.'),
   optimizedExperiences: z.array(ExperienceInputSchema).describe('Tailored work experiences with rewritten, impact-focused achievement bullets.'),
   optimizedProjects: z.array(ProjectInputSchema).describe('Prioritized projects with tailored descriptions and achievements.'),
+  suggestedServices: z.array(z.string()).optional().describe('A list of 3-5 specialized services offered by the user (primarily for Freelancer style).'),
   markdownContent: z.string().describe('A full markdown representation of the optimized CV.'),
 });
 export type AiCvPortfolioGenerationOutput = z.infer<typeof AiCvPortfolioGenerationOutputSchema>;
@@ -92,39 +93,34 @@ const aiCvPortfolioGenerationPrompt = ai.definePrompt({
   input: { schema: AiCvPortfolioGenerationInputSchema },
   output: { schema: AiCvPortfolioGenerationOutputSchema },
   prompt: `You are an expert career coach and technical resume architect. 
-Your goal is to optimize a candidate's profile for a specific target role.
+Your goal is to optimize a candidate's profile for a specific target role and style.
 
 ---
 TARGET ROLE: {{{targetRole}}}
-(CRITICAL: You MUST re-prioritize and re-order everything to match this role. If the target is "Backend Developer", move API and database work to the top. If "Frontend Developer", move UI and React work to the top.)
-
----
-MASTER USER PROFILE:
-Name: {{{userName}}}
-Current Title: {{{userRole}}}
-Exp: {{{yearsExperience}}}
-Summary: {{{summary}}}
+STYLE: {{{style}}}
+(CRITICAL: You MUST re-prioritize and re-order everything to match this role and style.)
 
 ### OPTIMIZATION STRATEGY:
 
 1. **REORDER SKILLS (PRIORITY #1)**: 
-   - Move skills directly required for "{{{targetRole}}}" to the top of the list.
-   - Example: If target is "Frontend Developer", move React/Next.js/Tailwind/UI Design to the very top.
-   - Example: If target is "Backend Developer", move Node.js/Supabase/API Development/PostgreSQL to the very top.
-   - Move less relevant skills to the bottom. Do not delete them.
+   - Move skills directly required for "{{{targetRole}}}" to the top.
+   - For a Freelancer, prioritize technical tools that can be sold as "Services".
 
 2. **SORT PROJECTS (PRIORITY #2)**:
-   - Sort the "optimizedProjects" array such that projects that best demonstrate skills for "{{{targetRole}}}" appear first.
-   - Rewrite project descriptions to emphasize the technologies and outcomes most valuable for the target role.
+   - Sort "optimizedProjects" such that projects best demonstrating skills for "{{{targetRole}}}" appear first.
+   - For Freelancers, this section is CRITICAL and should be highly detailed.
 
 3. **TAILORED SUMMARY**:
-   - Write a high-impact "Optimized Summary" that explicitly bridges the user's background with the requirements of a "{{{targetRole}}}". Use keywords found in industry job descriptions for this role.
+   - Write a high-impact "Optimized Summary".
+   - If style is "Freelancer", write as a Consultant offering solutions (e.g., "Freelance full-stack developer building SaaS dashboards...").
 
 4. **REWRITE ACHIEVEMENTS**:
-   - Rewrite work experience and project achievement bullets to use action verbs and keywords relevant to the target role.
-   - SHIFT THE EMPHASIS: 
-     - For Backend roles, focus on scalability, database performance, API security, and architecture.
-     - For Frontend roles, focus on user experience, responsive design, performance optimization, and UI fidelity.
+   - For Backend: focus on scalability, APIs, performance.
+   - For Frontend: focus on UI fidelity, React performance, UX.
+   - For Freelancer: focus on "Client Deliverables" and "Business Outcomes".
+
+5. **SUGGESTED SERVICES (For Freelancer style)**:
+   - Generate a list of 3-5 specific services the user can offer based on their history (e.g., "SaaS Development", "Authentication Systems").
 
 ---
 MASTER DATA FOR PROCESSING:
