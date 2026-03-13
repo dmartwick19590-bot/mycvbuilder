@@ -57,3 +57,32 @@ export async function logAIError(data: {
     console.error("Failed to log AI error to Supabase:", err)
   }
 }
+
+/**
+ * Specialized tracing for queued AI jobs to enable forensic debugging.
+ */
+export async function logAIJobTrace(data: {
+  jobId: string
+  model: string
+  status: "success" | "error"
+  latency: number
+  prompt_tokens?: number
+  completion_tokens?: number
+  error?: string
+}) {
+  try {
+    const supabase = await createClient()
+
+    await supabase.from("ai_logs").insert({
+      job_id: data.jobId,
+      model: data.model,
+      status: data.status,
+      latency_ms: data.latency,
+      prompt_tokens: data.prompt_tokens,
+      completion_tokens: data.completion_tokens,
+      error: data.error ?? null
+    })
+  } catch (err) {
+    console.error("Failed to record AI job trace:", err)
+  }
+}

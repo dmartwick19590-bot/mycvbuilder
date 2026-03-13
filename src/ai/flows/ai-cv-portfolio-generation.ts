@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview Modular ATS-intelligent optimization engine.
@@ -11,7 +10,7 @@ import { z } from 'zod';
 import { analyzeJob } from './ai-job-analyzer';
 import { optimizeCv } from './ai-cv-optimizer';
 import { scoreAts } from './ai-ats-scorer';
-import { logAIRequest, logAIError } from '@/lib/logger';
+import { logAIRequest, logAIError, logAIJobTrace } from '@/lib/logger';
 import { retryAI } from '@/lib/ai-retry';
 import { createClient } from '@/lib/supabase/server';
 
@@ -201,6 +200,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
  * Server-Side AI Worker: Optimized to fetch full user data internally.
  */
 export async function processQueuedJob(jobId: string) {
+  const startTime = Date.now();
   const supabase = await createClient();
   
   try {
@@ -272,6 +272,14 @@ export async function processQueuedJob(jobId: string) {
       })
       .eq('id', jobId);
 
+    // 5. Record Job Trace for Debugging
+    await logAIJobTrace({
+      jobId,
+      model: "gemini-2.0-flash",
+      status: "success",
+      latency: Date.now() - startTime
+    });
+
     return { success: true };
   } catch (error: any) {
     console.error("Worker failed for job:", jobId, error);
@@ -284,6 +292,15 @@ export async function processQueuedJob(jobId: string) {
         updated_at: new Date().toISOString() 
       })
       .eq('id', jobId);
+
+    // Record Failure Trace
+    await logAIJobTrace({
+      jobId,
+      model: "gemini-2.0-flash",
+      status: "error",
+      latency: Date.now() - startTime,
+      error: error.message
+    });
 
     return { success: false, error: error.message };
   }

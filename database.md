@@ -157,6 +157,19 @@ CREATE TABLE public.server_logs (
   response JSONB,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
+
+-- ADVANCED DEBUGGING LOGS
+CREATE TABLE public.ai_logs (
+ id uuid primary key default gen_random_uuid(),
+ job_id uuid REFERENCES public.ai_jobs(id),
+ model text,
+ prompt_tokens int,
+ completion_tokens int,
+ latency_ms int,
+ status text,
+ error text,
+ created_at timestamp default now()
+);
 ```
 
 ## 2. Row Level Security (RLS)
@@ -175,6 +188,7 @@ ALTER TABLE public.ai_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_errors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.server_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ai_logs ENABLE ROW LEVEL SECURITY;
 
 -- Generic Policy Template: "Users can manage their own [TABLE]"
 DO $$ 
@@ -198,6 +212,7 @@ CREATE POLICY "Users can view their own AI requests" ON public.ai_requests FOR S
 CREATE POLICY "Users can view their own AI errors" ON public.ai_errors FOR SELECT USING (auth.uid() = user_id);
 -- In a real production app, you'd add more restrictive policies for server_logs
 CREATE POLICY "Users can view their own server logs" ON public.server_logs FOR SELECT USING (true); -- Placeholder for dev
+CREATE POLICY "Users can view their own AI logs" ON public.ai_logs FOR SELECT USING (true); -- Placeholder for dev
 ```
 
 ## 3. Indexes for Performance
@@ -210,4 +225,5 @@ CREATE INDEX idx_ai_requests_user_id ON public.ai_requests(user_id);
 CREATE INDEX idx_ai_jobs_user_id ON public.ai_jobs(user_id);
 CREATE INDEX idx_ai_jobs_status ON public.ai_jobs(status);
 CREATE INDEX idx_ai_errors_created_at ON public.ai_errors(created_at DESC);
+CREATE INDEX idx_ai_logs_job_id ON public.ai_logs(job_id);
 ```
