@@ -423,9 +423,9 @@ export default function GeneratorPage() {
              )}
           </div>
 
-          <div className="min-h-[800px] rounded-2xl border border-slate-200/60 bg-slate-50/50 overflow-hidden relative print:border-none print:bg-white print:min-h-0 print:overflow-visible shadow-[0_20px_40px_rgba(0,0,0,0.1)]">
+          <div className="min-h-[800px] rounded-2xl border border-slate-200/60 bg-slate-50/50 relative print:border-none print:bg-white print:min-h-0 print:overflow-visible shadow-[0_20px_40px_rgba(0,0,0,0.1)]">
             {viewMode === "visual" || viewMode === "ats" ? (
-              <div className="p-8 overflow-auto max-h-[1000px] print:p-0 print:max-h-none print:overflow-visible flex justify-center">
+              <div className="p-8 print:p-0 print:max-h-none print:overflow-visible flex justify-center">
                 <div className="w-full max-w-4xl shadow-[0_20px_40px_rgba(0,0,0,0.3)] rounded-2xl overflow-hidden transition-all duration-500">
                   {renderVisualTemplate()}
                 </div>
