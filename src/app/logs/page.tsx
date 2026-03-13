@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -12,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge"
 import { getLogs, saveLog, getProjects } from "@/lib/store"
 import { WorkLog, Project } from "@/lib/types"
-import { History, Wand2, Loader2, Sparkles, Plus, X, Github, Globe } from "lucide-react"
+import { History, Wand2, Loader2, Sparkles, Plus, X } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { aiProjectFormationAndGrouping } from "@/ai/flows/ai-project-formation-and-grouping"
 
@@ -45,7 +44,6 @@ export default function LogsPage() {
   useEffect(() => {
     fetchData()
 
-    // Real-time subscription
     const channel = supabase
       .channel('realtime_logs')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'work_logs' }, () => {
@@ -104,7 +102,7 @@ export default function LogsPage() {
 
     setAnalyzing(true)
     try {
-      const result = await aiProjectFormationAndGrouping({
+      await aiProjectFormationAndGrouping({
         workLogs: logs.map(l => l.content)
       })
       toast({ title: "AI Analysis Complete" })
@@ -119,19 +117,19 @@ export default function LogsPage() {
     <div className="container mx-auto max-w-4xl p-6 space-y-12">
       <header>
         <h1 className="font-headline text-4xl font-bold tracking-tight">Add Work Log</h1>
-        <p className="text-muted-foreground">The heart of your professional legacy. Persistence is powered by Supabase.</p>
+        <p className="text-muted-foreground">The heart of your professional legacy. Persistence is powered by Firebase.</p>
       </header>
 
-      <Card className="glass-card border-primary/20 bg-primary/5 overflow-hidden">
+      <Card className="glass-card bg-primary/5 overflow-hidden">
         <CardContent className="pt-8 space-y-8">
           <div className="space-y-3">
             <Label htmlFor="content" className="text-lg font-bold">What did you work on today?</Label>
             <Textarea 
               id="content"
-              placeholder="e.g., Fixed Supabase OAuth refresh token bug..."
+              placeholder="e.g., Fixed Firebase Auth session persistence bug..."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="min-h-[140px] bg-background/50 border-white/10 text-lg leading-relaxed"
+              className="min-h-[140px] bg-background text-lg leading-relaxed"
             />
           </div>
 
@@ -139,7 +137,7 @@ export default function LogsPage() {
             <div className="space-y-3">
               <Label className="font-bold">Project (optional)</Label>
               <Select value={projectId} onValueChange={setProjectId}>
-                <SelectTrigger className="bg-background/50 border-white/10 h-12">
+                <SelectTrigger className="bg-background h-12">
                   <SelectValue placeholder="Select Project" />
                 </SelectTrigger>
                 <SelectContent>
@@ -159,15 +157,15 @@ export default function LogsPage() {
                   value={techInput}
                   onChange={(e) => setTechInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleAddTech()}
-                  className="bg-background/50 border-white/10 h-12"
+                  className="bg-background h-12"
                 />
-                <Button variant="outline" onClick={handleAddTech} className="h-12 border-white/10">
+                <Button variant="outline" onClick={handleAddTech} className="h-12">
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {technologies.map(tech => (
-                  <Badge key={tech} className="bg-primary/20 text-primary border-primary/30">
+                  <Badge key={tech} className="bg-primary/10 text-primary border-primary/20">
                     {tech}
                     <button onClick={() => handleRemoveTech(tech)} className="ml-2 hover:text-foreground">
                       <X className="h-3 w-3" />
@@ -183,7 +181,7 @@ export default function LogsPage() {
               {analyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
               Analyze History
             </Button>
-            <Button onClick={handleSave} size="lg" className="bg-primary hover:bg-primary/90 min-w-[160px] font-bold">
+            <Button onClick={handleSave} size="lg" className="bg-primary hover:bg-primary/90 min-w-[160px] font-bold text-white">
               Save Work Log
             </Button>
           </div>
@@ -199,18 +197,22 @@ export default function LogsPage() {
         <div className="space-y-4">
           {loading ? (
             <div className="flex justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-          ) : logs.map((log) => (
-            <Card key={log.id} className="glass-card hover:bg-white/5 transition-colors">
-              <CardContent className="p-5 flex flex-col gap-4">
-                <div className="flex justify-between items-start">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-primary/70 bg-primary/5 px-2 py-1 rounded">
-                    {new Date(log.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-                <p className="text-sm leading-relaxed text-foreground/90">{log.content}</p>
-              </CardContent>
-            </Card>
-          ))}
+          ) : logs.length > 0 ? (
+            logs.map((log) => (
+              <Card key={log.id} className="glass-card hover:bg-accent/5 transition-colors">
+                <CardContent className="p-5 flex flex-col gap-4">
+                  <div className="flex justify-between items-start">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-primary/70 bg-primary/5 px-2 py-1 rounded">
+                      {new Date(log.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-sm leading-relaxed text-foreground/90">{log.content}</p>
+                </CardContent>
+              </Card>
+            ))
+          ) : (
+            <div className="text-center py-12 text-muted-foreground italic">No logs captured yet.</div>
+          )}
         </div>
       </div>
     </div>

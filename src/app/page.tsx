@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -30,19 +29,18 @@ export default function Dashboard() {
 
   return (
     <div className="container mx-auto max-w-5xl p-6 space-y-12">
-      {/* Top Header Section */}
-      <header className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between py-4 border-b border-white/5">
+      <header className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between py-4 border-b border-border">
         <div className="space-y-1">
           <h1 className="font-headline text-3xl font-bold tracking-tight text-foreground">WorkCV</h1>
           <p className="text-muted-foreground text-sm italic">"A work journal that automatically becomes your CV."</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button asChild variant="outline" className="border-white/10 hover:bg-white/5">
+          <Button asChild variant="outline" className="hover:bg-accent/5">
             <Link href="/logs">
               <Plus className="mr-2 h-4 w-4" /> Add Work Log
             </Link>
           </Button>
-          <Button asChild variant="outline" className="border-white/10 hover:bg-white/5">
+          <Button asChild variant="outline" className="hover:bg-accent/5">
             <Link href="/projects/new">
               <Plus className="mr-2 h-4 w-4" /> Add Project
             </Link>
@@ -61,7 +59,6 @@ export default function Dashboard() {
         </div>
       ) : (
         <div className="grid gap-12">
-          {/* Recent Work Logs Section */}
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-2xl font-bold flex items-center gap-2">
@@ -75,12 +72,12 @@ export default function Dashboard() {
               </Button>
             </div>
             
-            <Card className="glass-card border-white/5 overflow-hidden">
+            <Card className="glass-card overflow-hidden">
               <CardContent className="p-0">
                 {logs.length > 0 ? (
-                  <ul className="divide-y divide-white/5">
+                  <ul className="divide-y divide-border">
                     {logs.slice(0, 5).map((log) => (
-                      <li key={log.id} className="p-4 flex items-start gap-3 group hover:bg-white/5 transition-colors">
+                      <li key={log.id} className="p-4 flex items-start gap-3 group hover:bg-accent/5 transition-colors">
                         <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary/60" />
                         <div className="flex-1 space-y-1">
                           <p className="text-sm leading-relaxed text-foreground/90">{log.content}</p>
@@ -103,7 +100,6 @@ export default function Dashboard() {
             </Card>
           </section>
 
-          {/* Projects Section */}
           <section className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-2xl font-bold flex items-center gap-2">
@@ -131,7 +127,7 @@ export default function Dashboard() {
                         <p className="text-[10px] text-muted-foreground line-clamp-1 mb-2">
                           {project.techStack || "No stack specified"}
                         </p>
-                        <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                        <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
                           <div className="h-full bg-primary/40 w-2/3" />
                         </div>
                       </CardContent>
@@ -139,7 +135,7 @@ export default function Dashboard() {
                   </Link>
                 ))
               ) : (
-                <Card className="col-span-full glass-card border-dashed border-white/10 p-8 flex flex-col items-center justify-center text-center space-y-4">
+                <Card className="col-span-full glass-card border-dashed p-8 flex flex-col items-center justify-center text-center space-y-4">
                   <Briefcase className="h-8 w-8 text-muted-foreground/30" />
                   <div className="space-y-1">
                     <p className="text-sm font-medium">No projects yet</p>
@@ -152,7 +148,7 @@ export default function Dashboard() {
               )}
               
               <Link href="/projects/new">
-                <Card className="h-full border-dashed border-white/10 bg-transparent hover:bg-white/5 transition-colors flex flex-col items-center justify-center p-4 min-h-[120px]">
+                <Card className="h-full border-dashed bg-transparent hover:bg-accent/5 transition-colors flex flex-col items-center justify-center p-4 min-h-[120px]">
                   <Plus className="h-6 w-6 text-muted-foreground mb-2" />
                   <span className="text-xs font-semibold text-muted-foreground">New Project</span>
                 </Card>
@@ -162,10 +158,9 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Footer / Helper */}
       <footer className="pt-12 text-center">
-        <p className="text-xs text-muted-foreground opacity-50 font-mono tracking-tighter">
-          CAPTURE SMALL UPDATES • BUILD A PROFESSIONAL LEGACY
+        <p className="text-xs text-muted-foreground opacity-50 font-mono tracking-tighter uppercase">
+          Capture Small Updates • Build A Professional Legacy
         </p>
       </footer>
     </div>

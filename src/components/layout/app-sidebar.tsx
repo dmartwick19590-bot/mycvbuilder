@@ -50,8 +50,8 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" className="border-r border-border bg-card">
       <SidebarHeader className="p-4">
-        <div className="flex items-center gap-2 px-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <div className="flex items-center gap-3 px-2">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
             <Wand2 className="h-5 w-5" />
           </div>
           <div className="flex flex-col">
@@ -59,14 +59,14 @@ export function AppSidebar() {
               WorkCV
             </span>
             {session?.user?.email ? (
-              <span className="text-xs font-medium text-muted-foreground">
-                {session.user.email}
+              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider group-data-[collapsible=icon]:hidden">
+                {session.user.email.split('@')[0]}
               </span>
             ) : null}
           </div>
         </div>
       </SidebarHeader>
-      <SidebarContent className="px-2">
+      <SidebarContent className="px-3">
         <SidebarMenu>
           {navItems.map((item) => (
             <SidebarMenuItem key={item.name}>
@@ -74,22 +74,23 @@ export function AppSidebar() {
                 asChild
                 isActive={pathname === item.href}
                 tooltip={item.name}
+                className="rounded-xl h-10 px-4 data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
               >
                 <Link href={item.href}>
-                  <item.icon />
-                  <span>{item.name}</span>
+                  <item.icon className="h-4 w-4" />
+                  <span className="font-medium">{item.name}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
-        <SidebarSeparator className="my-4" />
+        <SidebarSeparator className="my-6 opacity-50" />
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Add New Project">
+            <SidebarMenuButton asChild tooltip="Add New Project" className="rounded-xl border border-dashed border-border hover:border-primary/50 hover:bg-primary/5">
               <Link href="/projects/new">
-                <Plus />
-                <span>New Project</span>
+                <Plus className="h-4 w-4" />
+                <span className="font-semibold">New Project</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -98,9 +99,9 @@ export function AppSidebar() {
       <SidebarFooter className="p-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={handleSignOut} tooltip="Sign out">
-              <LogOut />
-              <span>{session ? "Sign out" : "Sign in"}</span>
+            <SidebarMenuButton onClick={handleSignOut} tooltip="Sign out" className="rounded-xl hover:bg-destructive/10 hover:text-destructive transition-colors">
+              <LogOut className="h-4 w-4" />
+              <span className="font-medium">{session ? "Sign out" : "Sign in"}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
