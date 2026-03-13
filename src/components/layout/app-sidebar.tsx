@@ -56,12 +56,12 @@ export function AppSidebar() {
           <div className="flex h-9 w-9 items-center justify-center rounded-xl brand-gradient text-white shadow-lg shadow-indigo-500/20">
             <Sparkles className="h-5 w-5" />
           </div>
-          <div className="flex flex-col">
+          <div className="flex flex-col min-w-0">
             <span className="font-headline text-xl font-bold tracking-tight group-data-[collapsible=icon]:hidden brand-text-gradient">
               Resolyn
             </span>
             {session?.user?.email ? (
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider group-data-[collapsible=icon]:hidden">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider group-data-[collapsible=icon]:hidden truncate">
                 {session.user.email.split('@')[0]}
               </span>
             ) : null}

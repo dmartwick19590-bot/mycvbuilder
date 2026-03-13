@@ -453,7 +453,7 @@ export function AtsTemplate({ profile, projects, experiences, education, skills 
           <div className="flex flex-col items-end text-[11px] space-y-1 max-w-[240px] text-right">
             <span className="break-words font-medium">{profile.location}</span>
             <span className="break-all font-medium">{profile.phone}</span>
-            <span className="break-all font-medium underline">{profile.email}</span>
+            <span className="break-all font-medium underline break-all">{profile.email}</span>
             <div className="flex flex-wrap justify-end gap-3 mt-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
                {profile.linkedin && <span className="break-all">LinkedIn</span>}
                {profile.github && <span className="break-all">GitHub</span>}
