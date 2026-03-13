@@ -20,9 +20,10 @@ import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import Link from "next/link"
-import { MinimalTemplate, DeveloperTemplate, ExecutiveTemplate, FreelancerTemplate } from "@/components/templates/cv-templates"
+import { MinimalTemplate, DeveloperTemplate, ExecutiveTemplate, FreelancerTemplate, AtsTemplate } from "@/components/templates/cv-templates"
 
 type CVStyle = "Minimal" | "Developer" | "Executive" | "Freelancer"
+type ViewMode = "visual" | "markdown" | "ats"
 
 const TARGET_ROLES = [
   "Frontend Developer",
@@ -58,7 +59,7 @@ export default function GeneratorPage() {
   const [generating, setGenerating] = useState(false)
   const [loading, setLoading] = useState(true)
   const [optimizedData, setOptimizedData] = useState<AiCvPortfolioGenerationOutput | null>(null)
-  const [viewMode, setViewMode] = useState<"visual" | "markdown">("visual")
+  const [viewMode, setViewMode] = useState<ViewMode>("visual")
   const [copied, setCopied] = useState(false)
   const { toast } = useToast()
 
@@ -208,6 +209,8 @@ export default function GeneratorPage() {
       services: displayServices,
       additional: additionalData
     }
+
+    if (viewMode === "ats") return <AtsTemplate {...props} />
 
     switch(cvStyle) {
       case "Minimal": return <MinimalTemplate {...props} />
@@ -405,6 +408,12 @@ export default function GeneratorPage() {
                  >
                    Markdown
                  </button>
+                 <button 
+                   onClick={() => setViewMode("ats")} 
+                   className={`px-3 text-xs font-bold rounded-sm transition-all ${viewMode === "ats" ? "bg-white shadow-sm" : "opacity-50 text-slate-500"}`}
+                 >
+                   ATS Version
+                 </button>
                </div>
              </div>
              {viewMode === "markdown" && optimizedData && (
@@ -415,7 +424,7 @@ export default function GeneratorPage() {
           </div>
 
           <div className="min-h-[800px] rounded-2xl border border-slate-200/60 bg-slate-50/50 overflow-hidden relative print:border-none print:bg-white print:min-h-0 print:overflow-visible shadow-[0_20px_40px_rgba(0,0,0,0.1)]">
-            {viewMode === "visual" ? (
+            {viewMode === "visual" || viewMode === "ats" ? (
               <div className="p-8 overflow-auto max-h-[1000px] print:p-0 print:max-h-none print:overflow-visible flex justify-center">
                 <div className="w-full max-w-4xl shadow-[0_20px_40px_rgba(0,0,0,0.3)] rounded-2xl overflow-hidden transition-all duration-500">
                   {renderVisualTemplate()}

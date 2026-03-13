@@ -332,3 +332,81 @@ export function FreelancerTemplate({ profile, projects, experiences, education, 
     </div>
   )
 }
+
+export function AtsTemplate({ profile, projects, experiences, education, skills }: TemplateProps) {
+  return (
+    <div className="max-w-4xl mx-auto p-12 bg-white text-black font-sans space-y-8 min-h-[1100px] rounded-none shadow-none text-left">
+      <div className="text-center space-y-2 border-b-2 border-black pb-6">
+        <h1 className="text-3xl font-bold uppercase">{profile.name}</h1>
+        <p className="text-sm font-medium">{profile.location} | {profile.phone} | {profile.email}</p>
+        <div className="text-xs space-x-2">
+          {profile.linkedin && <span>LinkedIn: {profile.linkedin}</span>}
+          {profile.github && <span>GitHub: {profile.github}</span>}
+          {profile.website && <span>Portfolio: {profile.website}</span>}
+        </div>
+      </div>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold border-b border-gray-300">PROFESSIONAL SUMMARY</h2>
+        <p className="text-sm leading-relaxed">{profile.summary}</p>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-lg font-bold border-b border-gray-300">EXPERIENCE</h2>
+        {experiences.map((exp) => (
+          <div key={exp.id} className="space-y-1">
+            <div className="flex justify-between font-bold text-sm">
+              <span>{exp.company}</span>
+              <span>{exp.startDate} – {exp.endDate || 'Present'}</span>
+            </div>
+            <div className="italic text-sm">{exp.role}</div>
+            <ul className="list-disc ml-5 text-sm space-y-1">
+              {exp.achievements.map((a, i) => (
+                <li key={i}>{a}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-lg font-bold border-b border-gray-300">PROJECTS</h2>
+        {projects.map((p) => (
+          <div key={p.id} className="space-y-1">
+            <div className="flex justify-between font-bold text-sm">
+              <span>{p.name}</span>
+              <span>{p.techStack}</span>
+            </div>
+            <p className="text-sm italic">{p.role}</p>
+            <p className="text-sm">{p.description}</p>
+            <ul className="list-disc ml-5 text-sm space-y-1">
+              {p.achievements.map((a, i) => (
+                <li key={i}>{a}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold border-b border-gray-300">EDUCATION</h2>
+        {education.map((edu) => (
+          <div key={edu.id} className="flex justify-between text-sm">
+            <div>
+              <span className="font-bold">{edu.institution}</span>, {edu.degree} in {edu.field}
+            </div>
+            <span>{edu.endDate}</span>
+          </div>
+        ))}
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold border-b border-gray-300">SKILLS</h2>
+        <p className="text-sm">
+          <span className="font-bold">Technical Skills: </span>
+          {skills.map(s => s.name).join(', ')}
+        </p>
+      </section>
+    </div>
+  )
+}
