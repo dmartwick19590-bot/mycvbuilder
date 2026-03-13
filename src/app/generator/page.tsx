@@ -62,7 +62,7 @@ const TARGET_ROLES = [
 // Professional Page Wrapper for A4 rendering
 function Page({ children }: { children: React.ReactNode }) {
   return (
-    <div className="cv-page w-[794px] min-h-[1123px] bg-white shadow-[0_20px_40px_rgba(0,0,0,0.3)] rounded-md mb-10 overflow-visible print:shadow-none print:m-0 print:w-full print:rounded-none print:min-h-[297mm]">
+    <div className="cv-page shadow-[0_20px_50px_rgba(0,0,0,0.15)] rounded-sm mb-12 overflow-visible print:shadow-none print:m-0 print:rounded-none">
       {children}
     </div>
   )
@@ -495,16 +495,15 @@ export default function GeneratorPage() {
         </header>
 
         {/* DOCUMENT VIEWER AREA */}
-        <div className="flex-1 overflow-y-auto p-12 flex justify-center scroll-smooth print:p-0 print:overflow-visible bg-slate-100/50">
+        <div className="flex-1 overflow-y-auto p-12 flex flex-col items-center scroll-smooth print:p-0 print:overflow-visible bg-slate-100/50">
           <div 
-             className="h-fit relative origin-top transition-all duration-300 print:transform-none print:w-full print:bg-white"
+             className="relative origin-top transition-all duration-300 print:transform-none print:w-full print:bg-white"
              style={{ 
                transform: viewMode !== "markdown" ? `scale(${zoom})` : 'none',
-               width: viewMode === "markdown" ? '1000px' : '794px'
              }}
           >
              {viewMode === "markdown" ? (
-               <div className="bg-white rounded-2xl shadow-xl p-16 prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm text-slate-600">
+               <div className="bg-white rounded-2xl shadow-xl p-16 prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm text-slate-600 w-[1000px]">
                  {optimizedData?.markdownContent || "# Optimization Required\n\nClick the 'Optimize' button in the left panel to generate your professional narrative."}
                </div>
              ) : (

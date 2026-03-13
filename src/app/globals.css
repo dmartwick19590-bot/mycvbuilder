@@ -10,13 +10,13 @@
     --card-foreground: 222 47% 11.2%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11.2%;
-    --primary: 217 91% 60%; /* Modern SaaS Blue #3B82F6 */
+    --primary: 217 91% 60%;
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222 47% 11.2%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 187 86% 53%; /* Cyan #22D3EE */
+    --accent: 187 86% 53%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
@@ -48,6 +48,16 @@
   @apply bg-white/80 backdrop-blur-sm border border-slate-200/60 shadow-sm;
 }
 
+/* Professional A4 Document Styles */
+.cv-page {
+  width: 794px;
+  min-height: 1123px;
+  background: white;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+
 @media print {
   @page {
     margin: 0;
@@ -62,7 +72,8 @@
   .print-hidden {
     display: none !important;
   }
-  /* Ensure the content fills the page correctly */
+  
+  /* Reset layout for print */
   main, .flex-1, .overflow-y-auto {
     overflow: visible !important;
     height: auto !important;
@@ -71,7 +82,24 @@
     padding: 0 !important;
     margin: 0 !important;
   }
-  /* Hide browser default headers/footers */
+
+  .cv-page {
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  /* Prevent sections from breaking awkwardly across pages */
+  section, .cv-section-item {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
   ::-webkit-scrollbar {
     display: none;
   }
