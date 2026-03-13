@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useSupabaseClient, useSession } from "@supabase/auth-helpers-react"
 import { Button } from "@/components/ui/button"
@@ -19,6 +20,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [mode, setMode] = useState<"signIn" | "signUp">("signIn")
+
+  // Fix: Move redirection to useEffect to avoid updating Router during render
+  useEffect(() => {
+    if (session) {
+      router.replace("/")
+    }
+  }, [session, router])
 
   const handleAuth = async () => {
     setIsLoading(true)
@@ -56,14 +64,14 @@ export default function LoginPage() {
     }
   }
 
+  // Prevent flash of content if already logged in
   if (session) {
-    router.replace("/")
     return null
   }
 
   return (
-    <div className="flex min-h-screen bg-white font-body">
-      {/* Left Panel: Branding & Features */}
+    <div className="flex min-h-screen bg-slate-50 font-body">
+      {/* Left Panel: Branding & Features with Brand Gradient */}
       <div className="hidden lg:flex flex-col justify-between w-1/2 brand-gradient p-12 text-white">
         <div className="flex items-center gap-3">
           <div className="bg-white/20 p-2 rounded-xl backdrop-blur-md">
@@ -107,7 +115,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right Panel: Auth Form */}
-      <div className="flex-1 flex flex-col justify-center items-center p-8 bg-slate-50">
+      <div className="flex-1 flex flex-col justify-center items-center p-8">
         <div className="w-full max-w-sm space-y-10">
           <div className="text-center space-y-2 lg:hidden">
              <div className="brand-gradient inline-block p-3 rounded-2xl mb-4">
