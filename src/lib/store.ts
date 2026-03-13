@@ -1,3 +1,5 @@
+
+import { createBrowserSupabaseClient } from "@supabase/auth-helpers-nextjs"
 import { 
   WorkLog, 
   Project, 
@@ -12,149 +14,135 @@ import {
   Publication
 } from './types';
 
-const LOGS_KEY = 'flowcv_logs';
-const PROJECTS_KEY = 'flowcv_projects';
-const PROFILE_KEY = 'flowcv_profile';
-const EDUCATION_KEY = 'flowcv_education';
-const SKILLS_KEY = 'flowcv_skills';
-const EXPERIENCE_KEY = 'flowcv_experience';
-const CERTS_KEY = 'flowcv_certs';
-const LANGUAGES_KEY = 'flowcv_languages';
-const AWARDS_KEY = 'flowcv_awards';
-const VOLUNTEER_KEY = 'flowcv_volunteer';
-const PUBLICATIONS_KEY = 'flowcv_publications';
+const supabase = createBrowserSupabaseClient()
 
-// Helper for local storage access
-const getStored = <T>(key: string, defaultValue: T): T => {
-  if (typeof window === 'undefined') return defaultValue;
-  const stored = localStorage.getItem(key);
-  return stored ? JSON.parse(stored) : defaultValue;
-};
-
-const setStored = (key: string, value: any) => {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(key, JSON.stringify(value));
+// --- WORK LOGS ---
+export const getLogs = async (): Promise<WorkLog[]> => {
+  const { data, error } = await supabase
+    .from('work_logs')
+    .select('*')
+    .order('createdAt', { ascending: false });
+  if (error) {
+    console.error('Error fetching logs:', error);
+    return [];
   }
+  return data || [];
 };
 
-// Logs
-export const getLogs = (): WorkLog[] => getStored(LOGS_KEY, []);
-export const saveLog = (logData: Partial<WorkLog>) => {
-  const logs = getLogs();
-  const newLog: WorkLog = {
-    id: crypto.randomUUID(),
-    content: logData.content || '',
-    createdAt: new Date().toISOString(),
-    ...logData,
-  } as WorkLog;
-  setStored(LOGS_KEY, [newLog, ...logs]);
-  return newLog;
+export const saveLog = async (logData: Partial<WorkLog>) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data, error } = await supabase
+    .from('work_logs')
+    .insert([{
+      ...logData,
+      user_id: user?.id,
+      createdAt: new Date().toISOString()
+    }])
+    .select()
+    .single();
+  
+  if (error) throw error;
+  return data;
 };
 
-// Projects
-export const getProjects = (): Project[] => getStored(PROJECTS_KEY, []);
-export const saveProject = (project: Partial<Project>) => {
-  const projects = getProjects();
-  const newProject: Project = {
-    id: crypto.randomUUID(),
-    name: project.name || 'New Project',
-    techStack: project.techStack || '',
-    role: project.role || '',
-    achievements: project.achievements || [],
-    createdAt: new Date().toISOString(),
-    status: 'draft',
-    ...project,
-  } as Project;
-  setStored(PROJECTS_KEY, [newProject, ...projects]);
-  return newProject;
-};
-export const updateProject = (id: string, updates: Partial<Project>) => {
-  const projects = getProjects();
-  const updated = projects.map(p => p.id === id ? { ...p, ...updates } : p);
-  setStored(PROJECTS_KEY, updated);
-};
-
-// Profile
-export const getProfile = (): UserProfile => {
-  const defaults: UserProfile = {
-    name: '',
-    title: '',
-    email: '',
-    phone: '',
-    location: '',
-    summary: '',
-    yearsExperience: '',
-    github: '',
-    linkedin: '',
-    website: ''
-  };
-  const stored = getStored(PROFILE_KEY, defaults);
-  return { ...defaults, ...stored };
-};
-export const saveProfile = (profile: UserProfile) => setStored(PROFILE_KEY, profile);
-
-// Education
-export const getEducation = (): Education[] => getStored(EDUCATION_KEY, []);
-export const saveEducation = (edu: Education) => {
-  const all = getEducation();
-  setStored(EDUCATION_KEY, [edu, ...all]);
-};
-export const deleteEducation = (id: string) => {
-  setStored(EDUCATION_KEY, getEducation().filter(e => e.id !== id));
-};
-
-// Skills
-export const getSkills = (): Skill[] => getStored(SKILLS_KEY, []);
-export const saveSkill = (skill: Skill) => {
-  const all = getSkills();
-  setStored(SKILLS_KEY, [skill, ...all]);
-};
-export const deleteSkill = (id: string) => {
-  setStored(SKILLS_KEY, getSkills().filter(s => s.id !== id));
-};
-
-// Work Experience
-export const getWorkExperience = (): WorkExperience[] => getStored(EXPERIENCE_KEY, []);
-export const saveWorkExperience = (exp: WorkExperience) => {
-  const all = getWorkExperience();
-  const exists = all.find(e => e.id === exp.id);
-  if (exists) {
-    const updated = all.map(e => e.id === exp.id ? exp : e);
-    setStored(EXPERIENCE_KEY, updated);
-  } else {
-    setStored(EXPERIENCE_KEY, [exp, ...all]);
+// --- PROJECTS ---
+export const getProjects = async (): Promise<Project[]> => {
+  const { data, error } = await supabase
+    .from('projects')
+    .select('*')
+    .order('createdAt', { ascending: false });
+  if (error) {
+    console.error('Error fetching projects:', error);
+    return [];
   }
-};
-export const updateWorkExperience = (id: string, updates: Partial<WorkExperience>) => {
-  const all = getWorkExperience();
-  const updated = all.map(e => e.id === id ? { ...e, ...updates } : e);
-  setStored(EXPERIENCE_KEY, updated);
-};
-export const deleteWorkExperience = (id: string) => {
-  setStored(EXPERIENCE_KEY, getWorkExperience().filter(e => e.id !== id));
+  return data || [];
 };
 
-// Certifications
-export const getCertifications = (): Certification[] => getStored(CERTS_KEY, []);
-export const saveCertification = (cert: Certification) => setStored(CERTS_KEY, [cert, ...getCertifications()]);
-export const deleteCertification = (id: string) => setStored(CERTS_KEY, getCertifications().filter(c => c.id !== id));
+export const saveProject = async (project: Partial<Project>) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data, error } = await supabase
+    .from('projects')
+    .insert([{
+      ...project,
+      user_id: user?.id,
+      createdAt: new Date().toISOString(),
+      status: 'draft'
+    }])
+    .select()
+    .single();
+  
+  if (error) throw error;
+  return data;
+};
 
-// Languages
-export const getLanguages = (): Language[] => getStored(LANGUAGES_KEY, []);
-export const saveLanguage = (lang: Language) => setStored(LANGUAGES_KEY, [lang, ...getLanguages()]);
-export const deleteLanguage = (id: string) => setStored(LANGUAGES_KEY, getLanguages().filter(l => l.id !== id));
+export const updateProject = async (id: string, updates: Partial<Project>) => {
+  const { error } = await supabase
+    .from('projects')
+    .update(updates)
+    .eq('id', id);
+  if (error) throw error;
+};
 
-// Awards
-export const getAwards = (): Award[] => getStored(AWARDS_KEY, []);
-export const saveAward = (award: Award) => setStored(AWARDS_KEY, [award, ...getAwards()]);
-export const deleteAward = (id: string) => setStored(AWARDS_KEY, getAwards().filter(a => a.id !== id));
+// --- PROFILE ---
+export const getProfile = async (): Promise<UserProfile | null> => {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
 
-// Volunteer
-export const getVolunteerWork = (): VolunteerWork[] => getStored(VOLUNTEER_KEY, []);
-export const saveVolunteerWork = (work: VolunteerWork) => setStored(VOLUNTEER_KEY, [work, ...getVolunteerWork()]);
-export const deleteVolunteerWork = (id: string) => setStored(VOLUNTEER_KEY, getVolunteerWork().filter(v => v.id !== id));
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .select('*')
+    .eq('user_id', user.id)
+    .single();
 
-// Publications
-export const getPublications = (): Publication[] => getStored(PUBLICATIONS_KEY, []);
-export const savePublication = (pub: Publication) => setStored(PUBLICATIONS_KEY, [pub, ...getPublications()]);
-export const deletePublication = (id: string) => setStored(PUBLICATIONS_KEY, getPublications().filter(p => p.id !== id));
+  if (error && error.code !== 'PGRST116') {
+    console.error('Error fetching profile:', error);
+  }
+  return data;
+};
+
+export const saveProfile = async (profile: UserProfile) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  const { error } = await supabase
+    .from('user_profiles')
+    .upsert({ ...profile, user_id: user?.id });
+  if (error) throw error;
+};
+
+// --- EDUCATION ---
+export const getEducation = async (): Promise<Education[]> => {
+  const { data, error } = await supabase.from('education').select('*');
+  return data || [];
+};
+export const saveEducation = async (edu: Education) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  await supabase.from('education').insert([{ ...edu, user_id: user?.id }]);
+};
+export const deleteEducation = async (id: string) => {
+  await supabase.from('education').delete().eq('id', id);
+};
+
+// --- SKILLS ---
+export const getSkills = async (): Promise<Skill[]> => {
+  const { data, error } = await supabase.from('skills').select('*');
+  return data || [];
+};
+export const saveSkill = async (skill: Skill) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  await supabase.from('skills').insert([{ ...skill, user_id: user?.id }]);
+};
+export const deleteSkill = async (id: string) => {
+  await supabase.from('skills').delete().eq('id', id);
+};
+
+// --- EXPERIENCE ---
+export const getWorkExperience = async (): Promise<WorkExperience[]> => {
+  const { data, error } = await supabase.from('work_experience').select('*');
+  return data || [];
+};
+export const saveWorkExperience = async (exp: WorkExperience) => {
+  const { data: { user } } = await supabase.auth.getUser();
+  await supabase.from('work_experience').upsert({ ...exp, user_id: user?.id });
+};
+export const deleteWorkExperience = async (id: string) => {
+  await supabase.from('work_experience').delete().eq('id', id);
+};
