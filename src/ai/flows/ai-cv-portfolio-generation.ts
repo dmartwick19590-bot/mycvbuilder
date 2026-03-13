@@ -11,8 +11,6 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
-export const maxDuration = 60; // Increase timeout for complex optimization
-
 const ProjectInputSchema = z.object({
   id: z.string(),
   name: z.string().describe('The name of the project.'),
