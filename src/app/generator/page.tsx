@@ -12,6 +12,7 @@ import { Wand2, Loader2, Copy, Check, FileText, Globe, Linkedin, Download } from
 import { aiCvPortfolioGeneration } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Separator } from "@/components/ui/separator"
+import Link from "next/link"
 
 type CVStyle = "Developer" | "Freelancer" | "Startup Founder"
 
@@ -168,7 +169,7 @@ export default function GeneratorPage() {
         {/* Right Column: Preview */}
         <div className="lg:col-span-2 space-y-6 flex flex-col h-full">
           <div className="flex items-center justify-between px-2">
-            <h2 className="font-headline text-2xl font-bold">Preview</h2>
+            <h2 className="font-headline text-2xl font-bold text-foreground">Preview</h2>
             {content && (
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" className="border-white/10" onClick={handleCopy}>
@@ -209,9 +210,11 @@ export default function GeneratorPage() {
                   <FileText className="h-5 w-5 text-primary" />
                   <span className="text-[10px] font-bold uppercase tracking-widest">Update CV</span>
                 </Button>
-                <Button variant="ghost" className="flex flex-col h-auto py-3 gap-2 hover:bg-white/5" onClick={() => handleGenerate("Portfolio")}>
-                  <Globe className="h-5 w-5 text-accent" />
-                  <span className="text-[10px] font-bold uppercase tracking-widest">Export Portfolio</span>
+                <Button variant="ghost" className="flex flex-col h-auto py-3 gap-2 hover:bg-white/5" asChild>
+                  <Link href="/portfolio">
+                    <Globe className="h-5 w-5 text-accent" />
+                    <span className="text-[10px] font-bold uppercase tracking-widest">View Portfolio</span>
+                  </Link>
                 </Button>
                 <Button variant="ghost" className="flex flex-col h-auto py-3 gap-2 hover:bg-white/5" onClick={() => handleGenerate("LinkedIn")}>
                   <Linkedin className="h-5 w-5 text-blue-400" />

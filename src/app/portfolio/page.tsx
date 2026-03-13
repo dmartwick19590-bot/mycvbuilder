@@ -1,0 +1,149 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { getProjects } from "@/lib/store"
+import { Project } from "@/lib/types"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Github, Globe, ExternalLink, ArrowRight, Sparkles } from "lucide-react"
+import Link from "next/link"
+
+export default function PortfolioPage() {
+  const [projects, setProjects] = useState<Project[]>([])
+
+  useEffect(() => {
+    setProjects(getProjects())
+  }, [])
+
+  return (
+    <div className="min-h-screen bg-background text-foreground selection:bg-primary/30 font-body">
+      <div className="container mx-auto max-w-5xl px-6 py-20 space-y-24">
+        {/* Header Section */}
+        <header className="space-y-6 text-center md:text-left">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-widest">
+            <Sparkles className="h-3 w-3" /> Professional Portfolio
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-6xl md:text-7xl font-headline font-black tracking-tighter">
+              John Doe
+            </h1>
+            <p className="text-xl md:text-2xl text-muted-foreground font-medium tracking-tight">
+              Full Stack Developer & Product Builder
+            </p>
+          </div>
+          <p className="max-w-2xl text-muted-foreground leading-relaxed text-lg">
+            Specializing in building high-performance web applications with a focus on clean architecture, 
+            user experience, and scalable backends.
+          </p>
+        </header>
+
+        {/* Projects Section */}
+        <section className="space-y-12">
+          <div className="flex items-center justify-between border-b border-white/5 pb-6">
+            <h2 className="text-3xl font-headline font-bold">Featured Projects</h2>
+            <div className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground/50">
+              {projects.length} Case Studies
+            </div>
+          </div>
+
+          <div className="grid gap-12">
+            {projects.length > 0 ? (
+              projects.map((project) => (
+                <div key={project.id} className="group relative grid md:grid-cols-2 gap-10 items-start">
+                  <div className="space-y-6">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        {project.techStack.split(',').map(tech => (
+                          <Badge key={tech} variant="secondary" className="bg-white/5 border-white/10 text-[10px] font-bold uppercase tracking-widest py-0.5 px-2">
+                            {tech.trim()}
+                          </Badge>
+                        ))}
+                      </div>
+                      <h3 className="text-4xl font-headline font-bold group-hover:text-primary transition-colors">
+                        {project.name}
+                      </h3>
+                      <p className="text-muted-foreground italic font-medium">
+                        {project.role}
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-primary">The Challenge</h4>
+                      <p className="text-foreground/90 leading-relaxed">
+                        {project.problemSolved || "A complex technical challenge requiring a scalable and performant solution."}
+                      </p>
+                    </div>
+
+                    <div className="flex gap-4">
+                      {project.githubUrl && (
+                        <Button asChild variant="outline" size="sm" className="border-white/10 hover:bg-white/5">
+                          <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
+                            <Github className="mr-2 h-4 w-4" /> Code
+                          </a>
+                        </Button>
+                      )}
+                      {project.liveUrl && (
+                        <Button asChild variant="outline" size="sm" className="border-white/10 hover:bg-white/5">
+                          <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                            <Globe className="mr-2 h-4 w-4" /> Live Demo
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <Card className="glass-card bg-white/5 border-white/10 overflow-hidden group-hover:border-primary/30 transition-all">
+                    <CardHeader>
+                      <CardTitle className="text-lg font-headline">Key Achievements</CardTitle>
+                      <CardDescription>Impact-driven results delivered during development</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      <ul className="space-y-4">
+                        {project.achievements.length > 0 ? (
+                          project.achievements.slice(0, 3).map((achievement, i) => (
+                            <li key={i} className="flex gap-3 text-sm leading-relaxed text-foreground/80">
+                              <div className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" />
+                              {achievement}
+                            </li>
+                          ))
+                        ) : (
+                          <p className="text-sm text-muted-foreground italic">AI-generated achievements pending for this project.</p>
+                        )}
+                      </ul>
+                      
+                      <Button asChild variant="link" className="p-0 text-primary hover:text-primary/80">
+                        <Link href={`/projects/${project.id}`} className="flex items-center gap-2">
+                          View Case Study <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+              ))
+            ) : (
+              <div className="py-20 text-center border-2 border-dashed border-white/5 rounded-[2rem]">
+                <p className="text-muted-foreground italic">Your portfolio is ready for its first project.</p>
+                <Button asChild className="mt-6 bg-primary">
+                  <Link href="/projects/new">Build a Project</Link>
+                </Button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="pt-20 border-t border-white/5 text-center space-y-4">
+          <p className="text-xs text-muted-foreground font-mono tracking-widest uppercase">
+            © {new Date().getFullYear()} John Doe • Generated via WorkCV
+          </p>
+          <div className="flex justify-center gap-6">
+            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">Twitter</Button>
+            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">LinkedIn</Button>
+            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">Email</Button>
+          </div>
+        </footer>
+      </div>
+    </div>
+  )
+}

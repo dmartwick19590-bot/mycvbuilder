@@ -7,7 +7,8 @@ import {
   History,
   Wand2,
   LogOut,
-  Plus
+  Plus,
+  Globe
 } from "lucide-react"
 
 import {
@@ -29,6 +30,7 @@ const navItems = [
   { name: "Projects", icon: Briefcase, href: "/projects" },
   { name: "Timeline", icon: History, href: "/timeline" },
   { name: "AI Generator", icon: Wand2, href: "/generator" },
+  { name: "Public Portfolio", icon: Globe, href: "/portfolio" },
 ]
 
 export function AppSidebar() {
@@ -41,7 +43,7 @@ export function AppSidebar() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Wand2 className="h-5 w-5" />
           </div>
-          <span className="font-headline text-xl font-bold tracking-tight group-data-[collapsible=icon]:hidden">
+          <span className="font-headline text-xl font-bold tracking-tight group-data-[collapsible=icon]:hidden text-foreground">
             WorkCV
           </span>
         </div>
