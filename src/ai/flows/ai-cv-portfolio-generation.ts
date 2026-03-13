@@ -11,13 +11,15 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
+export const maxDuration = 60; // Increase timeout for complex optimization
+
 const ProjectInputSchema = z.object({
   id: z.string(),
   name: z.string().describe('The name of the project.'),
   description: z.string().describe('Brief description of the project.'),
-  client: z.string().optional().describe('The client for whom the project was done.'),
-  problemSolved: z.string().optional().describe('The problem that the project aimed to solve.'),
-  solution: z.string().optional().describe('The solution implemented by the project.'),
+  client: z.string().optional().nullable().describe('The client for whom the project was done.'),
+  problemSolved: z.string().optional().nullable().describe('The problem that the project aimed to solve.'),
+  solution: z.string().optional().nullable().describe('The solution implemented by the project.'),
   techStack: z.string().describe('The technologies used in the project (e.g., Next.js, Supabase).'),
   role: z.string().describe('The user\'s role in the project (e.g., Full Stack Developer).'),
   achievements: z.array(z.string()).describe('Key achievements and impact from the project.'),
@@ -174,6 +176,7 @@ const aiCvPortfolioGenerationFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await aiCvPortfolioGenerationPrompt(input);
-    return output!;
+    if (!output) throw new Error('Failed to generate optimized content from AI.');
+    return output;
   },
 );

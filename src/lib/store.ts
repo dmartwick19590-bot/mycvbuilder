@@ -1,5 +1,4 @@
-
-import { createBrowserSupabaseClient } from "@supabase/auth-helpers-nextjs"
+import { createPagesBrowserClient } from "@supabase/auth-helpers-nextjs"
 import { 
   WorkLog, 
   Project, 
@@ -14,7 +13,7 @@ import {
   Publication
 } from './types';
 
-const supabase = createBrowserSupabaseClient()
+const supabase = createPagesBrowserClient()
 
 // Helper to get current user ID
 const getUserId = async () => {
