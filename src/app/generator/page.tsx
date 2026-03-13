@@ -36,7 +36,9 @@ import {
   Layers,
   FileText,
   Monitor,
-  Briefcase
+  Briefcase,
+  XCircle,
+  CheckCircle2
 } from "lucide-react"
 import { aiCvPortfolioGeneration, AiCvPortfolioGenerationOutput } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
@@ -203,7 +205,7 @@ export default function GeneratorPage() {
         description: showJobMatching ? "CV tailored and match score calculated." : "Skills and achievements have been re-prioritized." 
       })
     } catch (error) {
-      toast({ title: "Optimization Failed", variant: "destructive" })
+      toast({ title: "Optimization Failed", variant: "destructive", description: error instanceof Error ? error.message : "Internal error" })
     } finally {
       setGenerating(false)
     }
@@ -309,27 +311,51 @@ export default function GeneratorPage() {
           <div className="p-6 space-y-8 pb-20">
             {/* AI Insights Card */}
             {optimizedData && (
-              <Card className="border-accent/30 bg-accent/5 overflow-hidden">
-                <CardHeader className="p-4 pb-2">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-accent">AI Match Score</span>
-                    <span className="text-xl font-black text-accent">{optimizedData.matchScore}%</span>
-                  </div>
-                  <Progress value={optimizedData.matchScore} className="h-1.5 bg-accent/20" />
-                </CardHeader>
-                <CardContent className="p-4 pt-4 space-y-3">
-                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                    <Lightbulb className="h-3 w-3" /> Improvement Gaps
-                  </h4>
-                  <ul className="space-y-2">
-                    {optimizedData.improvementSuggestions.slice(0, 3).map((suggestion, i) => (
-                      <li key={i} className="text-[11px] text-slate-600 flex gap-2 leading-relaxed">
-                        <span className="text-accent">•</span> {suggestion}
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
+              <div className="space-y-4">
+                <Card className="border-accent/30 bg-accent/5 overflow-hidden">
+                  <CardHeader className="p-4 pb-2">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-accent">ATS Match Score</span>
+                      <span className="text-xl font-black text-accent">{optimizedData.matchScore}%</span>
+                    </div>
+                    <Progress value={optimizedData.matchScore} className="h-1.5 bg-accent/20" />
+                  </CardHeader>
+                  <CardContent className="p-4 pt-4 space-y-6">
+                    <div className="space-y-3">
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                        <Monitor className="h-3 w-3" /> Keyword Match
+                      </h4>
+                      <div className="flex flex-wrap gap-1.5">
+                        {optimizedData.matchedKeywords.slice(0, 8).map((kw, i) => (
+                          <div key={i} className="flex items-center gap-1 bg-green-50 text-green-700 px-2 py-0.5 rounded text-[10px] font-bold border border-green-100">
+                            <CheckCircle2 className="h-2.5 w-2.5" /> {kw}
+                          </div>
+                        ))}
+                        {optimizedData.missingKeywords.slice(0, 5).map((kw, i) => (
+                          <div key={i} className="flex items-center gap-1 bg-red-50 text-red-700 px-2 py-0.5 rounded text-[10px] font-bold border border-red-100">
+                            <XCircle className="h-2.5 w-2.5" /> {kw}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <Separator className="opacity-10" />
+
+                    <div className="space-y-3">
+                      <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                        <Lightbulb className="h-3 w-3" /> Improvement Gaps
+                      </h4>
+                      <ul className="space-y-2">
+                        {optimizedData.improvementSuggestions.slice(0, 3).map((suggestion, i) => (
+                          <li key={i} className="text-[11px] text-slate-600 flex gap-2 leading-relaxed">
+                            <span className="text-accent font-black">•</span> {suggestion}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             )}
 
             {/* Target Role Selector */}

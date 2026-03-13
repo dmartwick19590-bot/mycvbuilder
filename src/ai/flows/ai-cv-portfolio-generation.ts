@@ -82,6 +82,8 @@ const AiCvPortfolioGenerationOutputSchema = z.object({
   suggestedServices: z.array(z.string()).optional().describe('A list of 3-5 specialized services offered by the user.'),
   markdownContent: z.string().describe('A full markdown representation of the optimized CV.'),
   matchScore: z.number().min(0).max(100).describe('A percentage match score (0-100) between the user profile and the target role/job description.'),
+  matchedKeywords: z.array(z.string()).describe('A list of keywords from the job description found in the candidate profile.'),
+  missingKeywords: z.array(z.string()).describe('A list of high-priority keywords from the job description missing from the candidate profile.'),
   improvementSuggestions: z.array(z.string()).describe('Specific suggestions to improve the match, such as missing keywords or skills to highlight.'),
 });
 export type AiCvPortfolioGenerationOutput = z.infer<typeof AiCvPortfolioGenerationOutputSchema>;
@@ -114,7 +116,9 @@ JOB DESCRIPTION:
 
 ### STAGE 3: ATS MATCH SCORING & GAP ANALYSIS
 1. **MATCH SCORE**: Calculate a percentage (0-100) based on how well the candidate's existing data aligns with the JD requirements.
-2. **IMPROVEMENT SUGGESTIONS**: Identify 3-5 specific gaps (e.g., "Missing Experience with Kubernetes", "Needs more quantifiable metrics in experience section").
+2. **MATCHED KEYWORDS**: List specific skills/tools from the JD found in the profile.
+3. **MISSING KEYWORDS**: List high-value skills/tools from the JD NOT found in the profile.
+4. **IMPROVEMENT SUGGESTIONS**: Identify 3-5 specific gaps (e.g., "Missing Experience with Kubernetes", "Needs more quantifiable metrics in experience section").
 
 ---
 CRITICAL: You MUST preserve the exact "id" field for every Experience, Project, Skill, and Education item.
