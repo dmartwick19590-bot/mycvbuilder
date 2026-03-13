@@ -109,34 +109,6 @@ CREATE TABLE public.languages (
   proficiency TEXT -- 'Basic', 'Conversational', 'Fluent', 'Native'
 );
 
-CREATE TABLE public.awards (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid REFERENCES auth.users(id) NOT NULL,
-  title TEXT NOT NULL,
-  issuer TEXT NOT NULL,
-  date TEXT,
-  description TEXT
-);
-
-CREATE TABLE public.volunteer_work (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES auth.users(id) NOT NULL,
-  organization TEXT NOT NULL,
-  role TEXT NOT NULL,
-  start_date TEXT,
-  end_date TEXT,
-  description TEXT
-);
-
-CREATE TABLE public.publications (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES auth.users(id) NOT NULL,
-  title TEXT NOT NULL,
-  publisher TEXT NOT NULL,
-  date TEXT,
-  url TEXT
-);
-
 -- OBSERVABILITY TABLES
 CREATE TABLE public.ai_requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -162,6 +134,19 @@ CREATE TABLE public.ai_errors (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
+-- AI JOBS QUEUE
+CREATE TABLE public.ai_jobs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users(id) NOT NULL,
+  type TEXT NOT NULL, -- e.g., 'cv_optimization'
+  status TEXT DEFAULT 'pending', -- 'pending', 'processing', 'completed', 'failed'
+  payload JSONB NOT NULL,
+  result JSONB,
+  error TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+);
+
 CREATE TABLE public.server_logs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   route TEXT,
@@ -185,11 +170,9 @@ ALTER TABLE public.skills ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.work_experience ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.certifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.languages ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.awards ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.volunteer_work ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.publications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_errors ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ai_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.server_logs ENABLE ROW LEVEL SECURITY;
 
 -- Generic Policy Template: "Users can manage their own [TABLE]"
@@ -200,7 +183,7 @@ BEGIN
     FOR t IN 
         SELECT table_name 
         FROM information_schema.tables 
-        WHERE table_schema = 'public' AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'certifications', 'languages', 'awards', 'volunteer_work', 'publications')
+        WHERE table_schema = 'public' AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'certifications', 'languages', 'ai_jobs')
     LOOP
         EXECUTE format('CREATE POLICY "Users can manage their own %I" ON public.%I FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);', t, t);
     END LOOP;
@@ -223,8 +206,7 @@ CREATE INDEX idx_work_logs_user_id ON public.work_logs(user_id);
 CREATE INDEX idx_projects_user_id ON public.projects(user_id);
 CREATE INDEX idx_skills_user_id ON public.skills(user_id);
 CREATE INDEX idx_ai_requests_user_id ON public.ai_requests(user_id);
+CREATE INDEX idx_ai_jobs_user_id ON public.ai_jobs(user_id);
+CREATE INDEX idx_ai_jobs_status ON public.ai_jobs(status);
 CREATE INDEX idx_ai_errors_created_at ON public.ai_errors(created_at DESC);
-
-CREATE INDEX idx_work_logs_created_at ON public.work_logs(created_at DESC);
-CREATE INDEX idx_projects_created_at ON public.projects(created_at DESC);
 ```

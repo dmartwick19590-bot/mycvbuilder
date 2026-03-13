@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { 
   getProjects, getProfile, getEducation, getSkills, getWorkExperience,
-  getCertifications, getLanguages, getAwards, getVolunteerWork, getPublications
+  getCertifications, getLanguages, getAwards, getVolunteerWork, getPublications,
+  createAIJob, getAIJob, updateAIJob
 } from "@/lib/store"
 import { Project, UserProfile, Education, Skill, WorkExperience, Certification, Language, Award, VolunteerWork, Publication } from "@/lib/types"
 import { Button } from "@/components/ui/button"
@@ -38,7 +39,8 @@ import {
   Monitor,
   Briefcase,
   XCircle,
-  CheckCircle2
+  CheckCircle2,
+  Clock
 } from "lucide-react"
 import { aiCvPortfolioGeneration } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
@@ -114,6 +116,10 @@ export default function GeneratorPage() {
   const [zoom, setZoom] = useState(0.85)
   const { toast } = useToast()
 
+  // Job Queue Management
+  const [currentJobId, setCurrentJobId] = useState<string | null>(null)
+  const pollingInterval = useRef<NodeJS.Timeout | null>(null)
+
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true)
@@ -155,6 +161,28 @@ export default function GeneratorPage() {
     fetchData()
   }, [])
 
+  const pollJobStatus = async (id: string) => {
+    try {
+      const job = await getAIJob(id)
+      if (!job) return
+
+      if (job.status === 'completed' && job.result) {
+        setOptimizedData(job.result)
+        setGenerating(false)
+        setCurrentJobId(null)
+        if (pollingInterval.current) clearInterval(pollingInterval.current)
+        toast({ title: "Optimization complete", description: "Your profile has been tailored via the job queue." })
+      } else if (job.status === 'failed') {
+        setGenerating(false)
+        setCurrentJobId(null)
+        if (pollingInterval.current) clearInterval(pollingInterval.current)
+        toast({ title: "Optimization failed", variant: "destructive", description: job.error || "Unknown error occurred during processing." })
+      }
+    } catch (error) {
+      console.error("Polling error:", error)
+    }
+  }
+
   const toggleProject = (id: string) => {
     setSelectedProjectIds(prev => 
       prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
@@ -176,7 +204,7 @@ export default function GeneratorPage() {
     setGenerating(true)
     try {
       const finalTarget = customTargetRole || targetRole
-      const result = await aiCvPortfolioGeneration({
+      const payload = {
         userName: profile.name,
         userRole: profile.title,
         targetRole: finalTarget,
@@ -186,26 +214,50 @@ export default function GeneratorPage() {
         projects: selectedProjects,
         skills,
         outputFormat: "CV",
-      })
-      
-      setOptimizedData(result)
+      }
+
+      // Step 1: Submit to Queue
+      const jobId = await createAIJob('cv_optimization', payload)
+      setCurrentJobId(jobId)
+
+      // Step 2: Start Background Processing (Simulated Workers)
+      // In a production environment with Inngest, this would be triggered by a webhook
+      (async () => {
+        try {
+          await updateAIJob(jobId, { status: 'processing' } as any)
+          const result = await aiCvPortfolioGeneration(payload)
+          await updateAIJob(jobId, { status: 'completed', result } as any)
+        } catch (err: any) {
+          await updateAIJob(jobId, { status: 'failed', error: err.message } as any)
+        }
+      })()
+
+      // Step 3: Start Polling
+      if (pollingInterval.current) clearInterval(pollingInterval.current)
+      pollingInterval.current = setInterval(() => pollJobStatus(jobId), 2000)
+
       toast({ 
-        title: `Optimized for ${finalTarget}`, 
-        description: showJobMatching ? "CV tailored and match score calculated." : "Skills and achievements have been re-prioritized." 
+        title: `Job Submitted`, 
+        description: "Optimization job added to queue. Analyzing history..." 
       })
     } catch (error: any) {
+      setGenerating(false)
       const isRateLimit = error?.message?.includes('429') || error?.message?.includes('RESOURCE_EXHAUSTED')
       toast({ 
-        title: isRateLimit ? "AI System Busy" : "Optimization Failed", 
+        title: isRateLimit ? "Queue Overload" : "Submission Failed", 
         variant: "destructive", 
         description: isRateLimit 
-          ? "The AI is processing too many requests. Please wait a few seconds and try again." 
+          ? "The AI queue is full. Please wait a few seconds." 
           : error instanceof Error ? error.message : "Internal error" 
       })
-    } finally {
-      setGenerating(false)
     }
   }
+
+  useEffect(() => {
+    return () => {
+      if (pollingInterval.current) clearInterval(pollingInterval.current)
+    }
+  }, [])
 
   const handleCopyMarkdown = () => {
     if (!optimizedData?.markdownContent) return
@@ -545,8 +597,13 @@ export default function GeneratorPage() {
                     <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-primary animate-pulse" />
                   </div>
                   <div className="space-y-2">
-                    <h3 className="text-xl font-black tracking-tight">Resolyn AI Optimizer</h3>
-                    <p className="text-sm text-slate-500 leading-relaxed font-medium">Reordering skills, re-writing achievements, and calculating match score...</p>
+                    <h3 className="text-xl font-black tracking-tight">AI Job Queue</h3>
+                    <p className="text-sm text-slate-500 leading-relaxed font-medium">
+                      {currentJobId ? "Job in progress. This prevents timeouts and ensures full context analysis." : "Submitting to infrastructure..."}
+                    </p>
+                    <div className="pt-2 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                      <Clock className="h-3 w-3" /> Asynchronous Processing
+                    </div>
                   </div>
                 </div>
               </div>

@@ -73,6 +73,18 @@ export interface WorkExperience {
   technologies: string[];
 }
 
+export interface AIJob {
+  id: string;
+  userId: string;
+  type: string;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  payload: any;
+  result?: any;
+  error?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Certification {
   id: string;
   name: string;

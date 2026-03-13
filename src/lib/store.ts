@@ -10,7 +10,8 @@ import {
   Language,
   Award,
   VolunteerWork,
-  Publication
+  Publication,
+  AIJob
 } from './types';
 
 const supabase = createPagesBrowserClient()
@@ -276,6 +277,62 @@ export const updateWorkExperience = async (id: string, updates: Partial<WorkExpe
 
 export const deleteWorkExperience = async (id: string) => {
   const { error } = await supabase.from('work_experience').delete().eq('id', id);
+  if (error) throw error;
+};
+
+// --- AI JOBS ---
+export const createAIJob = async (type: string, payload: any): Promise<string> => {
+  const userId = await getUserId();
+  if (!userId) throw new Error("Not authenticated");
+
+  const { data, error } = await supabase
+    .from('ai_jobs')
+    .insert([{
+      user_id: userId,
+      type,
+      payload,
+      status: 'pending'
+    }])
+    .select('id')
+    .single();
+
+  if (error) throw error;
+  return data.id;
+};
+
+export const getAIJob = async (id: string): Promise<AIJob | null> => {
+  const { data, error } = await supabase
+    .from('ai_jobs')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (error) return null;
+  if (!data) return null;
+
+  return {
+    id: data.id,
+    userId: data.user_id,
+    type: data.type,
+    status: data.status,
+    payload: data.payload,
+    result: data.result,
+    error: data.error,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at
+  };
+};
+
+export const updateAIJob = async (id: string, updates: Partial<AIJob>) => {
+  const { error } = await supabase
+    .from('ai_jobs')
+    .update({
+      status: updates.status,
+      result: updates.result,
+      error: updates.error,
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', id);
   if (error) throw error;
 };
 
