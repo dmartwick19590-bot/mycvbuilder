@@ -5,7 +5,7 @@ import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'FlowCV | Automate Your Professional Journey',
+  title: 'WorkCV | Automate Your Professional Journey',
   description: 'Capture work, organize it, and turn it into a CV automatically.',
 };
 

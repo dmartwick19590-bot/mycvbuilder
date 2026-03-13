@@ -3,7 +3,6 @@
 import * as React from "react"
 import {
   LayoutDashboard,
-  FileText,
   Briefcase,
   History,
   Wand2,
@@ -43,7 +42,7 @@ export function AppSidebar() {
             <Wand2 className="h-5 w-5" />
           </div>
           <span className="font-headline text-xl font-bold tracking-tight group-data-[collapsible=icon]:hidden">
-            FlowCV
+            WorkCV
           </span>
         </div>
       </SidebarHeader>
