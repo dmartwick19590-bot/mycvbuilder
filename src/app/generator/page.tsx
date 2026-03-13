@@ -15,13 +15,38 @@ import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Progress } from "@/components/ui/progress"
-import { Wand2, Loader2, Copy, Check, AlertCircle, Sparkles, Target, Layout, FileSearch, Lightbulb, Download, ShieldCheck, Cpu, TrendingUp, Heart, ZoomIn, ZoomOut, RotateCcw } from "lucide-react"
+import { 
+  Wand2, 
+  Loader2, 
+  Copy, 
+  Check, 
+  AlertCircle, 
+  Sparkles, 
+  Target, 
+  Layout, 
+  FileSearch, 
+  Lightbulb, 
+  Download, 
+  ShieldCheck, 
+  Cpu, 
+  TrendingUp, 
+  Heart, 
+  ZoomIn, 
+  ZoomOut, 
+  RotateCcw,
+  Layers,
+  FileText,
+  Monitor
+} from "lucide-react"
 import { aiCvPortfolioGeneration, AiCvPortfolioGenerationOutput } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import Link from "next/link"
 import { MinimalTemplate, DeveloperTemplate, ExecutiveTemplate, FreelancerTemplate, AtsTemplate } from "@/components/templates/cv-templates"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { Separator } from "@/components/ui/separator"
+import { cn } from "@/lib/utils"
 
 type CVStyle = "Minimal" | "Developer" | "Executive" | "Freelancer"
 type ViewMode = "visual" | "markdown" | "ats"
@@ -62,7 +87,7 @@ export default function GeneratorPage() {
   const [optimizedData, setOptimizedData] = useState<AiCvPortfolioGenerationOutput | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>("visual")
   const [copied, setCopied] = useState(false)
-  const [zoom, setZoom] = useState(0.9)
+  const [zoom, setZoom] = useState(0.85)
   const { toast } = useToast()
 
   useEffect(() => {
@@ -174,25 +199,34 @@ export default function GeneratorPage() {
 
   const handleZoomIn = () => setZoom(prev => Math.min(prev + 0.1, 1.5))
   const handleZoomOut = () => setZoom(prev => Math.max(prev - 0.1, 0.5))
-  const resetZoom = () => setZoom(0.9)
+  const resetZoom = () => setZoom(0.85)
 
   if (loading) {
     return (
-      <div className="container mx-auto p-20 flex justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="h-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          <p className="text-sm font-bold text-muted-foreground animate-pulse">Initializing Resolyn Workspace...</p>
+        </div>
       </div>
     )
   }
 
   if (!profile?.name) {
     return (
-      <div className="container mx-auto max-w-2xl p-20 flex flex-col items-center text-center space-y-6">
-        <Alert variant="destructive">
-          <AlertCircle className="h-5 w-5" />
-          <AlertTitle>Profile Setup Required</AlertTitle>
-          <AlertDescription>We need your basic career data to generate a professional CV.</AlertDescription>
-        </Alert>
-        <Button asChild size="lg"><Link href="/profile">Set Up Career Profile</Link></Button>
+      <div className="h-screen flex items-center justify-center bg-slate-50">
+        <Card className="max-w-md w-full mx-4 shadow-2xl border-none p-8 text-center space-y-6">
+          <div className="mx-auto w-16 h-16 bg-red-50 rounded-full flex items-center justify-center">
+            <AlertCircle className="h-8 w-8 text-red-500" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-black tracking-tight">Profile Incomplete</h2>
+            <p className="text-slate-500 text-sm">We need your basic career data to build your professional Resolyn profile before we can generate a CV.</p>
+          </div>
+          <Button asChild size="lg" className="w-full brand-gradient">
+            <Link href="/profile">Set Up Career Profile</Link>
+          </Button>
+        </Card>
       </div>
     )
   }
@@ -228,66 +262,60 @@ export default function GeneratorPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-6xl p-6 space-y-10 print:p-0 print:max-w-none">
-      <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 print:hidden">
-        <div className="space-y-1">
-          <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground text-[#020617]">CV Generator</h1>
-          <p className="text-muted-foreground text-sm">One profile. Unlimited targeted applications.</p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={handleDownload} className="border-slate-200 hover:bg-slate-50">
-            <Download className="h-4 w-4 mr-2" /> Export PDF
-          </Button>
+    <div className="flex h-screen overflow-hidden bg-background font-body print:block print:h-auto print:overflow-visible">
+      {/* LEFT: EDITOR PANEL */}
+      <aside className="w-[400px] flex flex-col border-r bg-white z-10 print:hidden">
+        <div className="p-6 border-b flex items-center justify-between">
+          <div className="space-y-0.5">
+            <h1 className="text-xl font-black tracking-tight brand-text-gradient">Resolyn Editor</h1>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Configuration Engine</p>
+          </div>
           <Button 
             onClick={handleRunOptimization} 
             disabled={generating}
-            className="bg-[#4F46E5] hover:bg-[#4F46E5]/90 text-white font-bold px-8 shadow-lg shadow-indigo-500/20"
+            size="sm"
+            className="brand-gradient text-white font-bold shadow-lg shadow-indigo-500/10"
           >
-            {generating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Wand2 className="h-4 w-4 mr-2" />}
-            Generate Targeted CV
+            {generating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3 mr-2" />}
+            {generating ? "AI Thinking..." : "Optimize"}
           </Button>
         </div>
-      </header>
 
-      <div className="grid gap-10 lg:grid-cols-3 print:block">
-        <aside className="lg:col-span-1 space-y-8 print:hidden">
-          {/* AI Match Score Card */}
-          {optimizedData && (
-            <Card className="glass-card border-accent/20 bg-accent/5 animate-in fade-in slide-in-from-left-4 duration-500">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-headline flex items-center justify-between">
-                  <span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-accent" /> CV Match Score</span>
-                  <span className="text-2xl font-black text-accent">{optimizedData.matchScore}%</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Progress value={optimizedData.matchScore} className="h-2 bg-slate-200" />
-                <div className="space-y-3 pt-2">
+        <ScrollArea className="flex-1">
+          <div className="p-6 space-y-8 pb-20">
+            {/* AI Insights Card */}
+            {optimizedData && (
+              <Card className="border-accent/30 bg-accent/5 overflow-hidden">
+                <CardHeader className="p-4 pb-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-accent">AI Match Score</span>
+                    <span className="text-xl font-black text-accent">{optimizedData.matchScore}%</span>
+                  </div>
+                  <Progress value={optimizedData.matchScore} className="h-1.5 bg-accent/20" />
+                </CardHeader>
+                <CardContent className="p-4 pt-4 space-y-3">
                   <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                    <Lightbulb className="h-3 w-3" /> Improvement Suggestions
+                    <Lightbulb className="h-3 w-3" /> Improvement Gaps
                   </h4>
                   <ul className="space-y-2">
-                    {optimizedData.improvementSuggestions.map((suggestion, i) => (
-                      <li key={i} className="text-xs text-foreground/80 flex gap-2 leading-relaxed">
-                        <span className="text-accent mt-1">•</span> {suggestion}
+                    {optimizedData.improvementSuggestions.slice(0, 3).map((suggestion, i) => (
+                      <li key={i} className="text-[11px] text-slate-600 flex gap-2 leading-relaxed">
+                        <span className="text-accent">•</span> {suggestion}
                       </li>
                     ))}
                   </ul>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                </CardContent>
+              </Card>
+            )}
 
-          {/* Target Role & AI Matching */}
-          <Card className="glass-card border-primary/20 bg-primary/5">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg font-headline flex items-center gap-2">
-                <Target className="h-4 w-4 text-[#4F46E5]" /> Generate CV for:
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            {/* Target Role Selector */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Target className="h-4 w-4 text-primary" />
+                <Label className="text-xs font-black uppercase tracking-widest">Target Objective</Label>
+              </div>
               <Select value={targetRole} onValueChange={setTargetRole}>
-                <SelectTrigger className="bg-background/50 border-slate-200 h-12">
+                <SelectTrigger className="h-11 bg-slate-50 border-slate-200">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -298,164 +326,206 @@ export default function GeneratorPage() {
                 </SelectContent>
               </Select>
               {targetRole === "custom" && (
-                <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
-                  <Input 
-                    placeholder="e.g. AI Engineer" 
-                    value={customTargetRole} 
-                    onChange={e => setCustomTargetRole(e.target.value)} 
-                    className="bg-background/50 h-12"
-                  />
-                </div>
+                <Input 
+                  placeholder="e.g. Senior ML Engineer" 
+                  value={customTargetRole} 
+                  onChange={e => setCustomTargetRole(e.target.value)} 
+                  className="bg-slate-50"
+                />
               )}
+            </div>
 
-              <div className="pt-4 border-t border-slate-100 space-y-4">
-                <div className="flex items-center justify-between">
-                   <Label htmlFor="job-matching-toggle" className="text-sm font-medium flex items-center gap-2 cursor-pointer">
-                     <FileSearch className="h-4 w-4 text-accent" /> AI Job Matching
-                   </Label>
-                   <Checkbox 
-                     id="job-matching-toggle" 
-                     checked={showJobMatching} 
-                     onCheckedChange={(checked) => setShowJobMatching(!!checked)} 
-                   />
-                </div>
-                {showJobMatching && (
-                  <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
-                    <Label className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Paste Job Description</Label>
-                    <div className="relative">
-                      <Textarea 
-                        placeholder="Paste the job posting text here to extract keywords and optimize for ATS..."
-                        value={jobDescription}
-                        onChange={(e) => setJobDescription(e.target.value)}
-                        className="min-h-[120px] bg-background/50 border-slate-200 text-xs leading-relaxed pb-8"
-                      />
-                      <div className="absolute bottom-2 right-2 flex items-center gap-1">
-                        <span className="text-[8px] uppercase font-bold text-muted-foreground bg-slate-100 px-2 py-0.5 rounded">ATS Optimization ON</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
+            <Separator className="opacity-50" />
+
+            {/* AI Optimization Toggle */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="job-match" className="text-xs font-black uppercase tracking-widest flex items-center gap-2 cursor-pointer">
+                  <FileSearch className="h-4 w-4 text-accent" /> Tailor to Job Description
+                </Label>
+                <Checkbox 
+                  id="job-match" 
+                  checked={showJobMatching} 
+                  onCheckedChange={(checked) => setShowJobMatching(!!checked)} 
+                />
               </div>
-            </CardContent>
-          </Card>
+              {showJobMatching && (
+                <Textarea 
+                  placeholder="Paste job posting here to extract keywords and align your achievements..."
+                  value={jobDescription}
+                  onChange={(e) => setJobDescription(e.target.value)}
+                  className="min-h-[120px] bg-slate-50 text-[11px] leading-relaxed"
+                />
+              )}
+            </div>
 
-          <Card className="glass-card">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg font-headline flex items-center gap-2">
-                <Layout className="h-4 w-4 text-muted-foreground" /> Template Style
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="space-y-2">
+            <Separator className="opacity-50" />
+
+            {/* Template Style */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Layout className="h-4 w-4 text-primary" />
+                <Label className="text-xs font-black uppercase tracking-widest">Visual Style</Label>
+              </div>
+              <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="grid grid-cols-2 gap-2">
                 {[
-                  { id: "Minimal", desc: "Clean ATS friendly", icon: ShieldCheck },
-                  { id: "Developer", desc: "Best for engineers", icon: Cpu },
-                  { id: "Executive", desc: "Leadership roles", icon: TrendingUp },
-                  { id: "Freelancer", desc: "Client work focused", icon: Heart }
+                  { id: "Minimal", icon: FileText },
+                  { id: "Developer", icon: Cpu },
+                  { id: "Executive", icon: TrendingUp },
+                  { id: "Freelancer", icon: Heart }
                 ].map((style) => (
-                  <div key={style.id} className="flex items-center space-x-3 p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors group cursor-pointer" onClick={() => setCvStyle(style.id as CVStyle)}>
-                    <RadioGroupItem value={style.id} id={`style-${style.id.toLowerCase()}`} />
-                    <Label htmlFor={`style-${style.id.toLowerCase()}`} className="cursor-pointer flex-1 flex items-start gap-3">
-                      <style.icon className={`h-4 w-4 mt-0.5 ${cvStyle === style.id ? 'text-[#4F46E5]' : 'text-muted-foreground'}`} />
-                      <div>
-                        <p className="text-sm font-bold">{style.id} CV</p>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{style.desc}</p>
-                      </div>
-                    </Label>
+                  <div 
+                    key={style.id} 
+                    onClick={() => setCvStyle(style.id as CVStyle)}
+                    className={cn(
+                      "flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all cursor-pointer gap-2 group",
+                      cvStyle === style.id 
+                        ? "border-primary bg-primary/5 text-primary" 
+                        : "border-slate-100 bg-white hover:border-slate-200 text-slate-400"
+                    )}
+                  >
+                    <style.icon className="h-5 w-5" />
+                    <span className="text-[10px] font-black uppercase tracking-tighter">{style.id}</span>
                   </div>
                 ))}
               </RadioGroup>
-            </CardContent>
-          </Card>
-        </aside>
+            </div>
 
-        <main className="lg:col-span-2 space-y-6 print:w-full print:m-0">
-          <div className="flex items-center justify-between print:hidden">
-             <div className="flex gap-4 items-center">
-               <h2 className="font-headline text-2xl font-bold">Preview</h2>
-               <div className="flex bg-slate-100 p-1 rounded-md h-9">
-                 <button 
-                   onClick={() => setViewMode("visual")} 
-                   className={`px-3 text-xs font-bold rounded-sm transition-all ${viewMode === "visual" ? "bg-white shadow-sm" : "opacity-50 text-slate-500"}`}
-                 >
-                   Visual
-                 </button>
-                 <button 
-                   onClick={() => setViewMode("markdown")} 
-                   className={`px-3 text-xs font-bold rounded-sm transition-all ${viewMode === "markdown" ? "bg-white shadow-sm" : "opacity-50 text-slate-500"}`}
-                 >
-                   Markdown
-                 </button>
-                 <button 
-                   onClick={() => setViewMode("ats")} 
-                   className={`px-3 text-xs font-bold rounded-sm transition-all ${viewMode === "ats" ? "bg-white shadow-sm" : "opacity-50 text-slate-500"}`}
-                 >
-                   ATS Version
-                 </button>
-               </div>
+            <Separator className="opacity-50" />
 
-               {viewMode !== "markdown" && (
-                 <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-md h-9">
-                   <button onClick={handleZoomOut} className="p-1 hover:bg-white rounded-sm transition-all text-slate-500" title="Zoom Out">
-                     <ZoomOut className="h-4 w-4" />
-                   </button>
-                   <span className="text-[10px] font-bold w-10 text-center text-slate-600">{Math.round(zoom * 100)}%</span>
-                   <button onClick={handleZoomIn} className="p-1 hover:bg-white rounded-sm transition-all text-slate-500" title="Zoom In">
-                     <ZoomIn className="h-4 w-4" />
-                   </button>
-                   <button onClick={resetZoom} className="p-1 hover:bg-white rounded-sm transition-all text-slate-500" title="Reset Zoom">
-                     <RotateCcw className="h-4 w-4" />
-                   </button>
-                 </div>
-               )}
+            {/* Selection Toggles */}
+            <div className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                   <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Layers className="h-4 w-4 text-primary" /> Experiences</Label>
+                   <span className="text-[10px] text-muted-foreground font-bold">{selectedExperienceIds.length}/{allExperiences.length}</span>
+                </div>
+                <div className="space-y-2">
+                  {allExperiences.map(exp => (
+                    <div key={exp.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors group cursor-pointer" onClick={() => toggleExperience(exp.id)}>
+                      <Checkbox checked={selectedExperienceIds.includes(exp.id)} className="mt-1" />
+                      <div className="space-y-0.5">
+                        <p className="text-[11px] font-bold leading-none">{exp.role}</p>
+                        <p className="text-[10px] text-muted-foreground font-medium">{exp.company}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                   <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Briefcase className="h-4 w-4 text-primary" /> Strategic Projects</Label>
+                   <span className="text-[10px] text-muted-foreground font-bold">{selectedProjectIds.length}/{allProjects.length}</span>
+                </div>
+                <div className="space-y-2">
+                  {allProjects.map(proj => (
+                    <div key={proj.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors group cursor-pointer" onClick={() => toggleProject(proj.id)}>
+                      <Checkbox checked={selectedProjectIds.includes(proj.id)} className="mt-1" />
+                      <div className="space-y-0.5">
+                        <p className="text-[11px] font-bold leading-none">{proj.name}</p>
+                        <p className="text-[10px] text-muted-foreground font-medium">{proj.techStack}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </ScrollArea>
+      </aside>
+
+      {/* RIGHT: PREVIEW WORKSPACE */}
+      <main className="flex-1 flex flex-col bg-slate-100 overflow-hidden relative print:bg-white print:overflow-visible">
+        {/* TOOLBAR */}
+        <header className="h-16 bg-white border-b px-8 flex items-center justify-between z-10 print:hidden">
+          <div className="flex items-center gap-6">
+            <div className="flex bg-slate-100 p-1 rounded-lg">
+              {[
+                { id: "visual", label: "Visual", icon: Monitor },
+                { id: "ats", label: "ATS", icon: ShieldCheck },
+                { id: "markdown", label: "Markdown", icon: FileText }
+              ].map((mode) => (
+                <button 
+                  key={mode.id}
+                  onClick={() => setViewMode(mode.id as ViewMode)}
+                  className={cn(
+                    "px-4 py-1.5 rounded-md text-[11px] font-black uppercase tracking-widest transition-all flex items-center gap-2",
+                    viewMode === mode.id 
+                      ? "bg-white text-primary shadow-sm" 
+                      : "text-slate-400 hover:text-slate-600"
+                  )}
+                >
+                  <mode.icon className="h-3.5 w-3.5" />
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+
+            <Separator orientation="vertical" className="h-8" />
+
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" onClick={handleZoomOut}><ZoomOut className="h-4 w-4" /></Button>
+              <div className="w-12 text-center text-[11px] font-black text-slate-600">{Math.round(zoom * 100)}%</div>
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" onClick={handleZoomIn}><ZoomIn className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={resetZoom}><RotateCcw className="h-3 w-3" /></Button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {viewMode === "markdown" && optimizedData && (
+              <Button variant="outline" size="sm" onClick={handleCopyMarkdown} className="font-bold border-slate-200">
+                {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
+                Copy Raw
+              </Button>
+            )}
+            <Button onClick={handleDownload} className="bg-slate-900 text-white font-black uppercase tracking-widest text-[11px] px-6">
+              <Download className="h-3.5 w-3.5 mr-2" /> Export PDF
+            </Button>
+          </div>
+        </header>
+
+        {/* DOCUMENT VIEWER AREA */}
+        <div className="flex-1 overflow-y-auto p-12 flex justify-center scroll-smooth print:p-0 print:overflow-visible">
+          <div className="h-fit relative print:shadow-none">
+             {/* The "A4 Page" Centered Wrapper */}
+             <div 
+                className={cn(
+                  "origin-top transition-all duration-300 print:transform-none print:w-full",
+                  viewMode === "markdown" ? "w-[1000px] bg-white rounded-2xl shadow-xl p-16" : "w-[794px] bg-white shadow-[0_40px_80px_-15px_rgba(0,0,0,0.3)] rounded-sm overflow-visible"
+                )}
+                style={{ 
+                  transform: viewMode !== "markdown" ? `scale(${zoom})` : 'none',
+                  minHeight: viewMode !== "markdown" ? '1123px' : 'auto'
+                }}
+             >
+                {viewMode === "markdown" ? (
+                  <div className="prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm text-slate-600">
+                    {optimizedData?.markdownContent || "# Optimization Required\n\nClick the 'Optimize' button in the left panel to generate your professional narrative."}
+                  </div>
+                ) : (
+                  renderVisualTemplate()
+                )}
              </div>
-             {viewMode === "markdown" && optimizedData && (
-               <Button variant="outline" size="sm" onClick={handleCopyMarkdown} className="text-xs h-8">
-                 {copied ? <Check className="h-3 w-3 mr-2" /> : <Copy className="h-3 w-3 mr-2" />} Copy Markdown
-               </Button>
+
+             {/* LOADING OVERLAY */}
+             {generating && (
+                <div className="absolute inset-0 bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center rounded-sm transition-opacity duration-300">
+                  <div className="bg-white p-12 rounded-[2.5rem] shadow-2xl border flex flex-col items-center gap-8 text-center max-w-sm">
+                    <div className="relative">
+                      <div className="h-20 w-20 rounded-full border-4 border-slate-100 border-t-primary animate-spin" />
+                      <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-primary animate-pulse" />
+                    </div>
+                    <div className="space-y-2">
+                      <h3 className="text-xl font-black tracking-tight">Resolyn AI Optimizer</h3>
+                      <p className="text-sm text-slate-500 leading-relaxed font-medium">Reordering skills, re-writing achievements, and calculating match score...</p>
+                    </div>
+                  </div>
+                </div>
              )}
           </div>
-
-          <div className="h-[85vh] overflow-y-auto bg-slate-100/50 p-12 rounded-2xl border border-slate-200/60 relative print:border-none print:bg-white print:p-0 print:h-auto print:overflow-visible transition-all">
-            {viewMode === "visual" || viewMode === "ats" ? (
-              <div className="flex justify-center min-h-full overflow-visible">
-                <div 
-                  className="mx-auto w-full max-w-[800px] shadow-[0_20px_50px_rgba(0,0,0,0.3)] bg-white rounded-2xl transition-all duration-300 h-fit"
-                  style={{ 
-                    transform: `scale(${zoom})`,
-                    transformOrigin: "top center"
-                  }}
-                >
-                  {renderVisualTemplate()}
-                </div>
-              </div>
-            ) : (
-              <div className="p-12 h-full prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm print:hidden text-slate-600 bg-white shadow-inner rounded-xl overflow-y-auto">
-                {optimizedData?.markdownContent || "Click 'Generate Targeted CV' to see the optimized content."}
-              </div>
-            )}
-
-            {generating && (
-              <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center z-20 print:hidden text-center rounded-2xl">
-                <div className="flex flex-col items-center gap-6 p-10 bg-white border border-slate-200 rounded-3xl shadow-2xl">
-                  <div className="relative">
-                    <Loader2 className="h-16 w-16 animate-spin text-[#4F46E5]" />
-                    <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-accent animate-pulse" />
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-xl font-headline font-bold text-[#020617]">AI Matching Engine</p>
-                    <p className="text-sm text-slate-500 italic">
-                      {showJobMatching 
-                        ? "Extracting keywords, calculating match score, and re-prioritizing your career data..." 
-                        : `Tailoring achievements and reordering skills for ${customTargetRole || targetRole}...`}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }
