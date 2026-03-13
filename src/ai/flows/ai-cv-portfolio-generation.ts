@@ -178,34 +178,39 @@ Generate content for a "{{{outputFormat}}}" based on the Template Style "{{{styl
 ### STYLE-SPECIFIC RENDERING INSTRUCTIONS:
 
 If style is "Minimal":
-- Be extremely concise. Use significant white space in your markdown.
-- Summary should be only 1-2 lines.
-- List only the top 3 most relevant skills per category.
-- Focus on the "What" and "Where" over detailed descriptions.
+- **Best for:** Corporate jobs, consulting, finance, product roles.
+- **Goal:** Extremely clean, ATS-friendly, single-column professional layout.
+- **Tone:** Conservative, objective, and extremely concise. Use significant white space.
+- **Summary:** Strictly 1-2 lines.
+- **Skills:** Render as a single line or short list of the top 5-8 most relevant skills. Do not group by category if it adds bulk.
+- **Experience:** Focus on the "What" and "Where". Use standard bullet points with strong action verbs.
+- **Typography:** Ensure the markdown is standard and clean (no complex formatting that might break ATS).
 
 If style is "Developer":
-- Focus heavily on technical stacks and specific technical achievements.
-- Mention specific libraries and architectures in every bullet point.
-- Ensure GitHub and live links are prominent for projects.
-- Use technical terminology accurately (e.g., "reduced latency by 200ms using Redis").
+- **Best for:** Engineering roles, tech startups.
+- **Focus:** Technical stacks and specific technical achievements.
+- **Detail:** Mention specific libraries, versions, and architectures in every bullet point.
+- **Links:** Ensure GitHub and live links are prominent for projects.
+- **Tone:** Technical and performance-oriented (e.g., "reduced latency by 200ms using Redis").
 
 If style is "Executive":
-- Focus on leadership, high-level impact, and strategic outcomes.
-- Use metrics and business-oriented language (e.g., "Increased revenue", "Led a team of 10", "Stakeholder management").
-- Downplay the specific coding tasks; emphasize the business value delivered.
+- **Best for:** Leadership, Director, VP roles.
+- **Focus:** High-level impact, strategic outcomes, and leadership.
+- **Metric-Driven:** Use business-oriented language (e.g., "Increased revenue", "Led a team of 10").
+- **Tone:** Professional, authoritative, and results-focused.
 
 If style is "Freelancer":
-- Focus on versatility, client satisfaction, and project delivery speed.
-- Highlight project variety and the ability to solve specific client problems.
-- Structure sections to emphasize "Services provided" and "Client outcomes".
+- **Best for:** Contract work, gig economy, client-facing roles.
+- **Focus:** Versatility, client satisfaction, and project variety.
+- **Tone:** Problem-solver persona. Structure to emphasize "Services provided" and "Client outcomes".
 
 ### OUTPUT FORMAT INSTRUCTIONS:
 
 If format is "CV":
 - Create a clean, markdown-formatted professional resume.
 - Header: Name and Professional Title.
-- Contact Info: Email | Phone | LinkedIn | Portfolio | GitHub.
-- Sections: Summary, Skills (Grouped), Experience (Chronological), Projects, Education.
+- Contact Info: Email | Phone | LinkedIn | Portfolio | GitHub (Standard clean line).
+- Sections: Summary, Skills, Experience (Chronological), Projects, Education.
 - Tone: Strictly adhere to the Template Style provided.
 
 If format is "Portfolio":
@@ -214,7 +219,7 @@ If format is "Portfolio":
 If format is "LinkedIn":
 - Generate a 3-paragraph summary focused on professional trajectory and core value proposition.
 
-Your output should strictly be the generated content without conversational text.`,
+Your output should strictly be the generated content without conversational text. Adhere to standard markdown for headers (e.g., # Header, ## Subheader).`,
 });
 
 const aiCvPortfolioGenerationFlow = ai.defineFlow(
