@@ -22,7 +22,7 @@ interface TemplateProps {
 
 export function MinimalTemplate({ profile, projects, experiences, education, skills, additional }: TemplateProps) {
   return (
-    <div className="max-w-4xl mx-auto p-12 bg-white text-slate-900 shadow-sm font-sans space-y-12">
+    <div className="max-w-4xl mx-auto p-12 bg-white text-slate-900 shadow-sm font-sans space-y-12 min-h-[1100px]">
       <header className="space-y-4 border-b pb-10 border-slate-100">
         <h1 className="text-5xl font-black tracking-tight text-slate-950 leading-none">{profile.name}</h1>
         <p className="text-xl text-slate-500 font-semibold tracking-tight">{profile.title}</p>
@@ -95,55 +95,63 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
     return acc
   }, {} as Record<string, string[]>)
 
+  // Palette from Feedback:
+  // Background: #020617 (Deep Navy)
+  // Surface: #0F172A (Slate Navy)
+  // Primary Accent: #3B82F6 (Blue)
+  // Secondary Accent: #22D3EE (Cyan)
+  // Primary Text: #E2E8F0 (Slate-200)
+  // Secondary Text: #94A3B8 (Slate-400)
+
   return (
-    <div className="max-w-4xl mx-auto p-12 bg-[#020617] text-slate-300 shadow-2xl font-mono space-y-12 border border-slate-800/50">
-      <header className="flex flex-col md:flex-row justify-between items-start gap-8 border-b border-slate-800/50 pb-10">
+    <div className="max-w-4xl mx-auto p-12 bg-[#020617] text-[#94A3B8] shadow-2xl font-mono space-y-12 min-h-[1100px] border border-slate-800/50">
+      <header className="flex flex-col md:flex-row justify-between items-start gap-8 border-b border-[#0F172A] pb-10">
         <div className="space-y-4">
-          <h1 className="text-5xl font-black tracking-tight text-white leading-none">{profile.name}</h1>
-          <p className="text-lg text-indigo-400 uppercase tracking-[0.3em] font-bold">{profile.title}</p>
+          <h1 className="text-5xl font-black tracking-tight text-[#E2E8F0] leading-none">{profile.name}</h1>
+          <p className="text-lg text-[#3B82F6] uppercase tracking-[0.3em] font-bold">{profile.title}</p>
         </div>
-        <div className="flex flex-col gap-3 text-[10px] font-bold tracking-[0.2em] text-slate-600 uppercase">
-          {profile.github && <a href={profile.github} className="flex items-center gap-2 hover:text-indigo-400 transition-colors"><Github className="h-4 w-4 text-slate-700" /> // github</a>}
-          {profile.linkedin && <a href={profile.linkedin} className="flex items-center gap-2 hover:text-indigo-400 transition-colors"><Linkedin className="h-4 w-4 text-slate-700" /> // linkedin</a>}
-          <span className="flex items-center gap-2 text-slate-500"><Mail className="h-4 w-4 text-slate-700" /> {profile.email}</span>
+        <div className="flex flex-col gap-3 text-[10px] font-bold tracking-[0.2em] text-[#94A3B8] uppercase">
+          {profile.github && <a href={profile.github} className="flex items-center gap-2 hover:text-[#22D3EE] transition-colors"><Github className="h-4 w-4 text-[#3B82F6]" /> // github</a>}
+          {profile.linkedin && <a href={profile.linkedin} className="flex items-center gap-2 hover:text-[#22D3EE] transition-colors"><Linkedin className="h-4 w-4 text-[#3B82F6]" /> // linkedin</a>}
+          <span className="flex items-center gap-2"><Mail className="h-4 w-4 text-[#3B82F6]" /> {profile.email}</span>
         </div>
       </header>
 
       <section className="space-y-8">
-        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-slate-700 flex items-center gap-4">
-          <span className="h-px flex-1 bg-slate-900" />
+        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-[#0F172A] flex items-center gap-4">
+          <span className="h-px flex-1 bg-[#0F172A]" />
           ./tech_stack
-          <span className="h-px flex-1 bg-slate-900" />
+          <span className="h-px flex-1 bg-[#0F172A]" />
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           {Object.entries(groupedSkills).map(([cat, items]) => (
             <div key={cat} className="space-y-3">
-              <h3 className="text-[9px] text-indigo-500/60 font-black uppercase tracking-widest">{cat}</h3>
-              <p className="text-[12px] leading-relaxed text-slate-500 font-medium">{items.join(', ')}</p>
+              <h3 className="text-[9px] text-[#3B82F6] font-black uppercase tracking-widest">{cat}</h3>
+              <p className="text-[12px] leading-relaxed text-[#94A3B8] font-medium">{items.join(', ')}</p>
             </div>
           ))}
         </div>
       </section>
 
       <section className="space-y-12">
-        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-slate-700 flex items-center gap-4">
-          <span className="h-px flex-1 bg-slate-900" />
+        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-[#0F172A] flex items-center gap-4">
+          <span className="h-px flex-1 bg-[#0F172A]" />
           ./work_history
-          <span className="h-px flex-1 bg-slate-900" />
+          <span className="h-px flex-1 bg-[#0F172A]" />
         </h2>
         <div className="space-y-14">
           {experiences.map((exp) => (
             <div key={exp.id} className="space-y-5">
-              <div className="flex justify-between items-baseline border-b border-slate-900 pb-3">
-                <h3 className="text-md font-bold text-slate-100">
-                  {exp.role} <span className="text-indigo-500/80 font-medium">@</span> {exp.company}
+              <div className="flex justify-between items-baseline border-b border-[#0F172A] pb-3">
+                <h3 className="text-md font-bold text-[#E2E8F0]">
+                  {exp.role} <span className="text-[#22D3EE] font-medium">@</span> {exp.company}
                 </h3>
-                <span className="text-[10px] text-slate-600 font-black tracking-widest">{exp.startDate} — {exp.endDate || 'PRESENT'}</span>
+                <span className="text-[10px] text-[#94A3B8] font-black tracking-widest">{exp.startDate} — {exp.endDate || 'PRESENT'}</span>
               </div>
               <ul className="space-y-3">
                 {exp.achievements.map((a, i) => (
-                  <li key={i} className="text-[13px] text-slate-400 flex gap-5 leading-relaxed">
-                    <span className="text-indigo-600/40 mt-1">❯</span>
+                  <li key={i} className="text-[13px] text-[#94A3B8] flex gap-5 leading-relaxed">
+                    <span className="text-[#3B82F6] mt-1 opacity-50">❯</span>
                     <span className="flex-1">{a}</span>
                   </li>
                 ))}
@@ -154,19 +162,19 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
       </section>
 
       <section className="space-y-8">
-        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-slate-700 flex items-center gap-4">
-          <span className="h-px flex-1 bg-slate-900" />
+        <h2 className="text-[11px] font-black uppercase tracking-[0.4em] text-[#0F172A] flex items-center gap-4">
+          <span className="h-px flex-1 bg-[#0F172A]" />
           ./selected_projects
-          <span className="h-px flex-1 bg-slate-900" />
+          <span className="h-px flex-1 bg-[#0F172A]" />
         </h2>
         <div className="grid gap-6 md:grid-cols-2">
           {projects.map((p) => (
-            <div key={p.id} className="p-6 bg-slate-900/20 border border-slate-900 rounded-lg space-y-4 hover:border-indigo-500/30 transition-all group">
-              <h3 className="text-sm font-bold text-indigo-400 group-hover:text-indigo-300 transition-colors uppercase tracking-widest">{p.name}</h3>
-              <p className="text-[12px] text-slate-500 leading-relaxed font-medium italic opacity-80">{p.description}</p>
+            <div key={p.id} className="p-6 bg-[#0F172A]/30 border border-[#0F172A] rounded-lg space-y-4 hover:border-[#3B82F6]/30 transition-all group">
+              <h3 className="text-sm font-bold text-[#22D3EE] group-hover:text-[#E2E8F0] transition-colors uppercase tracking-widest">{p.name}</h3>
+              <p className="text-[12px] text-[#94A3B8] leading-relaxed font-medium italic opacity-80">{p.description}</p>
               <div className="flex flex-wrap gap-2 pt-2">
                 {p.techStack.split(',').map(s => (
-                  <span key={s} className="text-[9px] px-2 py-0.5 bg-[#0a1024] text-slate-600 border border-slate-800 rounded uppercase font-black tracking-tighter">{s.trim()}</span>
+                  <span key={s} className="text-[9px] px-2 py-0.5 bg-[#020617] text-[#3B82F6] border border-[#0F172A] rounded uppercase font-black tracking-tighter">{s.trim()}</span>
                 ))}
               </div>
             </div>
@@ -179,7 +187,7 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
 
 export function ExecutiveTemplate({ profile, projects, experiences, education, skills, additional }: TemplateProps) {
   return (
-    <div className="max-w-4xl mx-auto p-16 bg-white text-slate-900 shadow-2xl space-y-16 border-t-[12px] border-slate-950">
+    <div className="max-w-4xl mx-auto p-16 bg-white text-slate-900 shadow-2xl space-y-16 border-t-[12px] border-slate-950 min-h-[1100px]">
       <header className="flex flex-col items-center text-center space-y-6 border-b border-slate-100 pb-14">
         <h1 className="text-6xl font-black uppercase tracking-tight text-slate-950 leading-[0.9]">{profile.name}</h1>
         <p className="text-xl font-bold text-slate-400 uppercase tracking-[0.4em]">{profile.title}</p>
@@ -253,7 +261,7 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
 
 export function FreelancerTemplate({ profile, projects, experiences, education, skills, services, additional }: TemplateProps) {
   return (
-    <div className="max-w-4xl mx-auto p-14 bg-slate-50 text-slate-900 shadow-xl space-y-16 rounded-[2.5rem] border border-slate-200/60 overflow-hidden">
+    <div className="max-w-4xl mx-auto p-14 bg-slate-50 text-slate-900 shadow-xl space-y-16 rounded-[2.5rem] border border-slate-200/60 overflow-hidden min-h-[1100px]">
       <header className="flex flex-col md:flex-row justify-between items-start md:items-end border-b border-slate-200/60 pb-12 gap-8">
         <div className="space-y-3">
           <h1 className="text-7xl font-black text-slate-900 tracking-tighter leading-[0.85]">{profile.name}</h1>
