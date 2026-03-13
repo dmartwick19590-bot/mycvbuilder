@@ -231,7 +231,7 @@ export default function GeneratorPage() {
     <div className="container mx-auto max-w-6xl p-6 space-y-10 print:p-0 print:max-w-none">
       <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 print:hidden">
         <div className="space-y-1">
-          <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground">CV Generator</h1>
+          <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground text-[#020617]">CV Generator</h1>
           <p className="text-muted-foreground text-sm">One profile. Unlimited targeted applications.</p>
         </div>
         <div className="flex gap-3">
@@ -241,7 +241,7 @@ export default function GeneratorPage() {
           <Button 
             onClick={handleRunOptimization} 
             disabled={generating}
-            className="bg-primary hover:bg-primary/90 text-white font-bold px-8 shadow-lg shadow-primary/20"
+            className="bg-[#4F46E5] hover:bg-[#4F46E5]/90 text-white font-bold px-8 shadow-lg shadow-indigo-500/20"
           >
             {generating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Wand2 className="h-4 w-4 mr-2" />}
             Generate Targeted CV
@@ -282,7 +282,7 @@ export default function GeneratorPage() {
           <Card className="glass-card border-primary/20 bg-primary/5">
             <CardHeader className="pb-3">
               <CardTitle className="text-lg font-headline flex items-center gap-2">
-                <Target className="h-4 w-4 text-primary" /> Generate CV for:
+                <Target className="h-4 w-4 text-[#4F46E5]" /> Generate CV for:
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -356,7 +356,7 @@ export default function GeneratorPage() {
                   <div key={style.id} className="flex items-center space-x-3 p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors group cursor-pointer" onClick={() => setCvStyle(style.id as CVStyle)}>
                     <RadioGroupItem value={style.id} id={`style-${style.id.toLowerCase()}`} />
                     <Label htmlFor={`style-${style.id.toLowerCase()}`} className="cursor-pointer flex-1 flex items-start gap-3">
-                      <style.icon className={`h-4 w-4 mt-0.5 ${cvStyle === style.id ? 'text-primary' : 'text-muted-foreground'}`} />
+                      <style.icon className={`h-4 w-4 mt-0.5 ${cvStyle === style.id ? 'text-[#4F46E5]' : 'text-muted-foreground'}`} />
                       <div>
                         <p className="text-sm font-bold">{style.id} CV</p>
                         <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{style.desc}</p>
@@ -365,34 +365,6 @@ export default function GeneratorPage() {
                   </div>
                 ))}
               </RadioGroup>
-            </CardContent>
-          </Card>
-
-          <Card className="glass-card">
-            <CardHeader className="pb-3"><CardTitle className="text-lg font-headline">Content Control</CardTitle></CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-3">
-                <Label className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Include Experience</Label>
-                <div className="space-y-1">
-                  {allExperiences.map((exp) => (
-                    <div key={exp.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-slate-50 transition-colors">
-                      <Checkbox id={`exp-${exp.id}`} checked={selectedExperienceIds.includes(exp.id)} onCheckedChange={() => toggleExperience(exp.id)} />
-                      <Label htmlFor={`exp-${exp.id}`} className="text-xs font-medium cursor-pointer flex-1 truncate">{exp.company}</Label>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-3">
-                <Label className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Include Projects</Label>
-                <div className="space-y-1">
-                  {allProjects.map((project) => (
-                    <div key={project.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-slate-50 transition-colors">
-                      <Checkbox id={`project-${project.id}`} checked={selectedProjectIds.includes(project.id)} onCheckedChange={() => toggleProject(project.id)} />
-                      <Label htmlFor={`project-${project.id}`} className="text-xs font-medium cursor-pointer flex-1 truncate">{project.name}</Label>
-                    </div>
-                  ))}
-                </div>
-              </div>
             </CardContent>
           </Card>
         </aside>
@@ -444,11 +416,11 @@ export default function GeneratorPage() {
              )}
           </div>
 
-          <div className="h-[85vh] overflow-y-auto bg-slate-100/50 p-8 rounded-2xl border border-slate-200/60 relative print:border-none print:bg-white print:p-0 print:h-auto print:overflow-visible transition-all">
+          <div className="h-[85vh] overflow-y-auto bg-slate-100/50 p-12 rounded-2xl border border-slate-200/60 relative print:border-none print:bg-white print:p-0 print:h-auto print:overflow-visible transition-all">
             {viewMode === "visual" || viewMode === "ats" ? (
-              <div className="flex justify-center min-h-full">
+              <div className="flex justify-center min-h-full overflow-visible">
                 <div 
-                  className="mx-auto w-full max-w-[800px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] bg-white rounded-sm transition-all duration-300 h-fit"
+                  className="mx-auto w-full max-w-[800px] shadow-[0_20px_50px_rgba(0,0,0,0.3)] bg-white rounded-2xl transition-all duration-300 h-fit"
                   style={{ 
                     transform: `scale(${zoom})`,
                     transformOrigin: "top center"
@@ -467,11 +439,11 @@ export default function GeneratorPage() {
               <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center z-20 print:hidden text-center rounded-2xl">
                 <div className="flex flex-col items-center gap-6 p-10 bg-white border border-slate-200 rounded-3xl shadow-2xl">
                   <div className="relative">
-                    <Loader2 className="h-16 w-16 animate-spin text-primary" />
+                    <Loader2 className="h-16 w-16 animate-spin text-[#4F46E5]" />
                     <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-accent animate-pulse" />
                   </div>
                   <div className="space-y-2">
-                    <p className="text-xl font-headline font-bold">AI Matching Engine</p>
+                    <p className="text-xl font-headline font-bold text-[#020617]">AI Matching Engine</p>
                     <p className="text-sm text-slate-500 italic">
                       {showJobMatching 
                         ? "Extracting keywords, calculating match score, and re-prioritizing your career data..." 
