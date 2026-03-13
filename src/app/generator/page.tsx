@@ -36,7 +36,8 @@ import {
   RotateCcw,
   Layers,
   FileText,
-  Monitor
+  Monitor,
+  Briefcase
 } from "lucide-react"
 import { aiCvPortfolioGeneration, AiCvPortfolioGenerationOutput } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
@@ -264,8 +265,8 @@ export default function GeneratorPage() {
   return (
     <div className="flex h-screen overflow-hidden bg-background font-body print:block print:h-auto print:overflow-visible">
       {/* LEFT: EDITOR PANEL */}
-      <aside className="w-[400px] flex flex-col border-r bg-white z-10 print:hidden">
-        <div className="p-6 border-b flex items-center justify-between">
+      <aside className="w-[380px] flex flex-col border-r bg-white z-10 print:hidden shrink-0">
+        <div className="p-6 border-b flex items-center justify-between bg-white sticky top-0 z-20">
           <div className="space-y-0.5">
             <h1 className="text-xl font-black tracking-tight brand-text-gradient">Resolyn Editor</h1>
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Configuration Engine</p>
@@ -438,7 +439,7 @@ export default function GeneratorPage() {
       {/* RIGHT: PREVIEW WORKSPACE */}
       <main className="flex-1 flex flex-col bg-slate-100 overflow-hidden relative print:bg-white print:overflow-visible">
         {/* TOOLBAR */}
-        <header className="h-16 bg-white border-b px-8 flex items-center justify-between z-10 print:hidden">
+        <header className="h-16 bg-white border-b px-8 flex items-center justify-between z-10 print:hidden shrink-0">
           <div className="flex items-center gap-6">
             <div className="flex bg-slate-100 p-1 rounded-lg">
               {[
@@ -485,8 +486,8 @@ export default function GeneratorPage() {
           </div>
         </header>
 
-        {/* DOCUMENT VIEWER AREA */}
-        <div className="flex-1 overflow-y-auto p-12 flex justify-center scroll-smooth print:p-0 print:overflow-visible">
+        {/* DOCUMENT VIEWER AREA (Professional architecture) */}
+        <div className="flex-1 overflow-y-auto p-12 flex justify-center scroll-smooth print:p-0 print:overflow-visible bg-slate-100/50">
           <div className="h-fit relative print:shadow-none">
              {/* The "A4 Page" Centered Wrapper */}
              <div 
@@ -496,7 +497,8 @@ export default function GeneratorPage() {
                 )}
                 style={{ 
                   transform: viewMode !== "markdown" ? `scale(${zoom})` : 'none',
-                  minHeight: viewMode !== "markdown" ? '1123px' : 'auto'
+                  minHeight: viewMode !== "markdown" ? '1123px' : 'auto',
+                  marginBottom: viewMode !== "markdown" ? '100px' : '0' // Ensure breathing space at bottom when scrolling
                 }}
              >
                 {viewMode === "markdown" ? (
@@ -510,7 +512,7 @@ export default function GeneratorPage() {
 
              {/* LOADING OVERLAY */}
              {generating && (
-                <div className="absolute inset-0 bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center rounded-sm transition-opacity duration-300">
+                <div className="fixed inset-0 lg:ml-[380px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center rounded-sm transition-opacity duration-300">
                   <div className="bg-white p-12 rounded-[2.5rem] shadow-2xl border flex flex-col items-center gap-8 text-center max-w-sm">
                     <div className="relative">
                       <div className="h-20 w-20 rounded-full border-4 border-slate-100 border-t-primary animate-spin" />
