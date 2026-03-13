@@ -19,7 +19,8 @@ import {
   ChevronRight, 
   Terminal, 
   Database,
-  Eye
+  Eye,
+  Zap
 } from "lucide-react"
 import { 
   Dialog, 
