@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -155,7 +154,7 @@ export default function PortfolioPage() {
         {/* Footer */}
         <footer className="pt-20 border-t border-white/5 text-center space-y-4">
           <p className="text-xs text-muted-foreground font-mono tracking-widest uppercase">
-            © {new Date().getFullYear()} {profile?.name || "Professional"} • Generated via WorkCV
+            © {new Date().getFullYear()} {profile?.name || "Professional"} • Generated via Resolyn
           </p>
         </footer>
       </div>

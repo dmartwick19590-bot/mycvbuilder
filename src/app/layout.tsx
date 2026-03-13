@@ -7,7 +7,7 @@ import { SupabaseProvider } from './supabase-provider';
 import { AuthGuard } from '@/components/auth/auth-guard';
 
 export const metadata: Metadata = {
-  title: 'WorkCV | Automate Your Professional Journey',
+  title: 'Resolyn | Automate Your Professional Journey',
   description: 'Capture work, organize it, and turn it into a CV automatically.',
 };
 

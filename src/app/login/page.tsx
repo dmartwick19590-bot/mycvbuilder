@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -21,7 +20,6 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [mode, setMode] = useState<"signIn" | "signUp">("signIn")
 
-  // Fix: Move redirection to useEffect to avoid updating Router during render
   useEffect(() => {
     if (session) {
       router.replace("/")
@@ -64,7 +62,6 @@ export default function LoginPage() {
     }
   }
 
-  // Prevent flash of content if already logged in
   if (session) {
     return null
   }
@@ -77,7 +74,7 @@ export default function LoginPage() {
           <div className="bg-white/20 p-2 rounded-xl backdrop-blur-md">
             <Sparkles className="h-8 w-8 text-white" />
           </div>
-          <span className="text-2xl font-black tracking-tighter">WorkCV</span>
+          <span className="text-2xl font-black tracking-tighter">Resolyn</span>
         </div>
 
         <div className="space-y-12">
@@ -110,7 +107,7 @@ export default function LoginPage() {
         </div>
 
         <p className="text-white/50 text-xs font-mono tracking-widest uppercase">
-          © 2025 WorkCV • Powered by AI
+          © 2025 Resolyn • Powered by AI
         </p>
       </div>
 
@@ -121,12 +118,12 @@ export default function LoginPage() {
              <div className="brand-gradient inline-block p-3 rounded-2xl mb-4">
                <Sparkles className="h-8 w-8 text-white" />
              </div>
-             <h1 className="text-3xl font-black tracking-tight">WorkCV</h1>
+             <h1 className="text-3xl font-black tracking-tight">Resolyn</h1>
           </div>
 
           <div className="space-y-2">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-              {mode === "signIn" ? "Sign in to Dashboard" : "Join WorkCV"}
+              {mode === "signIn" ? "Sign in to Dashboard" : "Join Resolyn"}
             </h2>
             <p className="text-slate-500 text-sm">
               {mode === "signIn" 

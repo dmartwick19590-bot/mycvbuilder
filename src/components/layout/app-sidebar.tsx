@@ -58,7 +58,7 @@ export function AppSidebar() {
           </div>
           <div className="flex flex-col">
             <span className="font-headline text-xl font-bold tracking-tight group-data-[collapsible=icon]:hidden brand-text-gradient">
-              WorkCV
+              Resolyn
             </span>
             {session?.user?.email ? (
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider group-data-[collapsible=icon]:hidden">

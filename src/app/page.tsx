@@ -35,7 +35,7 @@ export default function Dashboard() {
             <Sparkles className="h-5 w-5 text-indigo-500" />
             <span className="text-xs font-black uppercase tracking-[0.3em] text-indigo-500/60">Professional Hub</span>
           </div>
-          <h1 className="font-headline text-4xl font-black tracking-tighter text-slate-900">WorkCV Dashboard</h1>
+          <h1 className="font-headline text-4xl font-black tracking-tighter text-slate-900">Resolyn Dashboard</h1>
           <p className="text-slate-500 text-sm italic">Capture the small updates that build a professional legacy.</p>
         </div>
         <div className="flex flex-wrap gap-3">
