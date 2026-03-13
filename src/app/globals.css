@@ -102,6 +102,10 @@
     white-space: normal !important;
   }
 
+  .break-all {
+    word-break: break-all !important;
+  }
+
   /* Prevent sections from breaking awkwardly across pages */
   section, .cv-section-item {
     page-break-inside: avoid;
