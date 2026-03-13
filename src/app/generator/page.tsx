@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Progress } from "@/components/ui/progress"
-import { Wand2, Loader2, Copy, Check, AlertCircle, Sparkles, Target, Layout, FileSearch, Lightbulb, Download, ShieldCheck, Cpu, TrendingUp, Heart } from "lucide-react"
+import { Wand2, Loader2, Copy, Check, AlertCircle, Sparkles, Target, Layout, FileSearch, Lightbulb, Download, ShieldCheck, Cpu, TrendingUp, Heart, ZoomIn, ZoomOut, RotateCcw } from "lucide-react"
 import { aiCvPortfolioGeneration, AiCvPortfolioGenerationOutput } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -62,6 +62,7 @@ export default function GeneratorPage() {
   const [optimizedData, setOptimizedData] = useState<AiCvPortfolioGenerationOutput | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>("visual")
   const [copied, setCopied] = useState(false)
+  const [zoom, setZoom] = useState(0.9)
   const { toast } = useToast()
 
   useEffect(() => {
@@ -170,6 +171,10 @@ export default function GeneratorPage() {
   const handleDownload = () => {
     window.print()
   }
+
+  const handleZoomIn = () => setZoom(prev => Math.min(prev + 0.1, 1.5))
+  const handleZoomOut = () => setZoom(prev => Math.max(prev - 0.1, 0.5))
+  const resetZoom = () => setZoom(0.9)
 
   if (loading) {
     return (
@@ -416,6 +421,21 @@ export default function GeneratorPage() {
                    ATS Version
                  </button>
                </div>
+
+               {viewMode !== "markdown" && (
+                 <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-md h-9">
+                   <button onClick={handleZoomOut} className="p-1 hover:bg-white rounded-sm transition-all text-slate-500" title="Zoom Out">
+                     <ZoomOut className="h-4 w-4" />
+                   </button>
+                   <span className="text-[10px] font-bold w-10 text-center text-slate-600">{Math.round(zoom * 100)}%</span>
+                   <button onClick={handleZoomIn} className="p-1 hover:bg-white rounded-sm transition-all text-slate-500" title="Zoom In">
+                     <ZoomIn className="h-4 w-4" />
+                   </button>
+                   <button onClick={resetZoom} className="p-1 hover:bg-white rounded-sm transition-all text-slate-500" title="Reset Zoom">
+                     <RotateCcw className="h-4 w-4" />
+                   </button>
+                 </div>
+               )}
              </div>
              {viewMode === "markdown" && optimizedData && (
                <Button variant="outline" size="sm" onClick={handleCopyMarkdown} className="text-xs h-8">
@@ -427,7 +447,13 @@ export default function GeneratorPage() {
           <div className="h-[85vh] overflow-y-auto bg-slate-100/50 p-8 rounded-2xl border border-slate-200/60 relative print:border-none print:bg-white print:p-0 print:h-auto print:overflow-visible transition-all">
             {viewMode === "visual" || viewMode === "ats" ? (
               <div className="flex justify-center min-h-full">
-                <div className="mx-auto w-full max-w-[800px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] bg-white rounded-sm transition-all duration-500 h-fit">
+                <div 
+                  className="mx-auto w-full max-w-[800px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] bg-white rounded-sm transition-all duration-300 h-fit"
+                  style={{ 
+                    transform: `scale(${zoom})`,
+                    transformOrigin: "top center"
+                  }}
+                >
                   {renderVisualTemplate()}
                 </div>
               </div>
