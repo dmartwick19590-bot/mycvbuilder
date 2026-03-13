@@ -60,7 +60,7 @@ OPTIMIZATION RULES:
 1. PRESERVE PROJECT ORDER: You MUST return the projects in the exact order they are provided in the input, as they have been pre-ranked by relevance.
 2. REORDER SKILLS: Prioritize skills mentioned in the job analysis.
 3. REWRITE ACHIEVEMENTS: Use the X-Y-Z formula and inject relevant keywords.
-4. TAILOR SUMMARY: Include top keywords naturally.
+4. TAILOR SUMMARY: Include top 3 keywords from the job analysis naturally in the first sentence.
 5. PRESERVE IDs: You MUST return the exact "id" for every item.
 
 CURRENT PROFILE DATA:
