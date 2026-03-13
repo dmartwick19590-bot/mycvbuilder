@@ -22,3 +22,44 @@ export interface Project {
   githubUrl?: string;
   liveUrl?: string;
 }
+
+export interface UserProfile {
+  name: string;
+  title: string;
+  email: string;
+  phone?: string;
+  location?: string;
+  summary: string;
+  github?: string;
+  linkedin?: string;
+  website?: string;
+}
+
+export interface Education {
+  id: string;
+  institution: string;
+  degree: string;
+  field: string;
+  startDate: string;
+  endDate?: string;
+  current: boolean;
+  description?: string;
+}
+
+export interface Skill {
+  id: string;
+  name: string;
+  category: 'Language' | 'Framework' | 'Tool' | 'Soft Skill' | 'Other';
+  level: 'Beginner' | 'Intermediate' | 'Expert';
+}
+
+export interface WorkExperience {
+  id: string;
+  company: string;
+  role: string;
+  location?: string;
+  startDate: string;
+  endDate?: string;
+  current: boolean;
+  description: string;
+}

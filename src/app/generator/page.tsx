@@ -1,23 +1,26 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { getProjects } from "@/lib/store"
-import { Project } from "@/lib/types"
+import { getProjects, getProfile, getEducation, getSkills } from "@/lib/store"
+import { Project, UserProfile, Education, Skill } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
-import { Wand2, Loader2, Copy, Check, FileText, Globe, Linkedin, Download } from "lucide-react"
+import { Wand2, Loader2, Copy, Check, FileText, Globe, Linkedin, Download, AlertCircle } from "lucide-react"
 import { aiCvPortfolioGeneration } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
-import { Separator } from "@/components/ui/separator"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import Link from "next/link"
 
 type CVStyle = "Developer" | "Freelancer" | "Startup Founder"
 
 export default function GeneratorPage() {
+  const [profile, setProfile] = useState<UserProfile | null>(null)
   const [allProjects, setAllProjects] = useState<Project[]>([])
+  const [education, setEducation] = useState<Education[]>([])
+  const [skills, setSkills] = useState<Skill[]>([])
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([])
   const [cvStyle, setCvStyle] = useState<CVStyle>("Developer")
   const [generating, setGenerating] = useState(false)
@@ -26,8 +29,16 @@ export default function GeneratorPage() {
   const { toast } = useToast()
 
   useEffect(() => {
+    const prof = getProfile()
     const projects = getProjects()
+    const edu = getEducation()
+    const sk = getSkills()
+    
+    setProfile(prof)
     setAllProjects(projects)
+    setEducation(edu)
+    setSkills(sk)
+    
     // Select all by default
     setSelectedProjectIds(projects.map(p => p.id))
   }, [])
@@ -39,22 +50,23 @@ export default function GeneratorPage() {
   }
 
   const handleGenerate = async (format: "CV" | "Portfolio" | "LinkedIn") => {
-    const selectedProjects = allProjects.filter(p => selectedProjectIds.includes(p.id))
-    
-    if (selectedProjects.length === 0) {
+    if (!profile?.name) {
       toast({
-        title: "No projects selected",
-        description: "Please select at least one project to generate content.",
+        title: "Profile incomplete",
+        description: "Please fill out your basic profile info first.",
         variant: "destructive"
       })
       return
     }
 
+    const selectedProjects = allProjects.filter(p => selectedProjectIds.includes(p.id))
+    
     setGenerating(true)
     try {
       const result = await aiCvPortfolioGeneration({
-        userName: "John Doe", // Mock name
-        userRole: "Full Stack Developer", // Mock role
+        userName: profile.name,
+        userRole: profile.title,
+        summary: profile.summary,
         projects: selectedProjects.map(p => ({
           name: p.name,
           techStack: p.techStack,
@@ -65,6 +77,17 @@ export default function GeneratorPage() {
           solution: p.solution,
           githubUrl: p.githubUrl,
           liveUrl: p.liveUrl
+        })),
+        education: education.map(e => ({
+          institution: e.institution,
+          degree: e.degree,
+          field: e.field,
+          startDate: e.startDate,
+          endDate: e.endDate
+        })),
+        skills: skills.map(s => ({
+          name: s.name,
+          category: s.category
         })),
         outputFormat: format,
         style: cvStyle
@@ -89,11 +112,28 @@ export default function GeneratorPage() {
     toast({ title: "Copied to clipboard" })
   }
 
+  if (!profile?.name) {
+    return (
+      <div className="container mx-auto max-w-2xl p-20 flex flex-col items-center text-center space-y-6">
+        <Alert variant="destructive" className="bg-destructive/5 border-destructive/20">
+          <AlertCircle className="h-5 w-5" />
+          <AlertTitle>Profile Setup Required</AlertTitle>
+          <AlertDescription>
+            We need your basic career data to generate a professional CV.
+          </AlertDescription>
+        </Alert>
+        <Button asChild size="lg" className="bg-primary">
+          <Link href="/profile">Set Up Career Profile</Link>
+        </Button>
+      </div>
+    )
+  }
+
   return (
     <div className="container mx-auto max-w-6xl p-6 space-y-10">
       <header>
-        <h1 className="font-headline text-4xl font-bold tracking-tight">Generate CV</h1>
-        <p className="text-muted-foreground">Transform your curated projects into professional narratives.</p>
+        <h1 className="font-headline text-4xl font-bold tracking-tight">AI Resume Builder</h1>
+        <p className="text-muted-foreground">Assemble your structured career data into a professional narrative.</p>
       </header>
 
       <div className="grid gap-10 lg:grid-cols-3">
@@ -101,60 +141,46 @@ export default function GeneratorPage() {
         <div className="lg:col-span-1 space-y-8">
           <Card className="glass-card">
             <CardHeader>
-              <CardTitle className="text-lg font-headline">Select Projects</CardTitle>
-              <CardDescription>Choose the work you want to highlight</CardDescription>
+              <CardTitle className="text-lg font-headline">Select Content</CardTitle>
+              <CardDescription>Choose the projects to highlight</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {allProjects.length > 0 ? (
-                <div className="space-y-3">
-                  {allProjects.map((project) => (
-                    <div key={project.id} className="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/5 transition-colors border border-transparent hover:border-white/5">
-                      <Checkbox 
-                        id={`project-${project.id}`} 
-                        checked={selectedProjectIds.includes(project.id)}
-                        onCheckedChange={() => toggleProject(project.id)}
-                        className="border-white/20 data-[state=checked]:bg-primary"
-                      />
-                      <Label htmlFor={`project-${project.id}`} className="text-sm font-medium leading-none cursor-pointer flex-1">
-                        {project.name}
-                      </Label>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground italic p-4 text-center border-2 border-dashed border-white/5 rounded-xl">
-                  No projects found. Add some projects first.
-                </p>
-              )}
+              <div className="space-y-3">
+                {allProjects.map((project) => (
+                  <div key={project.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/5 transition-colors">
+                    <Checkbox 
+                      id={`project-${project.id}`} 
+                      checked={selectedProjectIds.includes(project.id)}
+                      onCheckedChange={() => toggleProject(project.id)}
+                    />
+                    <Label htmlFor={`project-${project.id}`} className="text-xs font-medium cursor-pointer flex-1 truncate">
+                      {project.name}
+                    </Label>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
 
           <Card className="glass-card">
             <CardHeader>
-              <CardTitle className="text-lg font-headline">Choose Style</CardTitle>
-              <CardDescription>Select the professional persona</CardDescription>
+              <CardTitle className="text-lg font-headline">Choose Tone</CardTitle>
             </CardHeader>
             <CardContent>
               <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="space-y-3">
-                <div className="flex items-center space-x-3 p-3 rounded-lg border border-white/5 bg-white/5">
-                  <RadioGroupItem value="Developer" id="style-developer" />
-                  <Label htmlFor="style-developer" className="cursor-pointer">Developer CV</Label>
-                </div>
-                <div className="flex items-center space-x-3 p-3 rounded-lg border border-white/5">
-                  <RadioGroupItem value="Freelancer" id="style-freelancer" />
-                  <Label htmlFor="style-freelancer" className="cursor-pointer">Freelancer CV</Label>
-                </div>
-                <div className="flex items-center space-x-3 p-3 rounded-lg border border-white/5">
-                  <RadioGroupItem value="Startup Founder" id="style-founder" />
-                  <Label htmlFor="style-founder" className="cursor-pointer">Startup Founder CV</Label>
-                </div>
+                {["Developer", "Freelancer", "Startup Founder"].map((style) => (
+                  <div key={style} className="flex items-center space-x-3 p-3 rounded-lg border border-white/5">
+                    <RadioGroupItem value={style} id={`style-${style.toLowerCase()}`} />
+                    <Label htmlFor={`style-${style.toLowerCase()}`} className="cursor-pointer text-sm">{style}</Label>
+                  </div>
+                ))}
               </RadioGroup>
             </CardContent>
           </Card>
 
           <Button 
             onClick={() => handleGenerate("CV")} 
-            disabled={generating || selectedProjectIds.length === 0}
+            disabled={generating}
             className="w-full h-12 bg-primary hover:bg-primary/90 text-lg font-bold shadow-xl shadow-primary/20"
           >
             {generating ? (
@@ -162,66 +188,42 @@ export default function GeneratorPage() {
             ) : (
               <Wand2 className="mr-2 h-5 w-5" />
             )}
-            {generating ? "Crafting..." : "Magic Generate"}
+            Assemble Resume
           </Button>
         </div>
 
         {/* Right Column: Preview */}
-        <div className="lg:col-span-2 space-y-6 flex flex-col h-full">
+        <div className="lg:col-span-2 space-y-6">
           <div className="flex items-center justify-between px-2">
-            <h2 className="font-headline text-2xl font-bold text-foreground">Preview</h2>
+            <h2 className="font-headline text-2xl font-bold text-foreground">Draft Preview</h2>
             {content && (
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" className="border-white/10" onClick={handleCopy}>
                   {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
-                  Copy
-                </Button>
-                <Button variant="outline" size="sm" className="border-white/10">
-                  <Download className="h-4 w-4 mr-2" /> Export PDF
+                  Copy Markdown
                 </Button>
               </div>
             )}
           </div>
 
-          <Card className="glass-card flex-1 overflow-hidden flex flex-col min-h-[600px] border-white/5 shadow-2xl">
-            <CardContent className="p-0 overflow-auto flex-1">
+          <Card className="glass-card flex-1 min-h-[600px] border-white/5 shadow-2xl">
+            <CardContent className="p-8">
               {content ? (
-                <div className="p-10 prose prose-invert max-w-none whitespace-pre-wrap font-body">
-                  <div className="space-y-8">
-                    {content}
-                  </div>
+                <div className="prose prose-invert max-w-none whitespace-pre-wrap font-body text-sm leading-relaxed">
+                  {content}
                 </div>
               ) : (
-                <div className="h-full flex flex-col items-center justify-center p-12 text-center text-muted-foreground space-y-4">
+                <div className="h-full flex flex-col items-center justify-center py-32 text-center text-muted-foreground space-y-4">
                   <div className="p-6 rounded-full bg-white/5">
                     <Wand2 className="h-12 w-12 opacity-20" />
                   </div>
                   <div className="max-w-xs space-y-2">
-                    <p className="font-headline text-lg font-semibold text-foreground">Ready to Build?</p>
-                    <p className="text-sm">Select your best projects and style, then click "Magic Generate" to see your professional narrative come to life.</p>
+                    <p className="font-headline text-lg font-semibold text-foreground">Build Your Narrative</p>
+                    <p className="text-sm">Click "Assemble Resume" to transform your database into a professional document.</p>
                   </div>
                 </div>
               )}
             </CardContent>
-            
-            {content && (
-              <div className="p-6 bg-white/5 border-t border-white/5 grid grid-cols-3 gap-4">
-                <Button variant="ghost" className="flex flex-col h-auto py-3 gap-2 hover:bg-white/5" onClick={() => handleGenerate("CV")}>
-                  <FileText className="h-5 w-5 text-primary" />
-                  <span className="text-[10px] font-bold uppercase tracking-widest">Update CV</span>
-                </Button>
-                <Button variant="ghost" className="flex flex-col h-auto py-3 gap-2 hover:bg-white/5" asChild>
-                  <Link href="/portfolio">
-                    <Globe className="h-5 w-5 text-accent" />
-                    <span className="text-[10px] font-bold uppercase tracking-widest">View Portfolio</span>
-                  </Link>
-                </Button>
-                <Button variant="ghost" className="flex flex-col h-auto py-3 gap-2 hover:bg-white/5" onClick={() => handleGenerate("LinkedIn")}>
-                  <Linkedin className="h-5 w-5 text-blue-400" />
-                  <span className="text-[10px] font-bold uppercase tracking-widest">LinkedIn Sync</span>
-                </Button>
-              </div>
-            )}
           </Card>
         </div>
       </div>

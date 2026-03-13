@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview This file provides AI capabilities to generate customized professional outputs
- * such as CVs, portfolio content, or LinkedIn summaries based on user project data.
+ * such as CVs, portfolio content, or LinkedIn summaries based on user career data.
  *
  * - aiCvPortfolioGeneration - A function that handles the generation of professional content.
  * - AiCvPortfolioGenerationInput - The input type for the aiCvPortfolioGeneration function.
@@ -23,17 +23,33 @@ const ProjectInputSchema = z.object({
   liveUrl: z.string().url().optional().describe('Link to the live project.'),
 });
 
+const EducationInputSchema = z.object({
+  institution: z.string(),
+  degree: z.string(),
+  field: z.string(),
+  startDate: z.string(),
+  endDate: z.string().optional(),
+});
+
+const SkillInputSchema = z.object({
+  name: z.string(),
+  category: z.string(),
+});
+
 const AiCvPortfolioGenerationInputSchema = z.object({
   userName: z.string().describe('The name of the user.'),
-  userRole: z.string().describe('The professional role of the user (e.g., Full Stack Developer).'),
-  projects: z.array(ProjectInputSchema).describe('A list of projects with their details and achievements.'),
-  outputFormat: z.enum(['CV', 'Portfolio', 'LinkedIn']).describe('The desired format for the output (CV, Portfolio, or LinkedIn).'),
-  style: z.enum(['Developer', 'Freelancer', 'Startup Founder']).optional().describe('The professional style or persona for the content.'),
+  userRole: z.string().describe('The professional role of the user.'),
+  summary: z.string().optional().describe('User professional summary.'),
+  projects: z.array(ProjectInputSchema).describe('A list of projects.'),
+  education: z.array(EducationInputSchema).optional().describe('User education background.'),
+  skills: z.array(SkillInputSchema).optional().describe('User skills list.'),
+  outputFormat: z.enum(['CV', 'Portfolio', 'LinkedIn']).describe('The desired format for the output.'),
+  style: z.enum(['Developer', 'Freelancer', 'Startup Founder']).optional().describe('The professional style or persona.'),
 });
 export type AiCvPortfolioGenerationInput = z.infer<typeof AiCvPortfolioGenerationInputSchema>;
 
 const AiCvPortfolioGenerationOutputSchema = z.object({
-  generatedContent: z.string().describe('The AI-generated professional content in the specified format.'),
+  generatedContent: z.string().describe('The AI-generated professional content.'),
 });
 export type AiCvPortfolioGenerationOutput = z.infer<typeof AiCvPortfolioGenerationOutputSchema>;
 
@@ -45,58 +61,58 @@ const aiCvPortfolioGenerationPrompt = ai.definePrompt({
   name: 'aiCvPortfolioGenerationPrompt',
   input: { schema: AiCvPortfolioGenerationInputSchema },
   output: { schema: AiCvPortfolioGenerationOutputSchema },
-  prompt: `You are an expert career coach and content generator specializing in creating professional profiles for developers.
-Your task is to generate professional content based on the provided user's details, projects, and a specified output format.
+  prompt: `You are an expert career coach and technical resume writer.
+Your task is to generate professional content based on a structured career database.
 
 ---
-User Details:
+USER PROFILE:
 Name: {{{userName}}}
-Role: {{{userRole}}}
-Desired Style: {{{style}}}
+Current Role: {{{userRole}}}
+Summary: {{{summary}}}
+Persona Style: {{{style}}}
+
 ---
-Projects:
+SKILLS:
+{{#each skills}}
+- {{{name}}} ({{{category}}})
+{{/each}}
+
+---
+EDUCATION:
+{{#each education}}
+- {{{degree}}} in {{{field}}}, {{{institution}}} ({{{startDate}}} - {{#if endDate}}{{{endDate}}}{{else}}Present{{/if}})
+{{/each}}
+
+---
+PROJECTS & EXPERIENCE:
 {{#each projects}}
   Project Name: {{{name}}}
   Role: {{{role}}}
   Tech Stack: {{{techStack}}}
   {{#if client}}Client: {{{client}}}{{/if}}
-  {{#if problemSolved}}Problem Solved: {{{problemSolved}}}{{/if}}
-  {{#if solution}}Solution: {{{solution}}}{{/if}}
   Achievements:
   {{#each achievements}}
     - {{{this}}}
   {{/each}}
-  {{#if githubUrl}}GitHub: {{{githubUrl}}}{{/if}}
-  {{#if liveUrl}}Live Site: {{{liveUrl}}}{{/if}}
   ---
 {{/each}}
 ---
 
-Generate content for a "{{{outputFormat}}}" based on the projects and user details provided above. 
-If a style is provided (Developer, Freelancer, Startup Founder), adjust the tone and focus accordingly:
-- Developer: Focus on technical depth, architecture, and specific tool mastery.
-- Freelancer: Focus on client satisfaction, problem-solving efficiency, and project management.
-- Startup Founder: Focus on vision, product growth, team leadership, and business impact.
+Generate content for a "{{{outputFormat}}}" based on the data above.
 
-Here are the specific instructions for each output format:
+If format is "CV":
+- Create a clean, markdown-formatted professional resume.
+- Use impactful action verbs.
+- Adjust the tone based on the Persona Style (Developer, Freelancer, Startup Founder).
+- Include sections for Header, Summary, Skills, Experience (using the projects provided), and Education.
 
-If the output format is "CV":
-Focus on generating concise, impactful bullet points for each project. Start with the user's name and role, then list projects with their key achievements as action-oriented bullet points. Combine achievements into stronger statements where appropriate.
-Example:
-John Doe - Full Stack Developer
+If format is "Portfolio":
+- Create a narrative "About Me" and project showcase.
 
-Project: SaaS Authentication System
-• Implemented secure OAuth login using Next.js and Supabase to enhance user security.
-• Built robust middleware authentication flow, reducing unauthorized access.
-• Integrated Supabase auth helpers, streamlining development.
+If format is "LinkedIn":
+- Generate a 3-paragraph summary focused on the user's trajectory.
 
-If the output format is "Portfolio":
-Provide a more descriptive overview for each project, suitable for a portfolio page. Include the project name, tech stack, and a summary that elaborates on the problem, solution, and key achievements.
-
-If the output format is "LinkedIn":
-Generate a concise, engaging summary (max 3-4 sentences) that highlights the user's recent work and key skills, suitable for a LinkedIn "About" section or a brief post.
-
-Your output should strictly adhere to the requested format without any additional conversational text.`,
+Your output should strictly be the generated content without conversational text.`,
 });
 
 const aiCvPortfolioGenerationFlow = ai.defineFlow(

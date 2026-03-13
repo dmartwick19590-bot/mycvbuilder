@@ -1,14 +1,27 @@
-import { WorkLog, Project } from './types';
+import { WorkLog, Project, UserProfile, Education, Skill, WorkExperience } from './types';
 
 const LOGS_KEY = 'flowcv_logs';
 const PROJECTS_KEY = 'flowcv_projects';
+const PROFILE_KEY = 'flowcv_profile';
+const EDUCATION_KEY = 'flowcv_education';
+const SKILLS_KEY = 'flowcv_skills';
+const EXPERIENCE_KEY = 'flowcv_experience';
 
-export const getLogs = (): WorkLog[] => {
-  if (typeof window === 'undefined') return [];
-  const stored = localStorage.getItem(LOGS_KEY);
-  return stored ? JSON.parse(stored) : [];
+// Helper for local storage access
+const getStored = <T>(key: string, defaultValue: T): T => {
+  if (typeof window === 'undefined') return defaultValue;
+  const stored = localStorage.getItem(key);
+  return stored ? JSON.parse(stored) : defaultValue;
 };
 
+const setStored = (key: string, value: any) => {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+};
+
+// Logs
+export const getLogs = (): WorkLog[] => getStored(LOGS_KEY, []);
 export const saveLog = (logData: Partial<WorkLog>) => {
   const logs = getLogs();
   const newLog: WorkLog = {
@@ -17,22 +30,12 @@ export const saveLog = (logData: Partial<WorkLog>) => {
     createdAt: new Date().toISOString(),
     ...logData,
   } as WorkLog;
-  localStorage.setItem(LOGS_KEY, JSON.stringify([newLog, ...logs]));
+  setStored(LOGS_KEY, [newLog, ...logs]);
   return newLog;
 };
 
-export const deleteLog = (id: string) => {
-  const logs = getLogs();
-  const filtered = logs.filter(l => l.id !== id);
-  localStorage.setItem(LOGS_KEY, JSON.stringify(filtered));
-};
-
-export const getProjects = (): Project[] => {
-  if (typeof window === 'undefined') return [];
-  const stored = localStorage.getItem(PROJECTS_KEY);
-  return stored ? JSON.parse(stored) : [];
-};
-
+// Projects
+export const getProjects = (): Project[] => getStored(PROJECTS_KEY, []);
 export const saveProject = (project: Partial<Project>) => {
   const projects = getProjects();
   const newProject: Project = {
@@ -45,18 +48,50 @@ export const saveProject = (project: Partial<Project>) => {
     status: 'draft',
     ...project,
   } as Project;
-  localStorage.setItem(PROJECTS_KEY, JSON.stringify([newProject, ...projects]));
+  setStored(PROJECTS_KEY, [newProject, ...projects]);
   return newProject;
 };
-
 export const updateProject = (id: string, updates: Partial<Project>) => {
   const projects = getProjects();
   const updated = projects.map(p => p.id === id ? { ...p, ...updates } : p);
-  localStorage.setItem(PROJECTS_KEY, JSON.stringify(updated));
+  setStored(PROJECTS_KEY, updated);
 };
 
-export const deleteProject = (id: string) => {
-  const projects = getProjects();
-  const filtered = projects.filter(p => p.id !== id);
-  localStorage.setItem(PROJECTS_KEY, JSON.stringify(filtered));
+// Profile
+export const getProfile = (): UserProfile => getStored(PROFILE_KEY, {
+  name: '',
+  title: '',
+  email: '',
+  summary: '',
+});
+export const saveProfile = (profile: UserProfile) => setStored(PROFILE_KEY, profile);
+
+// Education
+export const getEducation = (): Education[] => getStored(EDUCATION_KEY, []);
+export const saveEducation = (edu: Education) => {
+  const all = getEducation();
+  setStored(EDUCATION_KEY, [edu, ...all]);
+};
+export const deleteEducation = (id: string) => {
+  setStored(EDUCATION_KEY, getEducation().filter(e => e.id !== id));
+};
+
+// Skills
+export const getSkills = (): Skill[] => getStored(SKILLS_KEY, []);
+export const saveSkill = (skill: Skill) => {
+  const all = getSkills();
+  setStored(SKILLS_KEY, [skill, ...all]);
+};
+export const deleteSkill = (id: string) => {
+  setStored(SKILLS_KEY, getSkills().filter(s => s.id !== id));
+};
+
+// Work Experience
+export const getWorkExperience = (): WorkExperience[] => getStored(EXPERIENCE_KEY, []);
+export const saveWorkExperience = (exp: WorkExperience) => {
+  const all = getWorkExperience();
+  setStored(EXPERIENCE_KEY, [exp, ...all]);
+};
+export const deleteWorkExperience = (id: string) => {
+  setStored(EXPERIENCE_KEY, getWorkExperience().filter(e => e.id !== id));
 };

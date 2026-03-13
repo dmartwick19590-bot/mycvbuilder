@@ -8,7 +8,8 @@ import {
   Wand2,
   LogOut,
   Plus,
-  Globe
+  Globe,
+  UserCircle
 } from "lucide-react"
 
 import {
@@ -26,6 +27,7 @@ import { usePathname } from "next/navigation"
 
 const navItems = [
   { name: "Dashboard", icon: LayoutDashboard, href: "/" },
+  { name: "Career Profile", icon: UserCircle, href: "/profile" },
   { name: "Work Logs", icon: History, href: "/logs" },
   { name: "Projects", icon: Briefcase, href: "/projects" },
   { name: "Timeline", icon: History, href: "/timeline" },
