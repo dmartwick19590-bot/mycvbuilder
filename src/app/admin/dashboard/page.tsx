@@ -4,31 +4,29 @@ import { useState, useEffect } from "react"
 import { getAiStats } from "@/lib/observability"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import dynamic from "next/dynamic"
 import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  Cell
-} from "recharts"
-import { 
+  Loader2,
+  TrendingUp,
+  Cpu,
+  Activity,
+  Layers,
   Zap, 
   Clock, 
   AlertTriangle, 
   CheckCircle2, 
-  Loader2,
-  TrendingUp,
-  Cpu,
-  User,
-  Activity,
-  Layers
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+
+// Dynamically import Recharts components to prevent SSR/chunk loading issues in Turbopack
+const ResponsiveContainer = dynamic(() => import("recharts").then(mod => mod.ResponsiveContainer), { ssr: false })
+const BarChart = dynamic(() => import("recharts").then(mod => mod.BarChart), { ssr: false })
+const Bar = dynamic(() => import("recharts").then(mod => mod.Bar), { ssr: false })
+const XAxis = dynamic(() => import("recharts").then(mod => mod.XAxis), { ssr: false })
+const YAxis = dynamic(() => import("recharts").then(mod => mod.YAxis), { ssr: false })
+const CartesianGrid = dynamic(() => import("recharts").then(mod => mod.CartesianGrid), { ssr: false })
+const Tooltip = dynamic(() => import("recharts").then(mod => mod.Tooltip), { ssr: false })
+const Cell = dynamic(() => import("recharts").then(mod => mod.Cell), { ssr: false })
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<any>(null)
