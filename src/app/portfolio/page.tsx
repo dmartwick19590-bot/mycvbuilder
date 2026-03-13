@@ -70,7 +70,7 @@ export default function PortfolioPage() {
 
                     <div className="space-y-4">
                       <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-primary">The Challenge</h4>
-                      <p className="text-foreground/90 leading-relaxed">
+                      <p className="text-foreground/90 leading-relaxed line-clamp-4">
                         {project.problemSolved || "A complex technical challenge requiring a scalable and performant solution."}
                       </p>
                     </div>
@@ -113,8 +113,8 @@ export default function PortfolioPage() {
                       </ul>
                       
                       <Button asChild variant="link" className="p-0 text-primary hover:text-primary/80">
-                        <Link href={`/projects/${project.id}`} className="flex items-center gap-2">
-                          View Case Study <ArrowRight className="h-4 w-4" />
+                        <Link href={`/portfolio/projects/${project.id}`} className="flex items-center gap-2">
+                          View Full Case Study <ArrowRight className="h-4 w-4" />
                         </Link>
                       </Button>
                     </CardContent>

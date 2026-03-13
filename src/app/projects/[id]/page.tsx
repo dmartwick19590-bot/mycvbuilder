@@ -17,10 +17,13 @@ import {
   Cpu, 
   ExternalLink, 
   Github,
-  CheckCircle2
+  CheckCircle2,
+  Sparkles,
+  Eye
 } from "lucide-react"
 import Link from "next/link"
 import { buildAchievements } from "@/ai/flows/ai-achievement-builder"
+import { generateCaseStudy } from "@/ai/flows/ai-case-study-generator"
 import { useToast } from "@/hooks/use-toast"
 
 export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -31,6 +34,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const [project, setProject] = useState<Project | null>(null)
   const [projectLogs, setProjectLogs] = useState<WorkLog[]>([])
   const [isRefining, setIsRefining] = useState(false)
+  const [isGeneratingCaseStudy, setIsGeneratingCaseStudy] = useState(false)
 
   useEffect(() => {
     const allProjects = getProjects()
@@ -56,7 +60,6 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
 
     setIsRefining(true)
     try {
-      // Use both the project description and the raw logs as context
       const logsContext = projectLogs.map(l => l.content).join("\n")
       const rawDescription = `Project: ${project.name}\nGoal: ${project.problemSolved}\nRecent Work Logs:\n${logsContext}`
 
@@ -84,14 +87,66 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     }
   }
 
+  const handleGenerateCaseStudy = async () => {
+    if (!project) return
+    if (projectLogs.length < 2) {
+      toast({
+        title: "More context needed",
+        description: "Add at least 2 work logs for a better case study.",
+        variant: "destructive"
+      })
+      return
+    }
+
+    setIsGeneratingCaseStudy(true)
+    try {
+      const result = await generateCaseStudy({
+        projectName: project.name,
+        techStack: project.techStack,
+        rawLogs: projectLogs.map(l => l.content),
+        existingProblem: project.problemSolved,
+        existingSolution: project.solution
+      })
+
+      updateProject(project.id, {
+        problemSolved: result.problem;
+        solution: result.solution;
+      })
+      
+      setProject({ 
+        ...project, 
+        problemSolved: result.problem,
+        solution: result.solution
+      })
+
+      toast({
+        title: "Case Study Generated",
+        description: "Problem and Solution sections have been updated.",
+      })
+    } catch (error) {
+      toast({
+        title: "Generation Failed",
+        description: "Could not generate case study narrative.",
+        variant: "destructive"
+      })
+    } finally {
+      setIsGeneratingCaseStudy(false)
+    }
+  }
+
   if (!project) return null
 
   return (
     <div className="container mx-auto max-w-5xl p-6 space-y-8">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between">
         <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
           <Link href="/projects">
-            <ChevronLeft className="mr-2 h-4 w-4" /> Back
+            <ChevronLeft className="mr-2 h-4 w-4" /> Back to Projects
+          </Link>
+        </Button>
+        <Button asChild variant="outline" size="sm" className="border-white/10">
+          <Link href={`/portfolio/projects/${project.id}`}>
+            <Eye className="mr-2 h-4 w-4" /> Preview Case Study
           </Link>
         </Button>
       </div>
@@ -105,13 +160,6 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             <h1 className="font-headline text-4xl font-bold tracking-tight">{project.name}</h1>
           </div>
           
-          <div className="space-y-1">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground/60">Description</h3>
-            <p className="text-lg text-foreground/90 leading-relaxed max-w-3xl">
-              {project.problemSolved || "A dashboard or system built to solve specific professional challenges."}
-            </p>
-          </div>
-
           <div className="flex flex-wrap gap-2 pt-2">
             {project.techStack.split(',').map(tech => (
               <Badge key={tech} variant="secondary" className="bg-white/5 border-white/10 text-xs py-1 px-3">
@@ -176,66 +224,103 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           </div>
         </section>
 
-        {/* Right Column: AI CV Bullets */}
-        <section className="lg:col-span-3 space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="font-headline text-xl font-bold flex items-center gap-2">
-              <Wand2 className="h-5 w-5 text-accent" />
-              AI Generated CV Bullets
-            </h2>
-            <Button 
-              size="sm" 
-              className="bg-accent text-accent-foreground hover:bg-accent/90"
-              onClick={handleRefineWithAI}
-              disabled={isRefining || projectLogs.length === 0}
-            >
-              {isRefining ? (
-                <Loader2 className="mr-2 h-3 w-3 animate-spin" />
-              ) : (
-                <Wand2 className="mr-2 h-3 w-3" />
-              )}
-              {project.achievements.length > 0 ? "Regenerate" : "Generate Bullets"}
-            </Button>
-          </div>
-
-          <Card className="glass-card border-accent/20 bg-accent/5 overflow-hidden min-h-[300px] flex flex-col">
-            <CardContent className="p-8 flex-1">
-              {project.achievements.length > 0 ? (
-                <ul className="space-y-6">
-                  {project.achievements.map((achievement, i) => (
-                    <li key={i} className="flex gap-4 group">
-                      <div className="mt-1">
-                        <CheckCircle2 className="h-5 w-5 text-accent opacity-60 group-hover:opacity-100 transition-opacity" />
-                      </div>
-                      <p className="text-lg font-medium leading-relaxed text-foreground/90">
-                        {achievement}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-12">
-                  <div className="h-16 w-16 bg-accent/10 rounded-full flex items-center justify-center">
-                    <Wand2 className="h-8 w-8 text-accent/50" />
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-muted-foreground max-w-xs">
-                      {projectLogs.length > 0 
-                        ? "Click 'Generate Bullets' to transform your logs into a professional narrative."
-                        : "Add some work logs first so the AI has context to build your CV."}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-            {project.achievements.length > 0 && (
-              <div className="p-4 bg-accent/10 border-t border-accent/20 text-center">
-                <p className="text-[10px] text-accent font-bold uppercase tracking-[0.2em]">
-                  READY FOR YOUR PORTFOLIO OR CV
+        {/* Right Column: Case Study & AI Generation */}
+        <section className="lg:col-span-3 space-y-10">
+          {/* Case Study Summary */}
+          <Card className="glass-card border-white/10 bg-white/5">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-6">
+              <div className="space-y-1">
+                <CardTitle className="text-lg font-headline">Case Study Narrative</CardTitle>
+                <CardDescription>Problem & Solution definitions</CardDescription>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="border-primary/20 text-primary hover:bg-primary/10"
+                onClick={handleGenerateCaseStudy}
+                disabled={isGeneratingCaseStudy || projectLogs.length < 2}
+              >
+                {isGeneratingCaseStudy ? <Loader2 className="h-3 w-3 animate-spin mr-2" /> : <Sparkles className="h-3 w-3 mr-2" />}
+                Generate Case Study
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary/70">The Problem</h4>
+                <p className="text-sm leading-relaxed text-foreground/90 italic">
+                  {project.problemSolved || "Not defined. Use AI to generate based on logs."}
                 </p>
               </div>
-            )}
+              <div className="space-y-2">
+                <h4 className="text-[10px] font-bold uppercase tracking-widest text-accent/70">The Solution</h4>
+                <p className="text-sm leading-relaxed text-foreground/90 italic">
+                  {project.solution || "Not defined. Use AI to generate based on logs."}
+                </p>
+              </div>
+            </CardContent>
           </Card>
+
+          {/* CV Bullets */}
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="font-headline text-xl font-bold flex items-center gap-2">
+                <Wand2 className="h-5 w-5 text-accent" />
+                AI Generated CV Bullets
+              </h2>
+              <Button 
+                size="sm" 
+                className="bg-accent text-accent-foreground hover:bg-accent/90"
+                onClick={handleRefineWithAI}
+                disabled={isRefining || projectLogs.length === 0}
+              >
+                {isRefining ? (
+                  <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                ) : (
+                  <Wand2 className="mr-2 h-3 w-3" />
+                )}
+                {project.achievements.length > 0 ? "Regenerate" : "Generate Bullets"}
+              </Button>
+            </div>
+
+            <Card className="glass-card border-accent/20 bg-accent/5 overflow-hidden min-h-[300px] flex flex-col">
+              <CardContent className="p-8 flex-1">
+                {project.achievements.length > 0 ? (
+                  <ul className="space-y-6">
+                    {project.achievements.map((achievement, i) => (
+                      <li key={i} className="flex gap-4 group">
+                        <div className="mt-1">
+                          <CheckCircle2 className="h-5 w-5 text-accent opacity-60 group-hover:opacity-100 transition-opacity" />
+                        </div>
+                        <p className="text-lg font-medium leading-relaxed text-foreground/90">
+                          {achievement}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-12">
+                    <div className="h-16 w-16 bg-accent/10 rounded-full flex items-center justify-center">
+                      <Wand2 className="h-8 w-8 text-accent/50" />
+                    </div>
+                    <div className="space-y-2">
+                      <p className="text-muted-foreground max-w-xs">
+                        {projectLogs.length > 0 
+                          ? "Click 'Generate Bullets' to transform your logs into a professional narrative."
+                          : "Add some work logs first so the AI has context to build your CV."}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+              {project.achievements.length > 0 && (
+                <div className="p-4 bg-accent/10 border-t border-accent/20 text-center">
+                  <p className="text-[10px] text-accent font-bold uppercase tracking-[0.2em]">
+                    READY FOR YOUR PORTFOLIO OR CV
+                  </p>
+                </div>
+              )}
+            </Card>
+          </div>
         </section>
       </div>
     </div>
