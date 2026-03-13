@@ -72,3 +72,43 @@ export interface WorkExperience {
   achievements: string[];
   technologies: string[];
 }
+
+export interface Certification {
+  id: string;
+  name: string;
+  issuer: string;
+  issueDate: string;
+  expiryDate?: string;
+  url?: string;
+}
+
+export interface Language {
+  id: string;
+  name: string;
+  proficiency: 'Basic' | 'Conversational' | 'Fluent' | 'Native';
+}
+
+export interface Award {
+  id: string;
+  title: string;
+  issuer: string;
+  date: string;
+  description?: string;
+}
+
+export interface VolunteerWork {
+  id: string;
+  organization: string;
+  role: string;
+  startDate: string;
+  endDate?: string;
+  description?: string;
+}
+
+export interface Publication {
+  id: string;
+  title: string;
+  publisher: string;
+  date: string;
+  url?: string;
+}

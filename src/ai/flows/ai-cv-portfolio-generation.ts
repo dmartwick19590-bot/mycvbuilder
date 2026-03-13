@@ -64,6 +64,30 @@ const AiCvPortfolioGenerationInputSchema = z.object({
   projects: z.array(ProjectInputSchema).describe('A list of projects.'),
   education: z.array(EducationInputSchema).optional().describe('User education background.'),
   skills: z.array(SkillInputSchema).optional().describe('User skills list.'),
+  certifications: z.array(z.object({
+    name: z.string(),
+    issuer: z.string(),
+    date: z.string(),
+  })).optional(),
+  languages: z.array(z.object({
+    name: z.string(),
+    proficiency: z.string(),
+  })).optional(),
+  awards: z.array(z.object({
+    title: z.string(),
+    issuer: z.string(),
+    date: z.string(),
+  })).optional(),
+  volunteer: z.array(z.object({
+    role: z.string(),
+    organization: z.string(),
+    date: z.string(),
+  })).optional(),
+  publications: z.array(z.object({
+    title: z.string(),
+    publisher: z.string(),
+    date: z.string(),
+  })).optional(),
   outputFormat: z.enum(['CV', 'Portfolio', 'LinkedIn']).describe('The desired format for the output.'),
   style: z.enum(['Developer', 'Freelancer', 'Startup Founder']).optional().describe('The professional style or persona.'),
 });
@@ -142,25 +166,53 @@ PROJECTS:
   {{/each}}
   ---
 {{/each}}
+
+---
+ADDITIONAL:
+{{#if certifications}}
+Certifications:
+{{#each certifications}}
+- {{{name}}} by {{{issuer}}} ({{{date}}})
+{{/each}}
+{{/if}}
+
+{{#if languages}}
+Languages:
+{{#each languages}}
+- {{{name}}} ({{{proficiency}}})
+{{/each}}
+{{/if}}
+
+{{#if awards}}
+Awards:
+{{#each awards}}
+- {{{title}}} from {{{issuer}}} ({{{date}}})
+{{/each}}
+{{/if}}
+
+{{#if volunteer}}
+Volunteer Work:
+{{#each volunteer}}
+- {{{role}}} at {{{organization}}} ({{{date}}})
+{{/each}}
+{{/if}}
+
+{{#if publications}}
+Publications:
+{{#each publications}}
+- {{{title}}} ({{{publisher}}}, {{{date}}})
+{{/each}}
+{{/if}}
 ---
 
 Generate content for a "{{{outputFormat}}}" based on the data above.
 
 If format is "CV":
 - Create a clean, markdown-formatted professional resume.
-- Header must include: Name, Professional Title, Email, Phone, Location, and Links (LinkedIn, Website, GitHub).
+- Header must include: Name, Professional Title, Email, Phone, Location, and Links.
 - Use impactful action verbs.
 - Adjust the tone based on the Persona Style (Developer, Freelancer, Startup Founder).
-- Include sections for Header, Professional Summary, Skills, Work Experience, Projects, and Education.
-- IMPORTANT: Group the Skills section by their categories (e.g., Frontend, Backend, Tools) to make it highly readable.
-- IMPORTANT: Education normally appears after Work Experience and Projects. Format it clearly with degree, institution, and years. Include any listed academic achievements.
-- IMPORTANT: For the Professional Summary section, if the provided summary is missing or too brief, craft a high-impact 2-3 sentence introduction that highlights their years of experience, core technical stack (from skills), and most significant project/experience achievements.
-- IMPORTANT: Format Projects as follows:
-  **Project Name**
-  {{{description}}}
-  *Stack: {{{techStack}}}*
-  {{#each achievements}}- {{{this}}}
-  {{/each}}
+- Sections: Header, Professional Summary, Skills, Work Experience, Projects, Education, and a combined "Additional Information" or specific sections for Certs/Awards if they exist.
 
 If format is "Portfolio":
 - Create a narrative "About Me" and project showcase.

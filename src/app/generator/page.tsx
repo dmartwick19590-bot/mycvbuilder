@@ -1,7 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { getProjects, getProfile, getEducation, getSkills, getWorkExperience } from "@/lib/store"
+import { 
+  getProjects, getProfile, getEducation, getSkills, getWorkExperience,
+  getCertifications, getLanguages, getAwards, getVolunteerWork, getPublications
+} from "@/lib/store"
 import { Project, UserProfile, Education, Skill, WorkExperience } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -121,6 +124,11 @@ export default function GeneratorPage() {
           name: s.name,
           category: s.category
         })),
+        certifications: getCertifications().map(c => ({ name: c.name, issuer: c.issuer, date: c.issueDate })),
+        languages: getLanguages().map(l => ({ name: l.name, proficiency: l.proficiency })),
+        awards: getAwards().map(a => ({ title: a.title, issuer: a.issuer, date: a.date })),
+        volunteer: getVolunteerWork().map(v => ({ role: v.role, organization: v.organization, date: v.startDate })),
+        publications: getPublications().map(p => ({ title: p.title, publisher: p.publisher, date: p.date })),
         outputFormat: format,
         style: cvStyle
       })
@@ -150,13 +158,9 @@ export default function GeneratorPage() {
         <Alert variant="destructive" className="bg-destructive/5 border-destructive/20">
           <AlertCircle className="h-5 w-5" />
           <AlertTitle>Profile Setup Required</AlertTitle>
-          <AlertDescription>
-            We need your basic career data to generate a professional CV.
-          </AlertDescription>
+          <AlertDescription>We need your basic career data to generate a professional CV.</AlertDescription>
         </Alert>
-        <Button asChild size="lg" className="bg-primary">
-          <Link href="/profile">Set Up Career Profile</Link>
-        </Button>
+        <Button asChild size="lg" className="bg-primary"><Link href="/profile">Set Up Career Profile</Link></Button>
       </div>
     )
   }
@@ -171,40 +175,23 @@ export default function GeneratorPage() {
       <div className="grid gap-10 lg:grid-cols-3">
         <div className="lg:col-span-1 space-y-8">
           <Card className="glass-card">
-            <CardHeader>
-              <CardTitle className="text-lg font-headline">Select Content</CardTitle>
-              <CardDescription>Choose history to include</CardDescription>
-            </CardHeader>
+            <CardHeader><CardTitle className="text-lg font-headline">Select Content</CardTitle></CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-3">
                 <Label className="text-xs uppercase tracking-widest text-muted-foreground">Work Experiences</Label>
                 {allExperiences.map((exp) => (
                   <div key={exp.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/5 transition-colors">
-                    <Checkbox 
-                      id={`exp-${exp.id}`} 
-                      checked={selectedExperienceIds.includes(exp.id)}
-                      onCheckedChange={() => toggleExperience(exp.id)}
-                    />
-                    <Label htmlFor={`exp-${exp.id}`} className="text-xs font-medium cursor-pointer flex-1 truncate">
-                      {exp.company} - {exp.role}
-                    </Label>
+                    <Checkbox id={`exp-${exp.id}`} checked={selectedExperienceIds.includes(exp.id)} onCheckedChange={() => toggleExperience(exp.id)} />
+                    <Label htmlFor={`exp-${exp.id}`} className="text-xs font-medium cursor-pointer flex-1 truncate">{exp.company} - {exp.role}</Label>
                   </div>
                 ))}
-                {allExperiences.length === 0 && <p className="text-[10px] italic opacity-50">No experiences found.</p>}
               </div>
-
               <div className="space-y-3">
                 <Label className="text-xs uppercase tracking-widest text-muted-foreground">Projects</Label>
                 {allProjects.map((project) => (
                   <div key={project.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/5 transition-colors">
-                    <Checkbox 
-                      id={`project-${project.id}`} 
-                      checked={selectedProjectIds.includes(project.id)}
-                      onCheckedChange={() => toggleProject(project.id)}
-                    />
-                    <Label htmlFor={`project-${project.id}`} className="text-xs font-medium cursor-pointer flex-1 truncate">
-                      {project.name}
-                    </Label>
+                    <Checkbox id={`project-${project.id}`} checked={selectedProjectIds.includes(project.id)} onCheckedChange={() => toggleProject(project.id)} />
+                    <Label htmlFor={`project-${project.id}`} className="text-xs font-medium cursor-pointer flex-1 truncate">{project.name}</Label>
                   </div>
                 ))}
               </div>
@@ -212,9 +199,7 @@ export default function GeneratorPage() {
           </Card>
 
           <Card className="glass-card">
-            <CardHeader>
-              <CardTitle className="text-lg font-headline">Choose Tone</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle className="text-lg font-headline">Choose Tone</CardTitle></CardHeader>
             <CardContent>
               <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="space-y-3">
                 {["Developer", "Freelancer", "Startup Founder"].map((style) => (
@@ -227,56 +212,31 @@ export default function GeneratorPage() {
             </CardContent>
           </Card>
 
-          <Button 
-            onClick={() => handleGenerate("CV")} 
-            disabled={generating}
-            className="w-full h-12 bg-primary hover:bg-primary/90 text-lg font-bold shadow-xl shadow-primary/20"
-          >
-            {generating ? (
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            ) : (
-              <Wand2 className="mr-2 h-5 w-5" />
-            )}
-            Assemble Resume
+          <Button onClick={() => handleGenerate("CV")} disabled={generating} className="w-full h-12 bg-primary">
+            {generating ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Wand2 className="mr-2 h-5 w-5" />} Assemble Resume
           </Button>
 
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" size="sm" onClick={() => handleGenerate("LinkedIn")} disabled={generating}>
-              <Linkedin className="mr-2 h-4 w-4" /> LinkedIn Summary
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => handleGenerate("Portfolio")} disabled={generating}>
-              <Globe className="mr-2 h-4 w-4" /> About Me Bio
-            </Button>
+            <Button variant="outline" size="sm" onClick={() => handleGenerate("LinkedIn")} disabled={generating}><Linkedin className="mr-2 h-4 w-4" /> LinkedIn</Button>
+            <Button variant="outline" size="sm" onClick={() => handleGenerate("Portfolio")} disabled={generating}><Globe className="mr-2 h-4 w-4" /> About Me Bio</Button>
           </div>
         </div>
 
         <div className="lg:col-span-2 space-y-6">
           <div className="flex items-center justify-between px-2">
             <h2 className="font-headline text-2xl font-bold text-foreground">Draft Preview</h2>
-            {content && (
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" className="border-white/10" onClick={handleCopy}>
-                  {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
-                  Copy Markdown
-                </Button>
-              </div>
-            )}
+            {content && <Button variant="outline" size="sm" onClick={handleCopy}>{copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />} Copy Markdown</Button>}
           </div>
-
           <Card className="glass-card flex-1 min-h-[600px] border-white/5 shadow-2xl">
             <CardContent className="p-8">
               {content ? (
-                <div className="prose prose-invert max-w-none whitespace-pre-wrap font-body text-sm leading-relaxed text-foreground/90">
-                  {content}
-                </div>
+                <div className="prose prose-invert max-w-none whitespace-pre-wrap font-body text-sm leading-relaxed text-foreground/90">{content}</div>
               ) : (
                 <div className="h-full flex flex-col items-center justify-center py-32 text-center text-muted-foreground space-y-4">
-                  <div className="p-6 rounded-full bg-white/5">
-                    <Wand2 className="h-12 w-12 opacity-20" />
-                  </div>
+                  <div className="p-6 rounded-full bg-white/5"><Wand2 className="h-12 w-12 opacity-20" /></div>
                   <div className="max-w-xs space-y-2">
                     <p className="font-headline text-lg font-semibold text-foreground">Build Your Narrative</p>
-                    <p className="text-sm">Click "Assemble Resume" to transform your career database into a professional document.</p>
+                    <p className="text-sm">Click "Assemble Resume" to transform your entire career database into a professional document.</p>
                   </div>
                 </div>
               )}

@@ -1,4 +1,16 @@
-import { WorkLog, Project, UserProfile, Education, Skill, WorkExperience } from './types';
+import { 
+  WorkLog, 
+  Project, 
+  UserProfile, 
+  Education, 
+  Skill, 
+  WorkExperience,
+  Certification,
+  Language,
+  Award,
+  VolunteerWork,
+  Publication
+} from './types';
 
 const LOGS_KEY = 'flowcv_logs';
 const PROJECTS_KEY = 'flowcv_projects';
@@ -6,6 +18,11 @@ const PROFILE_KEY = 'flowcv_profile';
 const EDUCATION_KEY = 'flowcv_education';
 const SKILLS_KEY = 'flowcv_skills';
 const EXPERIENCE_KEY = 'flowcv_experience';
+const CERTS_KEY = 'flowcv_certs';
+const LANGUAGES_KEY = 'flowcv_languages';
+const AWARDS_KEY = 'flowcv_awards';
+const VOLUNTEER_KEY = 'flowcv_volunteer';
+const PUBLICATIONS_KEY = 'flowcv_publications';
 
 // Helper for local storage access
 const getStored = <T>(key: string, defaultValue: T): T => {
@@ -107,3 +124,28 @@ export const updateWorkExperience = (id: string, updates: Partial<WorkExperience
 export const deleteWorkExperience = (id: string) => {
   setStored(EXPERIENCE_KEY, getWorkExperience().filter(e => e.id !== id));
 };
+
+// Certifications
+export const getCertifications = (): Certification[] => getStored(CERTS_KEY, []);
+export const saveCertification = (cert: Certification) => setStored(CERTS_KEY, [cert, ...getCertifications()]);
+export const deleteCertification = (id: string) => setStored(CERTS_KEY, getCertifications().filter(c => c.id !== id));
+
+// Languages
+export const getLanguages = (): Language[] => getStored(LANGUAGES_KEY, []);
+export const saveLanguage = (lang: Language) => setStored(LANGUAGES_KEY, [lang, ...getLanguages()]);
+export const deleteLanguage = (id: string) => setStored(LANGUAGES_KEY, getLanguages().filter(l => l.id !== id));
+
+// Awards
+export const getAwards = (): Award[] => getStored(AWARDS_KEY, []);
+export const saveAward = (award: Award) => setStored(AWARDS_KEY, [award, ...getAwards()]);
+export const deleteAward = (id: string) => setStored(AWARDS_KEY, getAwards().filter(a => a.id !== id));
+
+// Volunteer
+export const getVolunteerWork = (): VolunteerWork[] => getStored(VOLUNTEER_KEY, []);
+export const saveVolunteerWork = (work: VolunteerWork) => setStored(VOLUNTEER_KEY, [work, ...getVolunteerWork()]);
+export const deleteVolunteerWork = (id: string) => setStored(VOLUNTEER_KEY, getVolunteerWork().filter(v => v.id !== id));
+
+// Publications
+export const getPublications = (): Publication[] => getStored(PUBLICATIONS_KEY, []);
+export const savePublication = (pub: Publication) => setStored(PUBLICATIONS_KEY, [pub, ...getPublications()]);
+export const deletePublication = (id: string) => setStored(PUBLICATIONS_KEY, getPublications().filter(p => p.id !== id));
