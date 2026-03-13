@@ -127,7 +127,7 @@ Template Style: {{{style}}}
 SKILLS:
 {{#each skills}}
 - {{{name}}} (Category: {{{category}}})
-{{/each}}
+{{#each}}
 
 ---
 EDUCATION:
@@ -178,46 +178,36 @@ Generate content for a "{{{outputFormat}}}" based on the Template Style "{{{styl
 ### STYLE-SPECIFIC RENDERING INSTRUCTIONS:
 
 If style is "Minimal":
-- **Best for:** Corporate jobs, consulting, finance, product roles.
-- **Goal:** Extremely clean, ATS-friendly, single-column professional layout.
-- **Tone:** Conservative, objective, and extremely concise. Use significant white space.
-- **Summary:** Strictly 1-2 lines.
-- **Skills:** Render as a single line or short list of the top 5-8 most relevant skills. Do not group by category if it adds bulk.
-- **Experience:** Focus on the "What" and "Where". Use standard bullet points with strong action verbs.
-- **Typography:** Ensure the markdown is standard and clean (no complex formatting that might break ATS).
+- **Best for:** Corporate jobs, consulting, finance.
+- **Goal:** Extremely clean, ATS-friendly layout.
+- **Tone:** Conservative and concise.
+- **Header:** email | phone | linkedin.
+- **Experience:** Focus on the "What" and "Where".
 
 If style is "Developer":
-- **Best for:** Engineering roles, tech startups.
-- **Focus:** Technical stacks and specific technical achievements.
-- **Detail:** Mention specific libraries, versions, and architectures in every bullet point.
-- **Links:** Ensure GitHub and live links are prominent for projects.
-- **Tone:** Technical and performance-oriented (e.g., "reduced latency by 200ms using Redis").
+- **Best for:** Engineers, developers, technical roles.
+- **Focus:** Technical stacks (Languages, Frameworks, Backend) and specific technical achievements.
+- **Header:** Prioritize GitHub | Portfolio | Email prominently.
+- **Tech Stack Section:** Create a dedicated "Tech Stack" section grouped by type (e.g., Languages, Frameworks, Tools).
+- **Achievements:** Use performance-oriented language (e.g., "Optimized database queries reducing latency by 40%", "Built scalable microservices using Node.js and Docker"). Mention specific libraries, versions, and architectures.
+- **Projects:** Highlight the stack for every project. Ensure GitHub and live links are clearly listed.
 
 If style is "Executive":
 - **Best for:** Leadership, Director, VP roles.
 - **Focus:** High-level impact, strategic outcomes, and leadership.
-- **Metric-Driven:** Use business-oriented language (e.g., "Increased revenue", "Led a team of 10").
-- **Tone:** Professional, authoritative, and results-focused.
+- **Metric-Driven:** Use business-oriented language (e.g., "Increased revenue by 15%", "Led a team of 10 engineers").
 
 If style is "Freelancer":
-- **Best for:** Contract work, gig economy, client-facing roles.
+- **Best for:** Contract work, client-facing roles.
 - **Focus:** Versatility, client satisfaction, and project variety.
-- **Tone:** Problem-solver persona. Structure to emphasize "Services provided" and "Client outcomes".
 
 ### OUTPUT FORMAT INSTRUCTIONS:
 
 If format is "CV":
 - Create a clean, markdown-formatted professional resume.
-- Header: Name and Professional Title.
-- Contact Info: Email | Phone | LinkedIn | Portfolio | GitHub (Standard clean line).
-- Sections: Summary, Skills, Experience (Chronological), Projects, Education.
+- Header: Name and Professional Title, followed by contact info line.
+- Sections: Summary, Skills (or Tech Stack for Developers), Experience, Projects, Education.
 - Tone: Strictly adhere to the Template Style provided.
-
-If format is "Portfolio":
-- Create a narrative "About Me" bio and a structured project showcase.
-
-If format is "LinkedIn":
-- Generate a 3-paragraph summary focused on professional trajectory and core value proposition.
 
 Your output should strictly be the generated content without conversational text. Adhere to standard markdown for headers (e.g., # Header, ## Subheader).`,
 });
