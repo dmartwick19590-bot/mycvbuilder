@@ -2,7 +2,6 @@ import React from "react"
 import { UserProfile, Project, Education, Skill, WorkExperience, Certification, Language, Award, VolunteerWork, Publication } from "@/lib/types"
 import { Badge } from "@/components/ui/badge"
 import { Globe, Github, Linkedin, Mail, Phone, MapPin } from "lucide-react"
-import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 interface TemplateProps {
@@ -149,7 +148,7 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
           </div>
           <div className="flex flex-col gap-4 text-[10px] font-black tracking-[0.3em] text-[#64748B] uppercase max-w-[240px] items-end text-right">
             <div className="flex items-center gap-2 justify-end w-full">
-               <span className="break-all">{profile.email}</span>
+               <span className="break-all text-[#3B82F6]">{profile.email}</span>
                <Mail className="h-3.5 w-3.5 shrink-0" />
             </div>
             {profile.github && (
@@ -337,7 +336,7 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
           </div>
           <div className="flex flex-col items-end gap-4 text-[9px] font-black text-slate-400 uppercase tracking-[0.3em] max-w-[240px] text-right pt-2">
             <div className="flex items-center gap-2 justify-end w-full">
-               <span className="break-all">{profile.email}</span>
+               <span className="break-all text-indigo-600">{profile.email}</span>
                <Mail className="h-3 w-3 shrink-0" />
             </div>
             {profile.website && (
