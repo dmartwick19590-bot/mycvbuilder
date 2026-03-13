@@ -18,6 +18,7 @@ CREATE TABLE public.user_profiles (
   github TEXT,
   linkedin TEXT,
   website TEXT,
+  ai_requests_last_minute INT DEFAULT 0,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 

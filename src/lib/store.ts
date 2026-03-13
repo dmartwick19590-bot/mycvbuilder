@@ -315,6 +315,18 @@ export const createAIJob = async (type: string, payload: any): Promise<string> =
   const userId = await getUserId();
   if (!userId) throw new Error("Not authenticated");
 
+  // Rate Limit Protection: Max 5 AI requests per minute per user
+  const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
+  const { count, error: countError } = await supabase
+    .from('ai_requests')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .gt('created_at', oneMinuteAgo);
+
+  if (count !== null && count >= 5) {
+    throw new Error("AI Rate Limit Exceeded: You can only make 5 requests per minute. Please slow down and wait.");
+  }
+
   const { data, error } = await supabase
     .from('ai_jobs')
     .insert([{
