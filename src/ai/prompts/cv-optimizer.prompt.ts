@@ -1,0 +1,67 @@
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+
+const ProjectInputSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  techStack: z.string(),
+  role: z.string(),
+  achievements: z.array(z.string()),
+});
+
+const ExperienceInputSchema = z.object({
+  id: z.string(),
+  company: z.string(),
+  role: z.string(),
+  description: z.string().optional().nullable(),
+  achievements: z.array(z.string()),
+});
+
+const SkillInputSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.string(),
+});
+
+export const CvOptimizerInputSchema = z.object({
+  summary: z.string().optional(),
+  skills: z.array(SkillInputSchema),
+  experiences: z.array(ExperienceInputSchema),
+  projects: z.array(ProjectInputSchema),
+  jobAnalysis: z.any().optional(),
+  targetRole: z.string().optional(),
+});
+
+export const CvOptimizerOutputSchema = z.object({
+  optimizedSummary: z.string(),
+  optimizedSkills: z.array(SkillInputSchema),
+  optimizedExperiences: z.array(ExperienceInputSchema),
+  optimizedProjects: z.array(ProjectInputSchema),
+});
+
+export const cvOptimizerPrompt = ai.definePrompt({
+  name: 'cvOptimizerPrompt',
+  input: { schema: CvOptimizerInputSchema },
+  output: { schema: CvOptimizerOutputSchema },
+  prompt: `You are an expert technical career coach. Optimize the candidate's CV data based on the provided Job Analysis and Target Role.
+
+TARGET ROLE: {{{targetRole}}}
+{{#if jobAnalysis}}
+JOB ANALYSIS:
+- Skills: {{{jobAnalysis.hardSkills}}}
+- Keywords: {{{jobAnalysis.keywords}}}
+{{/if}}
+
+OPTIMIZATION RULES:
+1. REORDER SKILLS: Prioritize skills mentioned in the job analysis.
+2. REWRITE ACHIEVEMENTS: Use the X-Y-Z formula and inject relevant keywords.
+3. TAILOR SUMMARY: Include top keywords naturally.
+4. PRESERVE IDs: You MUST return the exact "id" for every item.
+
+CURRENT PROFILE DATA:
+- Summary: {{{summary}}}
+- Skills: {{#each skills}}{{{name}}}, {{/each}}
+- Experience: {{#each experiences}}{{{role}}} at {{{company}}}, {{/each}}
+- Projects: {{#each projects}}{{{name}}}, {{/each}}`,
+});
