@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -12,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
-import { Wand2, Loader2, Copy, Check, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download, Printer } from "lucide-react"
+import { Wand2, Loader2, Copy, Check, AlertCircle, FileText, Briefcase, ShieldCheck, Cpu, TrendingUp, Heart, Download } from "lucide-react"
 import { aiCvPortfolioGeneration } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -171,7 +170,7 @@ export default function GeneratorPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-6xl p-6 space-y-10 print:p-0">
+    <div className="container mx-auto max-w-6xl p-6 space-y-10 print:p-0 print:max-w-none">
       <header className="flex justify-between items-end print:hidden">
         <div>
           <h1 className="font-headline text-4xl font-bold tracking-tight">CV Builder</h1>
@@ -180,8 +179,8 @@ export default function GeneratorPage() {
         <div className="flex gap-2">
           <Button variant={viewMode === "visual" ? "default" : "outline"} onClick={() => setViewMode("visual")}>Visual Preview</Button>
           <Button variant={viewMode === "markdown" ? "default" : "outline"} onClick={handleGenerateMarkdown}>AI Markdown</Button>
-          <Button variant="secondary" onClick={handleDownload}>
-            <Download className="h-4 w-4 mr-2" /> Download
+          <Button variant="secondary" onClick={handleDownload} className="bg-primary hover:bg-primary/90">
+            <Download className="h-4 w-4 mr-2" /> Export PDF
           </Button>
         </div>
       </header>
@@ -189,7 +188,7 @@ export default function GeneratorPage() {
       <div className="grid gap-10 lg:grid-cols-3 print:block">
         <aside className="lg:col-span-1 space-y-8 print:hidden">
           <Card className="glass-card">
-            <CardHeader><CardTitle className="text-lg font-headline">Choose CV Template</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-lg font-headline">Choose Template</CardTitle></CardHeader>
             <CardContent>
               <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="space-y-3">
                 {[
@@ -246,7 +245,7 @@ export default function GeneratorPage() {
           </Card>
         </aside>
 
-        <main className="lg:col-span-2 space-y-6 print:w-full">
+        <main className="lg:col-span-2 space-y-6 print:w-full print:m-0">
           <div className="flex items-center justify-between print:hidden">
              <h2 className="font-headline text-2xl font-bold">Draft Preview</h2>
              {viewMode === "markdown" && content && (
@@ -256,9 +255,9 @@ export default function GeneratorPage() {
              )}
           </div>
 
-          <div className="min-h-[800px] rounded-xl border border-white/5 bg-white/5 overflow-hidden relative print:border-none print:bg-white print:min-h-0">
+          <div className="min-h-[800px] rounded-xl border border-white/5 bg-white/5 overflow-hidden relative print:border-none print:bg-white print:min-h-0 print:overflow-visible">
             {viewMode === "visual" ? (
-              <div className="p-4 overflow-auto max-h-[1000px] print:p-0 print:max-h-none">
+              <div className="p-4 overflow-auto max-h-[1000px] print:p-0 print:max-h-none print:overflow-visible">
                 {renderVisualTemplate()}
               </div>
             ) : (

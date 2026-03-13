@@ -63,7 +63,9 @@ import {
   Trophy,
   Heart,
   BookOpen,
-  LayoutGrid
+  LayoutGrid,
+  MapPin,
+  Clock
 } from "lucide-react"
 import { buildAchievements } from "@/ai/flows/ai-achievement-builder"
 
@@ -97,9 +99,13 @@ export default function ProfilePage() {
 
   // New Item States
   const [newEdu, setNewEdu] = useState<Partial<Education>>({ current: false, achievements: [] })
-  const [eduAchievementInput, setEduAchievementInput] = useState("")
   const [newSkill, setNewSkill] = useState<Partial<Skill>>({ category: 'Frontend', level: 'Intermediate' })
-  const [newExp, setNewExp] = useState<Partial<WorkExperience>>({ current: false, achievements: [], technologies: [] })
+  const [newExp, setNewExp] = useState<Partial<WorkExperience>>({ 
+    current: false, 
+    achievements: [], 
+    technologies: [],
+    employmentType: 'Full-time'
+  })
   
   // Additional States
   const [newCert, setNewCert] = useState<Partial<Certification>>({})
@@ -170,16 +176,17 @@ export default function ProfilePage() {
       endDate: newExp.endDate,
       current: newExp.current || false,
       description: newExp.description || "",
+      location: newExp.location || "",
+      employmentType: newExp.employmentType || "Full-time",
       achievements: [],
       technologies: newExp.technologies || []
     }
     saveWorkExperience(exp)
     setExperiences([exp, ...experiences])
-    setNewExp({ current: false, achievements: [], technologies: [] })
+    setNewExp({ current: false, achievements: [], technologies: [], employmentType: 'Full-time' })
     toast({ title: "Experience added" })
   }
 
-  // Additional Add Handlers
   const handleAddCert = () => {
     if (!newCert.name || !newCert.issuer) return
     const item: Certification = { id: crypto.randomUUID(), name: newCert.name!, issuer: newCert.issuer!, issueDate: newCert.issueDate || "" }
@@ -244,12 +251,6 @@ export default function ProfilePage() {
     }
   }
 
-  const groupedSkills = skills.reduce((acc, skill) => {
-    if (!acc[skill.category]) acc[skill.category] = []
-    acc[skill.category].push(skill)
-    return acc
-  }, {} as Record<string, Skill[]>)
-
   return (
     <div className="container mx-auto max-w-5xl p-6 space-y-10">
       <header>
@@ -268,15 +269,21 @@ export default function ProfilePage() {
 
         <TabsContent value="basic">
           <Card className="glass-card">
-            <CardHeader><CardTitle>Professional Summary</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Professional Profile</CardTitle></CardHeader>
             <CardContent className="space-y-6">
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-2"><Label>Full Name</Label><Input value={profile.name} onChange={e => setProfile({...profile, name: e.target.value})} className="bg-background/50" /></div>
                 <div className="space-y-2"><Label>Professional Title</Label><Input value={profile.title} onChange={e => setProfile({...profile, title: e.target.value})} className="bg-background/50" /></div>
+                <div className="space-y-2"><Label>Years of Experience</Label><Input value={profile.yearsExperience} onChange={e => setProfile({...profile, yearsExperience: e.target.value})} className="bg-background/50" placeholder="e.g. 5+" /></div>
                 <div className="space-y-2"><Label>Email</Label><Input value={profile.email} onChange={e => setProfile({...profile, email: e.target.value})} className="bg-background/50" /></div>
                 <div className="space-y-2"><Label>Location</Label><Input value={profile.location} onChange={e => setProfile({...profile, location: e.target.value})} className="bg-background/50" /></div>
               </div>
-              <div className="space-y-2"><Label>Professional Summary</Label><Textarea value={profile.summary} onChange={e => setProfile({...profile, summary: e.target.value})} className="min-h-[120px] bg-background/50" /></div>
+              <div className="grid gap-6 md:grid-cols-3">
+                <div className="space-y-2"><Label className="flex items-center gap-2"><Linkedin className="h-3 w-3" /> LinkedIn</Label><Input value={profile.linkedin} onChange={e => setProfile({...profile, linkedin: e.target.value})} className="bg-background/50" /></div>
+                <div className="space-y-2"><Label className="flex items-center gap-2"><Github className="h-3 w-3" /> GitHub</Label><Input value={profile.github} onChange={e => setProfile({...profile, github: e.target.value})} className="bg-background/50" /></div>
+                <div className="space-y-2"><Label className="flex items-center gap-2"><Globe className="h-3 w-3" /> Website</Label><Input value={profile.website} onChange={e => setProfile({...profile, website: e.target.value})} className="bg-background/50" /></div>
+              </div>
+              <div className="space-y-2"><Label>Professional Summary (AI will refine if left blank)</Label><Textarea value={profile.summary} onChange={e => setProfile({...profile, summary: e.target.value})} className="min-h-[120px] bg-background/50" placeholder="A short 2-3 sentence introduction..." /></div>
               <div className="pt-6 flex justify-end"><Button onClick={handleSaveProfile} className="bg-primary"><Save className="mr-2 h-4 w-4" /> Save Profile</Button></div>
             </CardContent>
           </Card>
@@ -284,28 +291,126 @@ export default function ProfilePage() {
 
         <TabsContent value="experience" className="space-y-6">
           <Card className="glass-card">
-            <CardHeader><CardTitle>Add Experience</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Add Work Experience</CardTitle></CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="space-y-2"><Label>Company</Label><Input value={newExp.company || ""} onChange={e => setNewExp({...newExp, company: e.target.value})} placeholder="e.g. Atlas DeFi" /></div>
+                <div className="space-y-2"><Label>Job Title</Label><Input value={newExp.role || ""} onChange={e => setNewExp({...newExp, role: e.target.value})} placeholder="e.g. Lead Full Stack Developer" /></div>
+                <div className="space-y-2"><Label>Location</Label><div className="relative"><MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="pl-9" value={newExp.location || ""} onChange={e => setNewExp({...newExp, location: e.target.value})} placeholder="e.g. Remote / Lagos, Nigeria" /></div></div>
+                <div className="space-y-2"><Label>Employment Type</Label>
+                  <Select value={newExp.employmentType} onValueChange={(v: any) => setNewExp({...newExp, employmentType: v})}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Full-time">Full-time</SelectItem>
+                      <SelectItem value="Part-time">Part-time</SelectItem>
+                      <SelectItem value="Contract">Contract</SelectItem>
+                      <SelectItem value="Freelance">Freelance</SelectItem>
+                      <SelectItem value="Internship">Internship</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2"><Label>Start Date</Label><Input value={newExp.startDate || ""} onChange={e => setNewExp({...newExp, startDate: e.target.value})} placeholder="Jan 2025" /></div>
+                <div className="space-y-2"><Label>End Date</Label><Input value={newExp.endDate || ""} onChange={e => setNewExp({...newExp, endDate: e.target.value})} placeholder="Present / Dec 2025" /></div>
+              </div>
+              <div className="space-y-2"><Label>Brief Job Description</Label><Textarea value={newExp.description || ""} onChange={e => setNewExp({...newExp, description: e.target.value})} placeholder="Briefly describe what you built or your core responsibilities..." /></div>
+              <Button onClick={handleAddExp} className="w-full bg-secondary font-bold"><Plus className="mr-2 h-4 w-4" /> Add Experience</Button>
+            </CardContent>
+          </Card>
+          
+          <div className="space-y-4">
+            {experiences.map(exp => (
+              <Card key={exp.id} className="glass-card border-l-4 border-l-primary">
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <div className="space-y-1">
+                    <CardTitle className="text-xl font-bold">{exp.role}</CardTitle>
+                    <CardDescription className="flex items-center gap-3 text-foreground/70 font-medium">
+                      <span className="text-primary font-bold">{exp.company}</span>
+                      <span>•</span>
+                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {exp.startDate} – {exp.endDate || 'Present'}</span>
+                      {exp.location && <span>• {exp.location}</span>}
+                    </CardDescription>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => handleRefineExperience(exp)} disabled={isRefining === exp.id} className="border-primary/20 text-primary hover:bg-primary/5">
+                      {isRefining === exp.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />} Refine Bullets
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => { deleteWorkExperience(exp.id); setExperiences(experiences.filter(e => e.id !== exp.id)) }} className="text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                </CardHeader>
+                {exp.achievements.length > 0 && (
+                  <CardContent className="pt-4 border-t border-white/5">
+                    <ul className="space-y-2">
+                      {exp.achievements.map((a, i) => (
+                        <li key={i} className="text-sm flex gap-3 text-foreground/80 leading-relaxed">
+                          <span className="text-primary mt-1">•</span> {a}
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                )}
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="education" className="space-y-6">
+           <Card className="glass-card">
+            <CardHeader><CardTitle>Add Education</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2"><Label>Company</Label><Input value={newExp.company || ""} onChange={e => setNewExp({...newExp, company: e.target.value})} /></div>
-                <div className="space-y-2"><Label>Role</Label><Input value={newExp.role || ""} onChange={e => setNewExp({...newExp, role: e.target.value})} /></div>
-                <div className="space-y-2"><Label>Start Date</Label><Input value={newExp.startDate || ""} onChange={e => setNewExp({...newExp, startDate: e.target.value})} placeholder="Jan 2024" /></div>
+                <div className="space-y-2"><Label>Institution</Label><Input value={newEdu.institution || ""} onChange={e => setNewEdu({...newEdu, institution: e.target.value})} placeholder="e.g. University of Lagos" /></div>
+                <div className="space-y-2"><Label>Degree</Label><Input value={newEdu.degree || ""} onChange={e => setNewEdu({...newEdu, degree: e.target.value})} placeholder="e.g. BSc" /></div>
+                <div className="space-y-2"><Label>Field of Study</Label><Input value={newEdu.field || ""} onChange={e => setNewEdu({...newEdu, field: e.target.value})} placeholder="e.g. Computer Science" /></div>
+                <div className="space-y-2"><Label>Graduation Year</Label><Input value={newEdu.endDate || ""} onChange={e => setNewEdu({...newEdu, endDate: e.target.value})} placeholder="2022" /></div>
               </div>
-              <Button onClick={handleAddExp} className="w-full bg-secondary"><Plus className="mr-2 h-4 w-4" /> Add Experience</Button>
+              <Button onClick={handleAddEdu} className="w-full bg-secondary font-bold"><Plus className="mr-2 h-4 w-4" /> Add Education</Button>
             </CardContent>
           </Card>
           <div className="space-y-4">
-            {experiences.map(exp => (
-              <Card key={exp.id} className="glass-card">
+            {education.map(edu => (
+              <Card key={edu.id} className="glass-card">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <div><CardTitle className="text-lg">{exp.role}</CardTitle><CardDescription>{exp.company} • {exp.startDate}</CardDescription></div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => handleRefineExperience(exp)} disabled={isRefining === exp.id}>
-                      {isRefining === exp.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />} Refine
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => { deleteWorkExperience(exp.id); setExperiences(experiences.filter(e => e.id !== exp.id)) }} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                  <div>
+                    <CardTitle className="text-lg">{edu.degree} in {edu.field}</CardTitle>
+                    <CardDescription>{edu.institution} • {edu.endDate}</CardDescription>
                   </div>
+                  <Button variant="ghost" size="icon" onClick={() => { deleteEducation(edu.id); setEducation(education.filter(e => e.id !== edu.id)) }} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
                 </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="skills" className="space-y-6">
+          <Card className="glass-card">
+            <CardHeader><CardTitle>Add Skill</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="space-y-2"><Label>Skill Name</Label><Input value={newSkill.name || ""} onChange={e => setNewSkill({...newSkill, name: e.target.value})} placeholder="e.g. Next.js" /></div>
+                <div className="space-y-2"><Label>Category</Label>
+                  <Select value={newSkill.category} onValueChange={(v: any) => setNewSkill({...newSkill, category: v})}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {SKILL_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2 pt-8"><Button onClick={handleAddSkill} className="w-full bg-secondary font-bold"><Plus className="mr-2 h-4 w-4" /> Add Skill</Button></div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {Object.entries(groupedSkills).map(([category, items]) => (
+              <Card key={category} className="glass-card">
+                <CardHeader className="pb-3 border-b border-white/5"><CardTitle className="text-sm uppercase tracking-widest text-primary font-black">{category}</CardTitle></CardHeader>
+                <CardContent className="pt-4 flex flex-wrap gap-2">
+                  {items.map(skill => (
+                    <Badge key={skill.id} className="bg-white/5 border-white/10 hover:bg-destructive/20 hover:text-destructive group transition-colors cursor-pointer" onClick={() => { deleteSkill(skill.id); setSkills(skills.filter(s => s.id !== skill.id)) }}>
+                      {skill.name} <X className="h-3 w-3 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </Badge>
+                  ))}
+                </CardContent>
               </Card>
             ))}
           </div>
@@ -313,7 +418,6 @@ export default function ProfilePage() {
 
         <TabsContent value="additional" className="space-y-10">
           <div className="grid gap-8 md:grid-cols-2">
-            {/* Certifications */}
             <Card className="glass-card">
               <CardHeader className="flex flex-row items-center gap-2"><AwardIcon className="h-5 w-5 text-primary" /><CardTitle>Certifications</CardTitle></CardHeader>
               <CardContent className="space-y-4">
@@ -331,7 +435,6 @@ export default function ProfilePage() {
               </CardContent>
             </Card>
 
-            {/* Languages */}
             <Card className="glass-card">
               <CardHeader className="flex flex-row items-center gap-2"><Languages className="h-5 w-5 text-primary" /><CardTitle>Languages</CardTitle></CardHeader>
               <CardContent className="space-y-4">
@@ -356,7 +459,6 @@ export default function ProfilePage() {
               </CardContent>
             </Card>
 
-            {/* Awards */}
             <Card className="glass-card">
               <CardHeader className="flex flex-row items-center gap-2"><Trophy className="h-5 w-5 text-primary" /><CardTitle>Awards</CardTitle></CardHeader>
               <CardContent className="space-y-4">
@@ -374,7 +476,6 @@ export default function ProfilePage() {
               </CardContent>
             </Card>
 
-            {/* Volunteer Work */}
             <Card className="glass-card">
               <CardHeader className="flex flex-row items-center gap-2"><Heart className="h-5 w-5 text-primary" /><CardTitle>Volunteer Work</CardTitle></CardHeader>
               <CardContent className="space-y-4">
@@ -392,7 +493,6 @@ export default function ProfilePage() {
               </CardContent>
             </Card>
 
-            {/* Publications */}
             <Card className="glass-card md:col-span-2">
               <CardHeader className="flex flex-row items-center gap-2"><BookOpen className="h-5 w-5 text-primary" /><CardTitle>Publications</CardTitle></CardHeader>
               <CardContent className="space-y-4">
