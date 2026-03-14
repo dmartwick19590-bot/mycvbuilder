@@ -148,6 +148,16 @@ CREATE TABLE public.ai_jobs (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
+-- AI CACHE
+CREATE TABLE public.ai_cache (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  task_type TEXT NOT NULL,
+  input_hash TEXT NOT NULL,
+  result JSONB NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+);
+CREATE INDEX idx_ai_cache_hash ON public.ai_cache(input_hash, task_type);
+
 CREATE TABLE public.server_logs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   route TEXT,
@@ -170,16 +180,6 @@ CREATE TABLE public.ai_logs (
  error text,
  created_at timestamp default now()
 );
-
--- AI CACHE
-CREATE TABLE public.ai_cache (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  task_type TEXT NOT NULL,
-  input_hash TEXT NOT NULL,
-  result JSONB NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
-);
-CREATE INDEX idx_ai_cache_hash ON public.ai_cache(input_hash, task_type);
 ```
 
 ## 2. Row Level Security (RLS)
@@ -210,7 +210,7 @@ BEGIN
         SELECT table_name 
         FROM information_schema.tables 
         WHERE table_schema = 'public' 
-        AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'certifications', 'languages', 'ai_jobs', 'ai_requests', 'ai_errors')
+        AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'certifications', 'languages', 'ai_jobs', 'ai_requests', 'ai_errors', 'ai_cache')
     LOOP
         EXECUTE format('DROP POLICY IF EXISTS "Users can manage their own %I" ON public.%I;', t, t);
         EXECUTE format('CREATE POLICY "Users can manage their own %I" ON public.%I FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);', t, t);
@@ -235,10 +235,6 @@ USING (
 -- Public Portfolio Access (Read Only for Projects)
 DROP POLICY IF EXISTS "Anyone can view projects for portfolio" ON public.projects;
 CREATE POLICY "Anyone can view projects for portfolio" ON public.projects FOR SELECT USING (true);
-
--- AI Cache (Read only for performance optimization)
-DROP POLICY IF EXISTS "AI cache is system readable" ON public.ai_cache;
-CREATE POLICY "AI cache is system readable" ON public.ai_cache FOR SELECT USING (true);
 
 -- Server Logs (Admin access only - placeholder allowing authenticated users)
 DROP POLICY IF EXISTS "Users can view their own server logs" ON public.server_logs;

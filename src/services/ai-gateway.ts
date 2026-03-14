@@ -2,7 +2,7 @@
 /**
  * @fileOverview AI Gateway Service (The Unified AI Service)
  * Provides a production-ready layer for managing AI request lifecycles.
- * Handles Rate Limiting, Retries, Logging, Caching, and Forensic Tracing.
+ * Handles Throttling, Retries, Caching, Model Fallback, and Forensic Tracing.
  */
 
 import { createClient } from "@/lib/supabase/server";
@@ -22,29 +22,31 @@ export interface AiTaskResult<T> {
   output: T;
   usage?: {
     promptTokens: number;
-    completion_tokens: number;
+    completionTokens: number;
   };
 }
 
+const MODEL_HIERARCHY = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-8b"];
+
 /**
- * Executes an AI task through the gateway with full production infrastructure protection.
+ * Executes an AI task through the gateway with fallback logic and user-level throttling.
  */
 export async function executeAiTask<T>(
   taskName: string,
-  task: () => Promise<AiTaskResult<T>>,
+  task: (modelId: string) => Promise<AiTaskResult<T>>,
   metadata: AiTaskMetadata = {}
 ): Promise<T> {
   const startTime = Date.now();
   const supabase = await createClient();
   
-  // 1. Resolve Effective User Context
+  // 1. Resolve User Context
   let effectiveUserId = metadata.userId;
   if (!effectiveUserId) {
     const { data: { session } } = await supabase.auth.getSession();
     effectiveUserId = session?.user?.id;
   }
 
-  // 2. Production Cache Check
+  // 2. Production Cache Layer
   if (metadata.useCache && metadata.inputForCache) {
     const inputHash = JSON.stringify(metadata.inputForCache);
     const { data: cachedResult } = await supabase
@@ -55,12 +57,12 @@ export async function executeAiTask<T>(
       .maybeSingle();
 
     if (cachedResult) {
-      console.log(`[AI SERVICE] Cache hit for ${taskName}`);
+      console.log(`[AI SERVICE] Cache hit: ${taskName}`);
       return cachedResult.result as T;
     }
   }
 
-  // 3. Gatekeeper: Rate Limit Enforcement (5 req/min)
+  // 3. User Throttle: Max 5 req/min
   if (effectiveUserId) {
     const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
     const { count } = await supabase
@@ -70,85 +72,89 @@ export async function executeAiTask<T>(
       .gt('created_at', oneMinuteAgo);
 
     if (count !== null && count >= 5) {
-      // Small UX Improvement: Friendly message for internal throttle
       const errorMsg = "AI is busy. Retrying in a few seconds…";
       await logAIError({
         userId: effectiveUserId,
-        error_type: 'GATEWAY_RATE_LIMIT',
-        message: "Internal 5req/min throttle hit",
-        payload: { taskName, metadata }
+        error_type: 'GATEWAY_THROTTLE',
+        message: "User hit 5req/min limit",
+        payload: { taskName }
       });
       throw new Error(errorMsg);
     }
   }
 
-  // 4. Execution Engine with Resilient Retries
-  try {
-    const { output, usage } = await retryAI(task);
-    const latency = Date.now() - startTime;
+  // 4. Execution Engine with Fallback & Retry
+  let lastError: any;
+  for (const modelId of MODEL_HIERARCHY) {
+    try {
+      console.log(`[AI SERVICE] Attempting ${taskName} with ${modelId}`);
+      
+      const { output, usage } = await retryAI(() => task(modelId));
+      const latency = Date.now() - startTime;
 
-    // 5. Success Telemetry (Standard & Forensic)
-    await logAIRequest({
-      userId: effectiveUserId,
-      model: metadata.model || "gemini-2.0-flash",
-      status: "success",
-      latency,
-      prompt_text: `Task: ${taskName} | Meta: ${JSON.stringify(metadata)}`,
-      response_text: JSON.stringify(output).substring(0, 2000),
-      prompt_tokens: usage?.promptTokens,
-      completion_tokens: usage?.completionTokens
-    });
-
-    if (metadata.jobId) {
-      await logAIJobTrace({
-        jobId: metadata.jobId,
-        model: metadata.model || "gemini-2.0-flash",
+      // Log Success
+      await logAIRequest({
+        userId: effectiveUserId,
+        model: modelId,
         status: "success",
         latency,
+        prompt_text: `Task: ${taskName}`,
+        response_text: JSON.stringify(output).substring(0, 1000),
         prompt_tokens: usage?.promptTokens,
         completion_tokens: usage?.completionTokens
       });
+
+      if (metadata.jobId) {
+        await logAIJobTrace({
+          jobId: metadata.jobId,
+          model: modelId,
+          status: "success",
+          latency,
+          prompt_tokens: usage?.promptTokens,
+          completion_tokens: usage?.completionTokens
+        });
+      }
+
+      // Update Cache
+      if (metadata.useCache && metadata.inputForCache) {
+        const inputHash = JSON.stringify(metadata.inputForCache);
+        await supabase.from('ai_cache').insert({
+          task_type: taskName,
+          input_hash: inputHash,
+          result: output as any,
+          user_id: effectiveUserId
+        });
+      }
+
+      return output;
+    } catch (error: any) {
+      lastError = error;
+      console.warn(`[AI SERVICE] Model ${modelId} failed for ${taskName}: ${error.message}`);
+      // If it's a non-retryable error or we exhausted retries for this model, try next hierarchy
+      continue;
     }
-
-    // 6. Persistence: Update Cache
-    if (metadata.useCache && metadata.inputForCache) {
-      const inputHash = JSON.stringify(metadata.inputForCache);
-      await supabase.from('ai_cache').insert({
-        task_type: taskName,
-        input_hash: inputHash,
-        result: output as any
-      });
-    }
-
-    return output;
-  } catch (error: any) {
-    const latency = Date.now() - startTime;
-    const rawErrorMessage = error.message || "Unknown Gateway Error";
-    
-    // Small UX Improvement: Map scary technical errors to friendly messages
-    let displayErrorMessage = rawErrorMessage;
-    if (rawErrorMessage.includes('429') || rawErrorMessage.includes('RESOURCE_EXHAUSTED')) {
-      displayErrorMessage = "AI is busy. Retrying in a few seconds…";
-    }
-
-    // 7. Failure Forensic Analysis (logs the raw error for admins)
-    await logAIError({
-      userId: effectiveUserId,
-      error_type: `AI_TASK_FAILURE_${taskName}`,
-      message: rawErrorMessage,
-      payload: { metadata, latency }
-    });
-
-    if (metadata.jobId) {
-      await logAIJobTrace({
-        jobId: metadata.jobId,
-        model: metadata.model || "gemini-2.0-flash",
-        status: "error",
-        latency,
-        error: rawErrorMessage
-      });
-    }
-
-    throw new Error(displayErrorMessage);
   }
+
+  // 5. Final Failure
+  const latency = Date.now() - startTime;
+  const friendlyError = "AI is busy. Retrying in a few seconds…";
+  
+  await logAIError({
+    userId: effectiveUserId,
+    error_type: `AI_TOTAL_FAILURE_${taskName}`,
+    message: lastError?.message || "All models exhausted",
+    payload: { latency }
+  });
+
+  if (metadata.jobId) {
+    await logAIJobTrace({
+      jobId: metadata.jobId,
+      model: "EXHAUSTED",
+      status: "error",
+      latency,
+      error: lastError?.message
+    });
+  }
+
+  throw new Error(friendlyError);
 }

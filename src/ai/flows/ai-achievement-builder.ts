@@ -33,8 +33,23 @@ export type AchievementBuilderOutput = z.infer<typeof AchievementBuilderOutputSc
 export async function buildAchievements(input: AchievementBuilderInput): Promise<AchievementBuilderOutput> {
   return executeAiTask(
     'achievement_builder',
-    async () => {
-      const { output, response } = await prompt(input);
+    async (modelId) => {
+      const { output, response } = await ai.generate({
+        model: `googleai/${modelId}`,
+        prompt: `Generate 3 high-impact CV achievements.
+
+CONTEXT:
+${input.rawWorkDescription}
+
+${input.existingBulletPoints ? `REFINEMENT TARGETS: ${input.existingBulletPoints.join('\n- ')}` : ''}
+
+RULES:
+1. Use strong action verbs.
+2. Focus on quantifiable results.
+3. Keep each statement concise.`,
+        output: { schema: AchievementBuilderOutputSchema },
+      });
+      
       return {
         output: output!,
         usage: {
@@ -44,45 +59,11 @@ export async function buildAchievements(input: AchievementBuilderInput): Promise
       };
     },
     { 
-      model: "gemini-2.0-flash",
       useCache: true,
       inputForCache: input
     }
   );
 }
-
-const prompt = ai.definePrompt({
-  name: 'achievementBuilderPrompt',
-  input: { schema: AchievementBuilderInputSchema },
-  output: { schema: AchievementBuilderOutputSchema },
-  prompt: `Generate 3 high-impact CV achievements.
-
-CONTEXT:
-{{{rawWorkDescription}}}
-
-{{#if existingBulletPoints}}
-REFINEMENT TARGETS:
-{{#each existingBulletPoints}}
-- {{{this}}}
-{{/each}}
-{{/if}}
-
-RULES:
-1. Use strong action verbs.
-2. Focus on quantifiable results.
-3. Keep each statement concise.`,
-});
-
-const achievementBuilderFlow = ai.defineFlow(
-  {
-    name: 'achievementBuilderFlow',
-    inputSchema: AchievementBuilderInputSchema,
-    outputSchema: AchievementBuilderOutputSchema,
-  },
-  async (input) => {
-    return buildAchievements(input);
-  }
-);
 
 /**
  * Server-Side Worker for Achievement Refinement

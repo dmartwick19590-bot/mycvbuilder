@@ -18,32 +18,24 @@ import { Progress } from "@/components/ui/progress"
 import { 
   Wand2, 
   Loader2, 
-  Copy, 
-  Check, 
-  AlertCircle, 
   Sparkles, 
   Target, 
   Layout, 
-  FileSearch, 
-  Lightbulb, 
-  Download, 
   ShieldCheck, 
-  Cpu, 
-  TrendingUp, 
-  Heart, 
   ZoomIn, 
   ZoomOut, 
-  RotateCcw,
   Layers,
   FileText,
   Monitor,
-  Briefcase,
-  XCircle,
   CheckCircle2,
   Clock,
-  Settings2,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  AlertCircle,
+  Download,
+  Heart,
+  TrendingUp,
+  Cpu
 } from "lucide-react"
 import { processQueuedJob } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
@@ -118,7 +110,6 @@ export default function GeneratorPage() {
   const [loading, setLoading] = useState(true)
   const [optimizedData, setOptimizedData] = useState<any>(null)
   const [viewMode, setViewMode] = useState<ViewMode>("visual")
-  const [copied, setCopied] = useState(false)
   const [zoom, setZoom] = useState(0.85)
   const { toast } = useToast()
 
@@ -211,7 +202,7 @@ export default function GeneratorPage() {
           clearInterval(pollingInterval.current)
           pollingInterval.current = null
         }
-        toast({ title: "Optimization failed", variant: "destructive", description: job.error || "Unknown error occurred." })
+        toast({ title: "Optimization failed", variant: "destructive", description: job.error || "AI is busy. Please try again later." })
       }
     } catch (error) {
       console.error("Polling error:", error)
@@ -219,7 +210,7 @@ export default function GeneratorPage() {
   }
 
   const handleRunOptimization = async () => {
-    if (!profile?.name) return
+    if (!profile?.name || generating) return
     
     setGenerating(true)
     setJobStatus('pending')
@@ -253,7 +244,7 @@ export default function GeneratorPage() {
       toast({ 
         title: "Submission Failed", 
         variant: "destructive", 
-        description: error instanceof Error ? error.message : "Internal error" 
+        description: error instanceof Error ? error.message : "AI is busy. Retrying in a few seconds..." 
       })
     }
   }
@@ -266,21 +257,12 @@ export default function GeneratorPage() {
     }
   }, [])
 
-  const handleCopyMarkdown = () => {
-    if (!optimizedData?.markdownContent) return
-    navigator.clipboard.writeText(optimizedData.markdownContent)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-    toast({ title: "Markdown copied" })
-  }
-
   const handleDownload = () => {
     window.print()
   }
 
   const handleZoomIn = () => setZoom(prev => Math.min(prev + 0.1, 1.5))
   const handleZoomOut = () => setZoom(prev => Math.max(prev - 0.1, 0.2))
-  const resetZoom = () => setZoom(isMobile ? 0.4 : 0.85)
 
   if (loading) {
     return (
@@ -520,13 +502,7 @@ export default function GeneratorPage() {
         </header>
 
         <DocumentViewer zoom={zoom} viewMode={viewMode}>
-           {viewMode === "markdown" ? (
-             <div className="bg-white rounded-2xl shadow-xl p-8 lg:p-16 prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm text-slate-600 w-full lg:w-[1000px] overflow-visible">
-               {optimizedData?.markdownContent || "# Optimization Required"}
-             </div>
-           ) : (
-             renderVisualTemplate()
-           )}
+           {renderVisualTemplate()}
 
            {generating && (
               <div className="fixed inset-0 lg:ml-[380px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center transition-opacity duration-300">
@@ -543,10 +519,10 @@ export default function GeneratorPage() {
                   <div className="space-y-2">
                     <h3 className="text-lg lg:text-xl font-black tracking-tight uppercase">
                       {jobStatus === 'pending' && "Job Pending"}
-                      {jobStatus === 'processing' && "AI Processing"}
+                      {jobStatus === 'processing' && "AI Thinking..."}
                     </h3>
                     <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">
-                      {jobStatus === 'processing' && "Synthesizing professional achievements..."}
+                      {jobStatus === 'processing' && "AI is busy. Retrying in a few seconds…"}
                     </p>
                     
                     {jobStatus === 'processing' && (

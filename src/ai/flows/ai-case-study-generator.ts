@@ -31,8 +31,24 @@ export type CaseStudyGeneratorOutput = z.infer<typeof CaseStudyGeneratorOutputSc
 export async function generateCaseStudy(input: CaseStudyGeneratorInput): Promise<CaseStudyGeneratorOutput> {
   return executeAiTask(
     'case_study_generation',
-    async () => {
-      const { output, response } = await caseStudyPrompt(input);
+    async (modelId) => {
+      const { output, response } = await ai.generate({
+        model: `googleai/${modelId}`,
+        prompt: `Generate a compressed professional Case Study.
+
+Project: ${input.projectName}
+Tech stack: ${input.techStack}
+
+Key work:
+${input.rawLogs.map(l => `- ${l}`).join('\n')}
+
+${input.existingProblem ? `Core Challenge: ${input.existingProblem}` : ''}
+${input.existingSolution ? `Core Architecture: ${input.existingSolution}` : ''}
+
+Craft a structured Case Study with Problem, Solution, and Outcome. Be extremely concise.`,
+        output: { schema: CaseStudyGeneratorOutputSchema },
+      });
+      
       return {
         output: output!,
         usage: {
@@ -42,43 +58,11 @@ export async function generateCaseStudy(input: CaseStudyGeneratorInput): Promise
       };
     },
     { 
-      model: "gemini-2.0-flash",
       useCache: true,
       inputForCache: input
     }
   );
 }
-
-const caseStudyPrompt = ai.definePrompt({
-  name: 'caseStudyPrompt',
-  input: { schema: CaseStudyGeneratorInputSchema },
-  output: { schema: CaseStudyGeneratorOutputSchema },
-  prompt: `Generate a compressed professional Case Study.
-
-Project: {{{projectName}}}
-Tech stack: {{{techStack}}}
-
-Key work:
-{{#each rawLogs}}
-- {{{this}}}
-{{/each}}
-
-{{#if existingProblem}}Core Challenge: {{{existingProblem}}}{{/if}}
-{{#if existingSolution}}Core Architecture: {{{existingSolution}}}{{/if}}
-
-Craft a structured Case Study with Problem, Solution, and Outcome. Be extremely concise.`,
-});
-
-const caseStudyGeneratorFlow = ai.defineFlow(
-  {
-    name: 'caseStudyGeneratorFlow',
-    inputSchema: CaseStudyGeneratorInputSchema,
-    outputSchema: CaseStudyGeneratorOutputSchema,
-  },
-  async (input) => {
-    return generateCaseStudy(input);
-  }
-);
 
 /**
  * Server-Side Worker for Case Study Generation
