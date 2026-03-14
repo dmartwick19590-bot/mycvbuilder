@@ -1,7 +1,6 @@
 'use server';
 /**
  * @fileOverview Individual Experience Achievement AI agent.
- * Optimized with Context Compression and Controller Caching.
  */
 
 import { ai } from '@/ai/genkit';
@@ -23,7 +22,7 @@ export type AchievementBuilderOutput = z.infer<typeof AchievementBuilderOutputSc
 /**
  * Builds impactful achievements using the AI Controller.
  */
-export async function buildAchievements(input: AchievementBuilderInput, options: { jobId?: string, forceRegenerate?: boolean } = {}): Promise<AchievementBuilderOutput> {
+export async function buildAchievements(input: AchievementBuilderInput, options: { jobId?: string, forceRegenerate?: boolean, experienceId?: string } = {}): Promise<AchievementBuilderOutput> {
   return executeAiTask(
     'achievement_builder',
     async (modelId) => {
@@ -53,7 +52,7 @@ RULES:
     },
     { 
       useCache: true,
-      inputForCache: input,
+      inputForCache: { ...input, experienceId: options.experienceId },
       jobId: options.jobId,
       forceRegenerate: options.forceRegenerate
     }
@@ -92,7 +91,7 @@ export async function processAchievementRefinementJob(jobId: string) {
     const result = await buildAchievements({
       rawWorkDescription: context,
       existingBulletPoints: exp.achievements || []
-    }, { jobId, forceRegenerate });
+    }, { jobId, forceRegenerate, experienceId });
 
     // 2. PERSIST
     await supabase

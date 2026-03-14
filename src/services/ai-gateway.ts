@@ -2,12 +2,13 @@
 /**
  * @fileOverview AI Gateway Service (The Unified AI Controller)
  * Provides a production-ready layer for managing AI request lifecycles.
- * Handles Caching, Throttling, Retries, Model Fallback, and Forensic Tracing.
+ * Handles SHA-256 Caching, Throttling, Retries, and Model Fallback.
  */
 
 import { createClient } from "@/lib/supabase/server";
 import { retryAI } from "@/lib/ai-retry";
 import { logAIRequest, logAIError, logAIJobTrace } from "@/lib/logger";
+import { createHash } from 'crypto';
 
 export interface AiTaskMetadata {
   userId?: string;
@@ -28,11 +29,11 @@ export interface AiTaskResult<T> {
 }
 
 // Hierarchical list of models to attempt in order of preference.
-// Standardized to currently supported Gemini production models to avoid 404s.
+// Standardized to supported production models to avoid 404s.
 const MODEL_HIERARCHY = ["gemini-2.0-flash", "gemini-1.5-flash"];
 
 /**
- * Executes an AI task through the gateway with fallback logic, user-level throttling, and persistent caching.
+ * Executes an AI task through the gateway with fallback logic, user-level throttling, and SHA-256 caching.
  */
 export async function executeAiTask<T>(
   taskName: string,
@@ -54,9 +55,11 @@ export async function executeAiTask<T>(
 
     if (!effectiveUserId) throw new Error("Unauthorized");
 
-    // 2. Production Cache Layer
+    // 2. Production Cache Layer (SHA-256 Hashing)
     if (metadata.useCache && metadata.inputForCache && !metadata.forceRegenerate) {
-      const inputHash = JSON.stringify(metadata.inputForCache);
+      const inputStr = JSON.stringify({ task: taskName, payload: metadata.inputForCache });
+      const inputHash = createHash('sha256').update(inputStr).digest('hex');
+
       const { data: cachedResult } = await supabase
         .from('ai_cache')
         .select('result')
@@ -80,16 +83,6 @@ export async function executeAiTask<T>(
     }
 
     // 3. User Guard: Parallel Job Lock & Throttle
-    const { count: activeJobs } = await supabase
-      .from('ai_jobs')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', effectiveUserId)
-      .eq('status', 'processing');
-
-    if (activeJobs && activeJobs > 0 && taskName === 'cv_full_optimization') {
-      throw new Error("Already processing a full CV optimization. Please wait.");
-    }
-
     const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
     const { count: recentReqs } = await supabase
       .from('ai_requests')
@@ -132,9 +125,11 @@ export async function executeAiTask<T>(
           });
         }
 
-        // Update Cache
+        // Update Cache with fresh SHA-256 hash
         if (metadata.useCache && metadata.inputForCache) {
-          const inputHash = JSON.stringify(metadata.inputForCache);
+          const inputStr = JSON.stringify({ task: taskName, payload: metadata.inputForCache });
+          const inputHash = createHash('sha256').update(inputStr).digest('hex');
+          
           await supabase.from('ai_cache').upsert({
             task_type: taskName,
             input_hash: inputHash,

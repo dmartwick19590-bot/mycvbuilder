@@ -27,7 +27,7 @@ export type ProjectSynthesisOutput = z.infer<typeof ProjectSynthesisOutputSchema
 /**
  * Executes consolidated project synthesis using the AI Gateway Controller.
  */
-export async function synthesizeProject(input: ProjectSynthesisInput, options: { jobId?: string, forceRegenerate?: boolean } = {}): Promise<ProjectSynthesisOutput> {
+export async function synthesizeProject(input: ProjectSynthesisInput, options: { jobId?: string, forceRegenerate?: boolean, projectId?: string } = {}): Promise<ProjectSynthesisOutput> {
   return executeAiTask(
     'project_synthesis',
     async (modelId) => {
@@ -58,7 +58,7 @@ TASK:
     },
     { 
       useCache: true,
-      inputForCache: input,
+      inputForCache: { ...input, projectId: options.projectId },
       jobId: options.jobId,
       forceRegenerate: options.forceRegenerate
     }
@@ -109,7 +109,7 @@ export async function processCaseStudyJob(jobId: string) {
       rawLogs: (logs || []).map(l => l.content.substring(0, 500)),
       existingProblem: project.problem_solved,
       existingSolution: project.solution
-    }, { jobId, forceRegenerate });
+    }, { jobId, forceRegenerate, projectId });
 
     // 3. PERSISTENCE
     await supabase
