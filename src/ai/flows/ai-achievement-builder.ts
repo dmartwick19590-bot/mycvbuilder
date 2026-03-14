@@ -34,10 +34,20 @@ export async function buildAchievements(input: AchievementBuilderInput): Promise
   return executeAiTask(
     'achievement_builder',
     async () => {
-      const { output } = await prompt(input);
-      return output!;
+      const { output, response } = await prompt(input);
+      return {
+        output: output!,
+        usage: {
+          promptTokens: response.usage.promptTokens,
+          completionTokens: response.usage.completionTokens
+        }
+      };
     },
-    { model: "gemini-2.0-flash" }
+    { 
+      model: "gemini-2.0-flash",
+      useCache: true,
+      inputForCache: input
+    }
   );
 }
 

@@ -1,8 +1,8 @@
 'use server';
 /**
- * @fileOverview AI Gateway Service
- * Provides a centralized layer for managing AI request lifecycles.
- * Handles Rate Limiting, Retries, Logging, and Forensic Tracing.
+ * @fileOverview AI Gateway Service (The Unified AI Service)
+ * Provides a production-ready layer for managing AI request lifecycles.
+ * Handles Rate Limiting, Retries, Logging, Caching, and Forensic Tracing.
  */
 
 import { createClient } from "@/lib/supabase/server";
@@ -14,14 +14,24 @@ export interface AiTaskMetadata {
   model?: string;
   jobId?: string;
   taskType?: string;
+  useCache?: boolean;
+  inputForCache?: any;
+}
+
+export interface AiTaskResult<T> {
+  output: T;
+  usage?: {
+    promptTokens: number;
+    completionTokens: number;
+  };
 }
 
 /**
- * Executes an AI task through the gateway with full infrastructure protection.
+ * Executes an AI task through the gateway with full production infrastructure protection.
  */
 export async function executeAiTask<T>(
   taskName: string,
-  task: () => Promise<T>,
+  task: () => Promise<AiTaskResult<T>>,
   metadata: AiTaskMetadata = {}
 ): Promise<T> {
   const startTime = Date.now();
@@ -34,7 +44,23 @@ export async function executeAiTask<T>(
     effectiveUserId = session?.user?.id;
   }
 
-  // 2. Gatekeeper: Rate Limit Enforcement (5 req/min)
+  // 2. Production Cache Check
+  if (metadata.useCache && metadata.inputForCache) {
+    const inputHash = JSON.stringify(metadata.inputForCache);
+    const { data: cachedResult } = await supabase
+      .from('ai_cache')
+      .select('result')
+      .eq('task_type', taskName)
+      .eq('input_hash', inputHash)
+      .maybeSingle();
+
+    if (cachedResult) {
+      console.log(`[AI SERVICE] Cache hit for ${taskName}`);
+      return cachedResult.result as T;
+    }
+  }
+
+  // 3. Gatekeeper: Rate Limit Enforcement (5 req/min)
   if (effectiveUserId) {
     const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
     const { count } = await supabase
@@ -55,19 +81,21 @@ export async function executeAiTask<T>(
     }
   }
 
-  // 3. Execution Engine with Resilient Retries
+  // 4. Execution Engine with Resilient Retries
   try {
-    const result = await retryAI(task);
+    const { output, usage } = await retryAI(task);
     const latency = Date.now() - startTime;
 
-    // 4. Success Telemetry (Standard & Forensic)
+    // 5. Success Telemetry (Standard & Forensic)
     await logAIRequest({
       userId: effectiveUserId,
       model: metadata.model || "gemini-2.0-flash",
       status: "success",
       latency,
       prompt_text: `Task: ${taskName} | Meta: ${JSON.stringify(metadata)}`,
-      response_text: JSON.stringify(result).substring(0, 2000) // Truncate response log
+      response_text: JSON.stringify(output).substring(0, 2000),
+      prompt_tokens: usage?.promptTokens,
+      completion_tokens: usage?.completionTokens
     });
 
     if (metadata.jobId) {
@@ -75,16 +103,28 @@ export async function executeAiTask<T>(
         jobId: metadata.jobId,
         model: metadata.model || "gemini-2.0-flash",
         status: "success",
-        latency
+        latency,
+        prompt_tokens: usage?.promptTokens,
+        completion_tokens: usage?.completionTokens
       });
     }
 
-    return result;
+    // 6. Persistence: Update Cache
+    if (metadata.useCache && metadata.inputForCache) {
+      const inputHash = JSON.stringify(metadata.inputForCache);
+      await supabase.from('ai_cache').insert({
+        task_type: taskName,
+        input_hash: inputHash,
+        result: output as any
+      });
+    }
+
+    return output;
   } catch (error: any) {
     const latency = Date.now() - startTime;
     const errorMessage = error.message || "Unknown Gateway Error";
 
-    // 5. Failure Forensic Analysis
+    // 7. Failure Forensic Analysis
     await logAIError({
       userId: effectiveUserId,
       error_type: `AI_TASK_FAILURE_${taskName}`,

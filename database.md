@@ -170,6 +170,16 @@ CREATE TABLE public.ai_logs (
  error text,
  created_at timestamp default now()
 );
+
+-- AI CACHE
+CREATE TABLE public.ai_cache (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  task_type TEXT NOT NULL,
+  input_hash TEXT NOT NULL,
+  result JSONB NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+);
+CREATE INDEX idx_ai_cache_hash ON public.ai_cache(input_hash, task_type);
 ```
 
 ## 2. Row Level Security (RLS)
@@ -189,6 +199,7 @@ ALTER TABLE public.ai_errors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.server_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ai_cache ENABLE ROW LEVEL SECURITY;
 
 -- Generic Policy for User Data
 DO $$ 
@@ -224,6 +235,10 @@ USING (
 -- Public Portfolio Access (Read Only for Projects)
 DROP POLICY IF EXISTS "Anyone can view projects for portfolio" ON public.projects;
 CREATE POLICY "Anyone can view projects for portfolio" ON public.projects FOR SELECT USING (true);
+
+-- AI Cache (Read only for performance optimization)
+DROP POLICY IF EXISTS "AI cache is system readable" ON public.ai_cache;
+CREATE POLICY "AI cache is system readable" ON public.ai_cache FOR SELECT USING (true);
 
 -- Server Logs (Admin access only - placeholder allowing authenticated users)
 DROP POLICY IF EXISTS "Users can view their own server logs" ON public.server_logs;

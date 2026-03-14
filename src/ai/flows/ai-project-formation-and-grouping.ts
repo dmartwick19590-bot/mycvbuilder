@@ -45,10 +45,20 @@ export async function aiProjectFormationAndGrouping(
   return executeAiTask(
     'project_formation',
     async () => {
-      const { output } = await aiProjectFormationAndGroupingPrompt(input);
-      return output!;
+      const { output, response } = await aiProjectFormationAndGroupingPrompt(input);
+      return {
+        output: output!,
+        usage: {
+          promptTokens: response.usage.promptTokens,
+          completionTokens: response.usage.completionTokens
+        }
+      };
     },
-    { model: "gemini-2.0-flash" }
+    { 
+      model: "gemini-2.0-flash",
+      useCache: true,
+      inputForCache: input
+    }
   );
 }
 

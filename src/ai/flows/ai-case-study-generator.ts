@@ -32,10 +32,20 @@ export async function generateCaseStudy(input: CaseStudyGeneratorInput): Promise
   return executeAiTask(
     'case_study_generation',
     async () => {
-      const { output } = await caseStudyPrompt(input);
-      return output!;
+      const { output, response } = await caseStudyPrompt(input);
+      return {
+        output: output!,
+        usage: {
+          promptTokens: response.usage.promptTokens,
+          completionTokens: response.usage.completionTokens
+        }
+      };
     },
-    { model: "gemini-2.0-flash" }
+    { 
+      model: "gemini-2.0-flash",
+      useCache: true,
+      inputForCache: input
+    }
   );
 }
 
