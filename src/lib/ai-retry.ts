@@ -1,6 +1,6 @@
 /**
  * @fileOverview A utility for retrying AI operations to handle transient failures or rate limits.
- * Enhanced to specifically handle 429 RESOURCE_EXHAUSTED errors with exponential backoff.
+ * Enhanced to specifically handle 429 RESOURCE_EXHAUSTED errors with substantial backoff.
  */
 
 export async function retryAI<T>(fn: () => Promise<T>, retries: number = 3): Promise<T> {
@@ -23,14 +23,15 @@ export async function retryAI<T>(fn: () => Promise<T>, retries: number = 3): Pro
       }
 
       if (isRateLimit) {
-        // Wait longer for rate limits (e.g. 5s, 10s, 15s)
-        const waitTime = 5000 * (i + 1);
-        console.warn(`[AI RETRY] Rate limit hit. Waiting ${waitTime}ms... (Attempt ${i + 1}/${retries})`);
+        // Gemini often requests ~45s wait. We'll use 15s, 30s, 45s progressive backoff.
+        // This is safe for background workers and helps "wait out" the free tier window.
+        const waitTime = 15000 * (i + 1);
+        console.warn(`[AI RETRY] Rate limit hit (429). Waiting ${waitTime}ms... (Attempt ${i + 1}/${retries})`);
         await new Promise((resolve) => setTimeout(resolve, waitTime));
         continue;
       }
 
-      // For other transient errors, wait 2 seconds before retrying
+      // For other transient errors (500, timeouts), wait 2 seconds before retrying
       await new Promise((resolve) => setTimeout(resolve, 2000));
     }
   }

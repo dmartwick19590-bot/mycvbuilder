@@ -38,6 +38,7 @@ export async function executeAiTask<T>(
 ): Promise<T> {
   const startTime = Date.now();
   const supabase = await createClient();
+  const friendlyError = "AI is busy. Retrying in a few seconds…";
   
   // 1. Resolve User Context
   let effectiveUserId = metadata.userId;
@@ -58,12 +59,12 @@ export async function executeAiTask<T>(
       .maybeSingle();
 
     if (cachedResult) {
-      console.log(`[AI SERVICE] Cache hit: ${taskName}`);
+      console.log(`[AI SERVICE] Cache hit for ${taskName}`);
       return cachedResult.result as T;
     }
   }
 
-  // 3. User Throttle: Max 5 req/min
+  // 3. User Throttle: Max 5 req/min (Local Gatekeeping)
   if (effectiveUserId) {
     const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
     const { count } = await supabase
@@ -73,7 +74,6 @@ export async function executeAiTask<T>(
       .gt('created_at', oneMinuteAgo);
 
     if (count !== null && count >= 5) {
-      const friendlyError = "AI is busy. Retrying in a few seconds…";
       await logAIError({
         userId: effectiveUserId,
         error_type: 'GATEWAY_THROTTLE',
@@ -100,7 +100,7 @@ export async function executeAiTask<T>(
         status: "success",
         latency,
         prompt_text: `Task: ${taskName}`,
-        response_text: JSON.stringify(output).substring(0, 1000),
+        response_text: JSON.stringify(output).substring(0, 500),
         prompt_tokens: usage?.promptTokens,
         completion_tokens: usage?.completionTokens
       });
@@ -131,19 +131,18 @@ export async function executeAiTask<T>(
     } catch (error: any) {
       lastError = error;
       console.warn(`[AI SERVICE] Model ${modelId} failed for ${taskName}: ${error.message}`);
-      // Continue to next model in hierarchy if it's a model-level failure
+      // If it's a non-retryable fatal error, we switch models in the next loop iteration
       continue;
     }
   }
 
-  // 5. Final Failure
-  const friendlyError = "AI is busy. Retrying in a few seconds…";
+  // 5. Final Failure after hierarchy exhaustion
   const latency = Date.now() - startTime;
   
   await logAIError({
     userId: effectiveUserId,
     error_type: `AI_TOTAL_FAILURE_${taskName}`,
-    message: lastError?.message || "All models exhausted",
+    message: lastError?.message || "All models and retries exhausted",
     payload: { latency }
   });
 
