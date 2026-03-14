@@ -2,7 +2,7 @@
 /**
  * @fileOverview Consolidated AI Optimization Engine.
  * Reduces 3 API calls into 1 unified professional synthesis task.
- * Protected by the AI Gateway Layer.
+ * Protected by the AI Gateway Layer with robust persistent caching.
  */
 
 import { ai } from '@/ai/genkit';
@@ -61,15 +61,26 @@ export type AiCvPortfolioGenerationInput = {
 };
 
 /**
- * Consolidates analysis, optimization, and scoring into ONE call.
+ * Consolidates analysis, optimization, and scoring into ONE call via the AI Gateway.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
+  // CRITICAL: Stable identifiers for caching
+  const cacheInput = {
+    targetRole: input.targetRole,
+    jobContent: input.jobDescription?.trim().substring(0, 1000), // High-signal fragment
+    style: input.style,
+    selectedIds: [
+      ...(input.experiences?.map(e => e.id) || []), 
+      ...(input.projects?.map(p => p.id) || [])
+    ].sort() // Sorted IDs ensure cache hit even if order changes in UI
+  };
+
   return executeAiTask(
     'cv_full_optimization',
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Career Architect. Analyze the provided Job Description and optimize the candidate's professional data into a high-performance CV.
+        prompt: `You are a Senior Career Architect. Analyze the provided Job Description and optimize the candidate's professional data.
 
 TARGET ROLE: ${input.targetRole || "Product Engineer"}
 JOB DESCRIPTION: ${input.jobDescription?.substring(0, 1500) || "Generic high-performance technical role."}
@@ -84,7 +95,7 @@ TASKS:
 2. Tailor the professional summary to include these keywords.
 3. Rewrite the achievements for the top 3 experiences using the X-Y-Z formula.
 4. Calculate an ATS Match Score (0-100%).
-5. Generate a markdown version of the result.
+5. Generate a final markdown version.
 
 RULES:
 - PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
@@ -102,11 +113,7 @@ RULES:
     },
     { 
       useCache: true, 
-      inputForCache: {
-        targetRole: input.targetRole,
-        jobHash: input.jobDescription?.length,
-        selectedIds: [...(input.experiences?.map(e => e.id) || []), ...(input.projects?.map(p => p.id) || [])]
-      }
+      inputForCache: cacheInput
     }
   );
 }

@@ -2,7 +2,7 @@
 /**
  * @fileOverview AI Gateway Service (The Unified AI Service)
  * Provides a production-ready layer for managing AI request lifecycles.
- * Handles Throttling, Retries, Caching, Model Fallback, and Forensic Tracing.
+ * Handles Caching, Throttling, Retries, Model Fallback, and Forensic Tracing.
  */
 
 import { createClient } from "@/lib/supabase/server";
@@ -29,7 +29,7 @@ export interface AiTaskResult<T> {
 const MODEL_HIERARCHY = ["gemini-2.0-flash", "gemini-1.5-flash"];
 
 /**
- * Executes an AI task through the gateway with fallback logic and user-level throttling.
+ * Executes an AI task through the gateway with fallback logic, user-level throttling, and persistent caching.
  */
 export async function executeAiTask<T>(
   taskName: string,
@@ -49,8 +49,9 @@ export async function executeAiTask<T>(
 
   if (!effectiveUserId) throw new Error("Unauthorized");
 
-  // 2. Production Cache Layer (Secured by User ID)
+  // 2. Production Cache Layer (Secured by User ID & Input Hash)
   if (metadata.useCache && metadata.inputForCache) {
+    // Generate a stable key for the cache
     const inputHash = JSON.stringify(metadata.inputForCache);
     const { data: cachedResult } = await supabase
       .from('ai_cache')
@@ -62,20 +63,31 @@ export async function executeAiTask<T>(
 
     if (cachedResult) {
       console.log(`[AI SERVICE] Cache hit for ${taskName}`);
+      
+      // Log Cache Hit for observability
+      await logAIRequest({
+        userId: effectiveUserId,
+        model: 'cache',
+        status: "success",
+        latency: Date.now() - startTime,
+        prompt_text: `Task: ${taskName} (CACHE HIT)`,
+        response_text: "Served from local persistent storage."
+      });
+
       return cachedResult.result as T;
     }
   }
 
   // 3. User Guard: Parallel Job Lock & Throttle
-  // Check if there are any other jobs currently processing for this user
   const { count: activeJobs } = await supabase
     .from('ai_jobs')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', effectiveUserId)
     .eq('status', 'processing');
 
-  if (activeJobs && activeJobs > 0 && taskName !== 'achievement_builder') {
-    throw new Error("Already processing another task. Please wait.");
+  // Prevent multiple heavy tasks running at once for the same user
+  if (activeJobs && activeJobs > 0 && taskName === 'cv_full_optimization') {
+    throw new Error("Already processing a full CV optimization. Please wait.");
   }
 
   const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
@@ -127,22 +139,24 @@ export async function executeAiTask<T>(
         });
       }
 
-      // Update Cache
+      // Update Cache for future identical requests
       if (metadata.useCache && metadata.inputForCache) {
         const inputHash = JSON.stringify(metadata.inputForCache);
-        await supabase.from('ai_cache').insert({
+        // Using upsert to prevent unique constraint conflicts if multiple workers finish same job
+        await supabase.from('ai_cache').upsert({
           task_type: taskName,
           input_hash: inputHash,
           result: output as any,
-          user_id: effectiveUserId
-        });
+          user_id: effectiveUserId,
+          created_at: new Date().toISOString()
+        }, { onConflict: 'task_type, input_hash, user_id' });
       }
 
       return output;
     } catch (error: any) {
       lastError = error;
       console.warn(`[AI SERVICE] Model ${modelId} failed for ${taskName}: ${error.message}`);
-      continue;
+      continue; // Try next model in hierarchy
     }
   }
 
