@@ -9,7 +9,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { retryAI } from "@/lib/ai-retry";
-import { logAIRequest, logAIError, logAIJobTrace } from "@/lib/logger";
+import { logAIRequest, logAIError, logAIJobTrace, logDebugAIRequest } from "@/lib/logger";
 import { createHash } from 'crypto';
 import { AI_MODEL } from "@/ai/config";
 
@@ -33,34 +33,49 @@ export interface AiTaskResult<T> {
 
 /**
  * AI Debug Middleware Wrapper
- * Logs the start, duration, and outcome of specific AI tasks.
+ * Logs the start, duration, and outcome of specific AI tasks to debug_ai_requests.
  */
-export async function debugAI<T>(taskName: string, fn: () => Promise<AiTaskResult<T>>, userId: string): Promise<AiTaskResult<T>> {
+export async function debugAI<T>(
+  taskName: string, 
+  fn: () => Promise<AiTaskResult<T>>, 
+  userId: string,
+  extra: any = {}
+): Promise<AiTaskResult<T>> {
   const start = Date.now();
   try {
     const result = await fn();
     const latency = Date.now() - start;
 
-    // Log step: Gemini API Response Success
-    await logAIRequest({
-      userId,
+    await logDebugAIRequest({
+      user_id: userId,
+      task: taskName,
       model: AI_MODEL,
+      latency_ms: latency,
       status: "success",
-      latency,
-      prompt_text: `[DEBUG_TRACE] Task: ${taskName} -> Step: API_RESPONSE`,
-      response_text: "Success"
+      input_tokens: result.usage?.promptTokens,
+      output_tokens: result.usage?.completionTokens,
+      trace_steps: [...(extra.traceSteps || []), { step: "GEMINI_RESPONSE", time: Date.now() }]
     });
 
     return result;
   } catch (error: any) {
     const latency = Date.now() - start;
     
-    // Log step: Gemini API Response Failure (Quota/Busy)
-    await logAIError({
-      userId,
-      error_type: `DEBUG_FAULT_${taskName.toUpperCase()}`,
-      message: `[TRACE: API_FAILURE] ${error.message}`,
-      payload: { latency_ms: latency }
+    // Extract quota info from common Gemini error formats if possible
+    const quotaInfo = error.message?.includes('quota') || error.message?.includes('429') 
+      ? { metric: "generate_content", limit: 0 } 
+      : {};
+
+    await logDebugAIRequest({
+      user_id: userId,
+      task: taskName,
+      model: AI_MODEL,
+      latency_ms: latency,
+      status: "failed",
+      error_message: error.message,
+      quota_metric: quotaInfo.metric,
+      quota_limit: quotaInfo.limit,
+      trace_steps: [...(extra.traceSteps || []), { step: "GEMINI_FAULT", time: Date.now(), error: error.message }]
     });
 
     throw error;
@@ -77,6 +92,7 @@ export async function executeAiTask<T>(
 ): Promise<T> {
   const startTime = Date.now();
   const friendlyError = "AI is busy. Retrying in a few seconds…";
+  const traceSteps: any[] = [{ step: "SERVER_ACTION", time: startTime }];
   
   try {
     const supabase = await createClient();
@@ -91,6 +107,7 @@ export async function executeAiTask<T>(
     if (!effectiveUserId) throw new Error("Unauthorized");
 
     // TRACE: Server Action Entry
+    traceSteps.push({ step: "AI_TASK_INIT", time: Date.now() });
     await logAIJobTrace({
       jobId: metadata.jobId || 'trace_' + Date.now(),
       model: AI_MODEL,
@@ -113,6 +130,7 @@ export async function executeAiTask<T>(
         .maybeSingle();
 
       if (cachedResult) {
+        traceSteps.push({ step: "CACHE_HIT", time: Date.now() });
         await logAIRequest({
           userId: effectiveUserId,
           model: 'cache',
@@ -135,20 +153,22 @@ export async function executeAiTask<T>(
       .gt('created_at', oneMinuteAgo);
 
     if (recentReqs !== null && recentReqs >= 10) {
+      traceSteps.push({ step: "THROTTLE_BLOCK", time: Date.now() });
       throw new Error(friendlyError);
     }
 
     // 4. Execution Engine with Retry & Debug Middleware
     try {
-      // TRACE: AI Task Entry (Attempting Gemini)
+      traceSteps.push({ step: "RETRY_PIPELINE_START", time: Date.now() });
+      
       const result = await retryAI(() => 
-        debugAI(taskName, () => task(AI_MODEL), effectiveUserId!)
+        debugAI(taskName, () => task(AI_MODEL), effectiveUserId!, { traceSteps })
       );
       
       const { output, usage } = result;
       const latency = Date.now() - startTime;
 
-      // Log Success
+      // Log Success to standard logs
       await logAIRequest({
         userId: effectiveUserId,
         model: AI_MODEL,

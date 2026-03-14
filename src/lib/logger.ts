@@ -100,3 +100,32 @@ export async function logAIJobTrace(data: {
     console.error("Failed to record AI job trace:", err)
   }
 }
+
+/**
+ * PROFESSIONAL AI DEBUG LOGGER
+ * Logs to the debug_ai_requests table for high-fidelity tracing.
+ */
+export async function logDebugAIRequest(data: {
+  user_id: string;
+  task: string;
+  model: string;
+  latency_ms: number;
+  status: string;
+  input_tokens?: number;
+  output_tokens?: number;
+  retry_count?: number;
+  quota_metric?: string;
+  quota_limit?: number;
+  error_message?: string;
+  trace_steps?: any[];
+}) {
+  try {
+    const supabase = await createClient();
+    await supabase.from("debug_ai_requests").insert({
+      ...data,
+      created_at: new Date().toISOString()
+    });
+  } catch (err) {
+    console.error("Failed to log debug AI request:", err);
+  }
+}

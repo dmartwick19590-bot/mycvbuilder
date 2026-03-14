@@ -13,7 +13,8 @@ import {
   UserCircle,
   Sparkles,
   ShieldCheck,
-  Bug
+  Bug,
+  Activity
 } from "lucide-react"
 
 import {

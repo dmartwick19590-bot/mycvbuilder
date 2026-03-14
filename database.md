@@ -184,6 +184,24 @@ CREATE TABLE public.ai_logs (
  error text,
  created_at timestamp default now()
 );
+
+-- PROFESSIONAL AI DEBUG TABLE
+CREATE TABLE public.debug_ai_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users(id),
+  task TEXT,
+  model TEXT,
+  input_tokens INT,
+  output_tokens INT,
+  latency_ms INT,
+  retry_count INT DEFAULT 0,
+  quota_metric TEXT,
+  quota_limit INT,
+  status TEXT,
+  error_message TEXT,
+  trace_steps JSONB DEFAULT '[]',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+);
 ```
 
 ## 2. Row Level Security (RLS)
@@ -204,6 +222,7 @@ ALTER TABLE public.ai_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.server_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_cache ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.debug_ai_requests ENABLE ROW LEVEL SECURITY;
 
 -- Generic Policy for User Data
 DO $$ 
@@ -214,7 +233,7 @@ BEGIN
         SELECT table_name 
         FROM information_schema.tables 
         WHERE table_schema = 'public' 
-        AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'certifications', 'languages', 'ai_jobs', 'ai_requests', 'ai_errors', 'ai_cache')
+        AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'certifications', 'languages', 'ai_jobs', 'ai_requests', 'ai_errors', 'ai_cache', 'debug_ai_requests')
     LOOP
         EXECUTE format('DROP POLICY IF EXISTS "Users can manage their own %I" ON public.%I;', t, t);
         EXECUTE format('CREATE POLICY "Users can manage their own %I" ON public.%I FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);', t, t);
@@ -256,4 +275,5 @@ CREATE INDEX idx_ai_jobs_user_id ON public.ai_jobs(user_id);
 CREATE INDEX idx_ai_jobs_status ON public.ai_jobs(status);
 CREATE INDEX idx_ai_errors_created_at ON public.ai_errors(created_at DESC);
 CREATE INDEX idx_ai_logs_job_id ON public.ai_logs(job_id);
+CREATE INDEX idx_debug_ai_requests_user_id ON public.debug_ai_requests(user_id);
 ```
