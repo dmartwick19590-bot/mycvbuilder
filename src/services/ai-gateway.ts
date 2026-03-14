@@ -28,7 +28,8 @@ export interface AiTaskResult<T> {
 }
 
 // Hierarchical list of models to attempt in order of preference.
-const MODEL_HIERARCHY = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-8b"];
+// Standardized to currently supported Gemini production models.
+const MODEL_HIERARCHY = ["gemini-2.0-flash", "gemini-1.5-flash"];
 
 /**
  * Executes an AI task through the gateway with fallback logic, user-level throttling, and persistent caching.

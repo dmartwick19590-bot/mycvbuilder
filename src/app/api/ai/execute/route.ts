@@ -40,10 +40,12 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: `Unsupported AI task: ${task}` }, { status: 400 });
     }
 
-    // Ensure result is serializable
+    // Ensure result is serializable and not undefined
+    const serializableResult = result ? JSON.parse(JSON.stringify(result)) : {};
+
     return NextResponse.json({ 
       success: true, 
-      result: JSON.parse(JSON.stringify(result)) 
+      result: serializableResult
     });
   } catch (error: any) {
     console.error(`[API AI ERROR]`, error.message);
