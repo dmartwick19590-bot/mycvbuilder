@@ -1,9 +1,9 @@
 /**
  * @fileOverview Hardened AI Retry & Backoff Utility.
- * Explicitly waits for Gemini quota reset windows (45s) on 429 errors.
+ * Optimized to prevent quota exhaustion by introducing significant delays.
  */
 
-export async function retryAI<T>(fn: () => Promise<T>, retries: number = 3): Promise<T> {
+export async function retryAI<T>(fn: () => Promise<T>, retries: number = 2): Promise<T> {
   for (let i = 0; i < retries; i++) {
     try {
       return await fn();
@@ -19,16 +19,10 @@ export async function retryAI<T>(fn: () => Promise<T>, retries: number = 3): Pro
         throw error;
       }
 
-      if (isRateLimit) {
-        // Standard Gemini reset window is ~45s.
-        const waitTime = 45000; 
-        console.warn(`[AI RETRY] Rate limit (429) detected. Waiting 45s for reset... (Attempt ${i + 1}/${retries})`);
-        await new Promise((resolve) => setTimeout(resolve, waitTime));
-        continue;
-      }
-
-      // Transient errors wait 3s
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+      // Add delay before retry as per technical instructions (5000ms)
+      const waitTime = 5000;
+      console.warn(`[AI RETRY] ${isRateLimit ? 'Rate limit' : 'Error'} detected. Waiting ${waitTime}ms before attempt ${i + 2}/${retries}...`);
+      await new Promise((resolve) => setTimeout(resolve, waitTime));
     }
   }
   throw new Error("AI Retry Exhausted");

@@ -28,7 +28,7 @@ export interface AiTaskResult<T> {
 }
 
 // Hierarchical list of models to attempt in order of preference.
-// Standardized to currently supported Gemini production models.
+// Standardized to currently supported Gemini production models to avoid 404s.
 const MODEL_HIERARCHY = ["gemini-2.0-flash", "gemini-1.5-flash"];
 
 /**
