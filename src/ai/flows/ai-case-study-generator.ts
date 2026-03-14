@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview An AI agent for generating structured case studies from project data and work logs.
- * Optimized with Entity-Level Caching and Prompt Compression.
+ * Optimized with Entity-Level Caching, Prompt Compression, and Forced Regeneration support.
  */
 
 import { ai } from '@/ai/genkit';
@@ -28,7 +28,7 @@ export type CaseStudyGeneratorOutput = z.infer<typeof CaseStudyGeneratorOutputSc
 /**
  * Generates a case study narrative using the AI Gateway.
  */
-export async function generateCaseStudy(input: CaseStudyGeneratorInput): Promise<CaseStudyGeneratorOutput> {
+export async function generateCaseStudy(input: CaseStudyGeneratorInput, bypassCache = false): Promise<CaseStudyGeneratorOutput> {
   return executeAiTask(
     'case_study_generation',
     async (modelId) => {
@@ -58,7 +58,7 @@ Craft a structured Case Study with Problem, Solution, and Outcome. Be extremely 
       };
     },
     { 
-      useCache: true,
+      useCache: !bypassCache,
       inputForCache: input
     }
   );
@@ -66,7 +66,7 @@ Craft a structured Case Study with Problem, Solution, and Outcome. Be extremely 
 
 /**
  * Server-Side Worker for Case Study Generation
- * IMPLEMENTS ENTITY-LEVEL CACHE: Checks project table before calling AI.
+ * IMPLEMENTS ENTITY-LEVEL CACHE & REGENERATION: Checks project table unless forced.
  */
 export async function processCaseStudyJob(jobId: string) {
   const supabase = await createClient();
@@ -81,13 +81,13 @@ export async function processCaseStudyJob(jobId: string) {
 
     if (fetchError || !job) throw new Error("Could not claim job.");
 
-    const { projectId } = job.payload as any;
+    const { projectId, forceRegenerate } = job.payload as any;
     const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
     
     if (!project) throw new Error("Project not found.");
 
-    // 1. ENTITY-LEVEL CACHE CHECK: If already generated and user hasn't cleared it, use existing.
-    if (project.problem_solved && project.solution && project.ai_generated_at) {
+    // 1. ENTITY-LEVEL CACHE CHECK: Skip if forced
+    if (!forceRegenerate && project.problem_solved && project.solution && project.ai_generated_at) {
       console.log(`[AI WORKER] Entity-level cache hit for project: ${projectId}`);
       await supabase
         .from('ai_jobs')
@@ -114,7 +114,7 @@ export async function processCaseStudyJob(jobId: string) {
       rawLogs: (logs || []).map(l => l.content.substring(0, 400)),
       existingProblem: project.problem_solved,
       existingSolution: project.solution
-    });
+    }, forceRegenerate);
 
     // 3. DURABLE PERSISTENCE: Update the target entity immediately
     await supabase

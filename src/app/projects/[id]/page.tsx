@@ -19,7 +19,8 @@ import {
   CheckCircle2,
   Sparkles,
   Eye,
-  Clock
+  Clock,
+  RotateCcw
 } from "lucide-react"
 import Link from "next/link"
 import { processAchievementRefinementJob } from "@/ai/flows/ai-achievement-builder"
@@ -77,7 +78,6 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       setJobStatus(job.status)
 
       if (job.status === 'completed' && job.result) {
-        // Result is already persisted by the worker in background
         setIsRefining(false)
         setIsGeneratingCaseStudy(false)
         setActiveJobId(null)
@@ -88,7 +88,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           pollingInterval.current = null
         }
         
-        fetchData() // Refresh UI with latest persistent data
+        fetchData()
         toast({ title: type === 'refinement' ? "Bullets Refined" : "Case Study Generated" })
       } else if (job.status === 'failed') {
         setIsRefining(false)
@@ -106,12 +106,12 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     }
   }
 
-  const handleRefineWithAI = async () => {
+  const handleRefineWithAI = async (force = false) => {
     if (!project) return
     setIsRefining(true)
     setJobStatus('pending')
     try {
-      const jobId = await createAIJob('achievement_refinement', { projectId: id })
+      const jobId = await createAIJob('achievement_refinement', { projectId: id, forceRegenerate: force })
       setActiveJobId(jobId)
       processAchievementRefinementJob(jobId).catch(err => console.error(err))
       
@@ -124,7 +124,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     }
   }
 
-  const handleGenerateCaseStudy = async () => {
+  const handleGenerateCaseStudy = async (force = false) => {
     if (!project) return
     if (projectLogs.length < 2) {
       toast({ title: "More context needed", description: "Add at least 2 work logs.", variant: "destructive" })
@@ -134,7 +134,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     setIsGeneratingCaseStudy(true)
     setJobStatus('pending')
     try {
-      const jobId = await createAIJob('case_study_generation', { projectId: id })
+      const jobId = await createAIJob('case_study_generation', { projectId: id, forceRegenerate: force })
       setActiveJobId(jobId)
       processCaseStudyJob(jobId).catch(err => console.error(err))
 
@@ -154,6 +154,8 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   )
 
   const isAnyAIPunning = isRefining || isGeneratingCaseStudy
+  const hasCaseStudy = project.problemSolved || project.solution
+  const hasAchievements = project.achievements.length > 0
 
   return (
     <div className="container mx-auto max-w-5xl p-6 space-y-8 pb-20">
@@ -207,7 +209,6 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         </div>
       </header>
 
-      {/* AI Processing Overlay */}
       {isAnyAIPunning && (
         <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 flex flex-col items-center gap-4 text-center animate-in fade-in slide-in-from-top-2">
           <div className="relative">
@@ -225,7 +226,6 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       )}
 
       <div className="grid gap-12 lg:grid-cols-5">
-        {/* Left Column: Work Logs History */}
         <section className="lg:col-span-2 space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="font-headline text-xl font-bold flex items-center gap-2">
@@ -260,11 +260,9 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           </div>
         </section>
 
-        {/* Right Column: Case Study & AI Generation */}
         <section className="lg:col-span-3 space-y-10">
-          {/* Case Study Summary */}
           <Card className="glass-card border-white/10 bg-white/5">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-6">
+            <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between space-y-4 sm:space-y-0 pb-6">
               <div className="space-y-1">
                 <CardTitle className="text-lg font-headline">Case Study Narrative</CardTitle>
                 <CardDescription>Problem & Solution definitions</CardDescription>
@@ -272,12 +270,15 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="border-primary/20 text-primary hover:bg-primary/10"
-                onClick={handleGenerateCaseStudy}
+                className={cn(
+                  "border-primary/20 text-primary hover:bg-primary/10",
+                  hasCaseStudy && "bg-primary/5 border-primary/40"
+                )}
+                onClick={() => handleGenerateCaseStudy(hasCaseStudy)}
                 disabled={isAnyAIPunning || projectLogs.length < 2}
               >
-                {isGeneratingCaseStudy ? <Loader2 className="h-3 w-3 animate-spin mr-2" /> : <Sparkles className="h-3 w-3 mr-2" />}
-                Generate Case Study
+                {isGeneratingCaseStudy ? <Loader2 className="h-3 w-3 animate-spin mr-2" /> : (hasCaseStudy ? <RotateCcw className="h-3 w-3 mr-2" /> : <Sparkles className="h-3 w-3 mr-2" />)}
+                {hasCaseStudy ? "Regenerate" : "Generate Case Study"}
               </Button>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -299,7 +300,6 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             </CardContent>
           </Card>
 
-          {/* CV Bullets */}
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-xl font-bold flex items-center gap-2">
@@ -308,16 +308,19 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               </h2>
               <Button 
                 size="sm" 
-                className="bg-accent text-accent-foreground hover:bg-accent/90"
-                onClick={handleRefineWithAI}
+                className={cn(
+                  "bg-accent text-accent-foreground hover:bg-accent/90",
+                  hasAchievements && "bg-white/5 border border-accent/40 text-accent hover:bg-accent/10"
+                )}
+                onClick={() => handleRefineWithAI(hasAchievements)}
                 disabled={isAnyAIPunning || projectLogs.length === 0}
               >
                 {isRefining ? (
                   <Loader2 className="mr-2 h-3 w-3 animate-spin" />
                 ) : (
-                  <Wand2 className="mr-2 h-3 w-3" />
+                  hasAchievements ? <RotateCcw className="mr-2 h-3 w-3" /> : <Wand2 className="mr-2 h-3 w-3" />
                 )}
-                {project.achievements.length > 0 ? "Regenerate" : "Generate Bullets"}
+                {hasAchievements ? "Regenerate" : "Generate Bullets"}
               </Button>
             </div>
 

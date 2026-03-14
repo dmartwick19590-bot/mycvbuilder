@@ -66,9 +66,11 @@ import {
   BookOpen,
   LayoutGrid,
   MapPin,
-  Clock
+  Clock,
+  RotateCcw
 } from "lucide-react"
 import { processAchievementRefinementJob } from "@/ai/flows/ai-achievement-builder"
+import { cn } from "@/lib/utils"
 
 const SKILL_CATEGORIES: SkillCategory[] = [
   'Frontend', 'Backend', 'Mobile', 'Database', 'DevOps', 'Tools', 'Soft Skills', 'Other'
@@ -127,31 +129,11 @@ export default function ProfilePage() {
     employmentType: 'Full-time'
   })
   
-  // Additional States
-  const [newCert, setNewCert] = useState<Partial<Certification>>({
-    name: "",
-    issuer: "",
-    issueDate: ""
-  })
-  const [newLang, setNewLang] = useState<Partial<Language>>({ 
-    name: "",
-    proficiency: 'Conversational' 
-  })
-  const [newAward, setNewAward] = useState<Partial<Award>>({
-    title: "",
-    issuer: "",
-    date: ""
-  })
-  const [newVol, setNewVol] = useState<Partial<VolunteerWork>>({
-    organization: "",
-    role: "",
-    startDate: ""
-  })
-  const [newPub, setNewPub] = useState<Partial<Publication>>({
-    title: "",
-    publisher: "",
-    date: ""
-  })
+  const [newCert, setNewCert] = useState<Partial<Certification>>({ name: "", issuer: "", issueDate: "" })
+  const [newLang, setNewLang] = useState<Partial<Language>>({ name: "", proficiency: 'Conversational' })
+  const [newAward, setNewAward] = useState<Partial<Award>>({ title: "", issuer: "", date: "" })
+  const [newVol, setNewVol] = useState<Partial<VolunteerWork>>({ organization: "", role: "", startDate: "" })
+  const [newPub, setNewPub] = useState<Partial<Publication>>({ title: "", publisher: "", date: "" })
 
   const [isRefining, setIsRefining] = useState<string | null>(null)
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
@@ -188,7 +170,6 @@ export default function ProfilePage() {
     }
   }, [])
 
-  // Memoized grouped skills calculation
   const groupedSkills = useMemo(() => {
     return skills.reduce((acc, skill) => {
       const category = skill.category || 'Other'
@@ -209,7 +190,7 @@ export default function ProfilePage() {
       if (!job) return
 
       if (job.status === 'completed' && job.result) {
-        await updateWorkExperience(expId, { achievements: job.result.achievementStatements })
+        await updateWorkExperience(expId, { achievements: job.result.achievementStatements, aiGeneratedAt: new Date().toISOString() })
         setIsRefining(null)
         if (pollingInterval.current) clearInterval(pollingInterval.current)
         fetchData()
@@ -224,10 +205,10 @@ export default function ProfilePage() {
     }
   }
 
-  const handleRefineExperience = async (exp: WorkExperience) => {
+  const handleRefineExperience = async (exp: WorkExperience, force = false) => {
     setIsRefining(exp.id)
     try {
-      const jobId = await createAIJob('achievement_refinement', { experienceId: exp.id })
+      const jobId = await createAIJob('achievement_refinement', { experienceId: exp.id, forceRegenerate: force })
       processAchievementRefinementJob(jobId).catch(err => console.error(err))
       
       if (pollingInterval.current) clearInterval(pollingInterval.current)
@@ -238,7 +219,6 @@ export default function ProfilePage() {
     }
   }
 
-  // --- CRUD Handlers ---
   const handleAddEdu = async () => {
     if (!newEdu.institution || !newEdu.degree) return
     const edu: Education = {
@@ -254,15 +234,7 @@ export default function ProfilePage() {
     }
     await saveEducation(edu)
     setEducation([edu, ...education])
-    setNewEdu({ 
-      institution: "",
-      degree: "",
-      field: "",
-      startDate: "",
-      endDate: "",
-      current: false, 
-      achievements: [] 
-    })
+    setNewEdu({ institution: "", degree: "", field: "", startDate: "", endDate: "", current: false, achievements: [] })
     toast({ title: "Education added" })
   }
 
@@ -297,18 +269,7 @@ export default function ProfilePage() {
     }
     await saveWorkExperience(exp)
     setExperiences([exp, ...experiences])
-    setNewExp({ 
-      company: "",
-      role: "",
-      location: "",
-      startDate: "",
-      endDate: "",
-      description: "",
-      current: false, 
-      achievements: [], 
-      technologies: [], 
-      employmentType: 'Full-time' 
-    })
+    setNewExp({ company: "", role: "", location: "", startDate: "", endDate: "", description: "", current: false, achievements: [], technologies: [], employmentType: 'Full-time' })
     toast({ title: "Experience added" })
   }
 
@@ -432,38 +393,51 @@ export default function ProfilePage() {
           </Card>
           
           <div className="space-y-4">
-            {experiences.map(exp => (
-              <Card key={exp.id} className="glass-card border-l-4 border-l-primary">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <div className="space-y-1">
-                    <CardTitle className="text-xl font-bold">{exp.role}</CardTitle>
-                    <CardDescription className="flex items-center gap-3 text-foreground/70 font-medium">
-                      <span className="text-primary font-bold">{exp.company}</span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {exp.startDate} – {exp.endDate || 'Present'}</span>
-                      {exp.location && <span>• {exp.location}</span>}
-                    </CardDescription>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => handleRefineExperience(exp)} disabled={isRefining === exp.id} className="border-primary/20 text-primary hover:bg-primary/5">
-                      {isRefining === exp.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />} Refine Bullets
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => { deleteWorkExperience(exp.id); setExperiences(experiences.filter(e => e.id !== exp.id)) }} className="text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button>
-                  </div>
-                </CardHeader>
-                {exp.achievements.length > 0 && (
-                  <CardContent className="pt-4 border-t border-white/5">
-                    <ul className="space-y-2">
-                      {exp.achievements.map((a, i) => (
-                        <li key={i} className="text-sm flex gap-3 text-foreground/80 leading-relaxed">
-                          <span className="text-primary mt-1">•</span> {a}
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                )}
-              </Card>
-            ))}
+            {experiences.map(exp => {
+              const hasAchievements = exp.achievements.length > 0;
+              return (
+                <Card key={exp.id} className="glass-card border-l-4 border-l-primary">
+                  <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 gap-4">
+                    <div className="space-y-1">
+                      <CardTitle className="text-xl font-bold">{exp.role}</CardTitle>
+                      <CardDescription className="flex items-center gap-3 text-foreground/70 font-medium flex-wrap">
+                        <span className="text-primary font-bold">{exp.company}</span>
+                        <span>•</span>
+                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {exp.startDate} – {exp.endDate || 'Present'}</span>
+                        {exp.location && <span>• {exp.location}</span>}
+                      </CardDescription>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => handleRefineExperience(exp, hasAchievements)} 
+                        disabled={isRefining === exp.id} 
+                        className={cn(
+                          "border-primary/20 text-primary hover:bg-primary/5",
+                          hasAchievements && "bg-primary/5 border-primary/40"
+                        )}
+                      >
+                        {isRefining === exp.id ? <Loader2 className="h-4 w-4 animate-spin" /> : (hasAchievements ? <RotateCcw className="h-4 w-4 mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />)}
+                        {hasAchievements ? "Regenerate" : "Refine Bullets"}
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => { deleteWorkExperience(exp.id); setExperiences(experiences.filter(e => e.id !== exp.id)) }} className="text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  </CardHeader>
+                  {exp.achievements.length > 0 && (
+                    <CardContent className="pt-4 border-t border-white/5">
+                      <ul className="space-y-2">
+                        {exp.achievements.map((a, i) => (
+                          <li key={i} className="text-sm flex gap-3 text-foreground/80 leading-relaxed">
+                            <span className="text-primary mt-1">•</span> {a}
+                          </li>
+                        ))}
+                      </ul>
+                    </CardContent>
+                  )}
+                </Card>
+              )
+            })}
           </div>
         </TabsContent>
 
