@@ -6,7 +6,7 @@ import { aiProjectFormationAndGrouping } from "@/ai/flows/ai-project-formation-a
 
 /**
  * Production-Ready Unified AI Execution Endpoint
- * Follows the Pattern: UI -> /api/ai/execute -> AI Service -> Gemini
+ * Ensures consistent JSON responses even on failure.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -14,13 +14,14 @@ export async function POST(req: NextRequest) {
     const { data: { session } } = await supabase.auth.getSession();
 
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const { task, payload } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const { task, payload } = body;
 
     if (!task || !payload) {
-      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Invalid request payload" }, { status: 400 });
     }
 
     let result;
@@ -30,19 +31,22 @@ export async function POST(req: NextRequest) {
         result = await buildAchievements(payload);
         break;
       case 'case_study_generation':
-        // Ensure we call the correct function name exported from the flow
         result = await synthesizeProject(payload);
         break;
       case 'project_formation':
         result = await aiProjectFormationAndGrouping(payload);
         break;
       default:
-        return NextResponse.json({ error: `Unsupported AI task: ${task}` }, { status: 400 });
+        return NextResponse.json({ success: false, error: `Unsupported AI task: ${task}` }, { status: 400 });
     }
 
-    return NextResponse.json({ success: true, result });
+    // Ensure result is serializable
+    return NextResponse.json({ 
+      success: true, 
+      result: JSON.parse(JSON.stringify(result)) 
+    });
   } catch (error: any) {
-    console.error(`[API AI ERROR]`, error);
+    console.error(`[API AI ERROR]`, error.message);
     return NextResponse.json({ 
       success: false, 
       error: error.message || "Internal AI Execution Fault" 

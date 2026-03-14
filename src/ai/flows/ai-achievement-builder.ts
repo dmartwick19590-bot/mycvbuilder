@@ -67,14 +67,14 @@ export async function processAchievementRefinementJob(jobId: string) {
   const supabase = await createClient();
   
   try {
-    const { data: job } = await supabase
+    const { data: job, error: claimError } = await supabase
       .from('ai_jobs')
       .update({ status: 'processing', updated_at: new Date().toISOString() })
       .eq('id', jobId)
       .select('*')
       .single();
 
-    if (!job) throw new Error("Job not claimed.");
+    if (claimError || !job) throw new Error("Job not found or claimed.");
 
     const { experienceId, forceRegenerate } = job.payload as any;
     const { data: exp } = await supabase.from('work_experience').select('*').eq('id', experienceId).single();
@@ -110,6 +110,6 @@ export async function processAchievementRefinementJob(jobId: string) {
   } catch (error: any) {
     console.error("Achievement worker failed:", error);
     await supabase.from('ai_jobs').update({ status: 'failed', error: error.message }).eq('id', jobId);
-    return { success: false };
+    return { success: false, error: error.message };
   }
 }

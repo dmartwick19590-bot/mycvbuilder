@@ -1,8 +1,6 @@
 'use server';
 /**
  * @fileOverview Consolidated Project Synthesis AI agent.
- * Generates Case Studies AND CV Achievements in a single prompt to minimize API calls.
- * Implements Entity-Level Caching and Persistence.
  */
 
 import { ai } from '@/ai/genkit';
@@ -69,7 +67,6 @@ TASK:
 
 /**
  * Server-Side Worker for Project Synthesis
- * Implementation: CHECK CACHE -> CALL GATEWAY -> PERSIST -> RETURN
  */
 export async function processCaseStudyJob(jobId: string) {
   const supabase = await createClient();
@@ -91,7 +88,6 @@ export async function processCaseStudyJob(jobId: string) {
 
     // 1. ENTITY-LEVEL CACHE CHECK
     if (!forceRegenerate && project.problem_solved && project.ai_generated_at) {
-      console.log(`[WORKER] Entity cache hit: ${projectId}`);
       await supabase.from('ai_jobs').update({ 
         status: 'completed', 
         result: { problem: project.problem_solved, solution: project.solution, achievements: project.achievements, cached: true } 
@@ -99,7 +95,7 @@ export async function processCaseStudyJob(jobId: string) {
       return { success: true };
     }
 
-    // 2. CONTEXT COMPRESSION (Top 3 logs)
+    // 2. CONTEXT COMPRESSION
     const { data: logs } = await supabase
       .from('work_logs')
       .select('content')
@@ -129,17 +125,13 @@ export async function processCaseStudyJob(jobId: string) {
     // 4. FINISH
     await supabase
       .from('ai_jobs')
-      .update({ 
-        status: 'completed', 
-        result, 
-        updated_at: new Date().toISOString() 
-      })
+      .update({ status: 'completed', result, updated_at: new Date().toISOString() })
       .eq('id', jobId);
 
     return { success: true };
   } catch (error: any) {
     console.error("Project synthesis worker failed:", error);
     await supabase.from('ai_jobs').update({ status: 'failed', error: error.message }).eq('id', jobId);
-    return { success: false };
+    return { success: false, error: error.message };
   }
 }

@@ -39,126 +39,130 @@ export async function executeAiTask<T>(
   metadata: AiTaskMetadata = {}
 ): Promise<T> {
   const startTime = Date.now();
-  const supabase = await createClient();
   const friendlyError = "AI is busy. Retrying in a few seconds…";
   
-  // 1. Resolve User Context
-  let effectiveUserId = metadata.userId;
-  if (!effectiveUserId) {
-    const { data: { session } } = await supabase.auth.getSession();
-    effectiveUserId = session?.user?.id;
-  }
-
-  if (!effectiveUserId) throw new Error("Unauthorized");
-
-  // 2. Production Cache Layer (Secured by User ID & Input Hash)
-  if (metadata.useCache && metadata.inputForCache && !metadata.forceRegenerate) {
-    const inputHash = JSON.stringify(metadata.inputForCache);
-    const { data: cachedResult } = await supabase
-      .from('ai_cache')
-      .select('result')
-      .eq('task_type', taskName)
-      .eq('input_hash', inputHash)
-      .eq('user_id', effectiveUserId)
-      .maybeSingle();
-
-    if (cachedResult) {
-      await logAIRequest({
-        userId: effectiveUserId,
-        model: 'cache',
-        status: "success",
-        latency: Date.now() - startTime,
-        prompt_text: `Task: ${taskName} (CACHE HIT)`,
-        response_text: "Served from local persistent storage."
-      });
-
-      return cachedResult.result as T;
+  try {
+    const supabase = await createClient();
+    
+    // 1. Resolve User Context
+    let effectiveUserId = metadata.userId;
+    if (!effectiveUserId) {
+      const { data: { session } } = await supabase.auth.getSession();
+      effectiveUserId = session?.user?.id;
     }
-  }
 
-  // 3. User Guard: Parallel Job Lock & Throttle
-  const { count: activeJobs } = await supabase
-    .from('ai_jobs')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', effectiveUserId)
-    .eq('status', 'processing');
+    if (!effectiveUserId) throw new Error("Unauthorized");
 
-  if (activeJobs && activeJobs > 0 && taskName === 'cv_full_optimization') {
-    throw new Error("Already processing a full CV optimization. Please wait.");
-  }
+    // 2. Production Cache Layer
+    if (metadata.useCache && metadata.inputForCache && !metadata.forceRegenerate) {
+      const inputHash = JSON.stringify(metadata.inputForCache);
+      const { data: cachedResult } = await supabase
+        .from('ai_cache')
+        .select('result')
+        .eq('task_type', taskName)
+        .eq('input_hash', inputHash)
+        .eq('user_id', effectiveUserId)
+        .maybeSingle();
 
-  const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
-  const { count: recentReqs } = await supabase
-    .from('ai_requests')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', effectiveUserId)
-    .gt('created_at', oneMinuteAgo);
+      if (cachedResult) {
+        await logAIRequest({
+          userId: effectiveUserId,
+          model: 'cache',
+          status: "success",
+          latency: Date.now() - startTime,
+          prompt_text: `Task: ${taskName} (CACHE HIT)`,
+          response_text: "Served from local persistent storage."
+        });
 
-  if (recentReqs !== null && recentReqs >= 5) {
-    throw new Error(friendlyError);
-  }
+        return cachedResult.result as T;
+      }
+    }
 
-  // 4. Execution Engine with Fallback & Retry
-  let lastTechnicalError: any;
-  
-  for (const modelId of MODEL_HIERARCHY) {
-    try {
-      // Execute the task with the current model ID from the hierarchy
-      const { output, usage } = await retryAI(() => task(modelId));
-      const latency = Date.now() - startTime;
+    // 3. User Guard: Parallel Job Lock & Throttle
+    const { count: activeJobs } = await supabase
+      .from('ai_jobs')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', effectiveUserId)
+      .eq('status', 'processing');
 
-      // Log Success
-      await logAIRequest({
-        userId: effectiveUserId,
-        model: modelId,
-        status: "success",
-        latency,
-        prompt_text: `Task: ${taskName}`,
-        response_text: JSON.stringify(output).substring(0, 500),
-        prompt_tokens: usage?.promptTokens,
-        completion_tokens: usage?.completionTokens
-      });
+    if (activeJobs && activeJobs > 0 && taskName === 'cv_full_optimization') {
+      throw new Error("Already processing a full CV optimization. Please wait.");
+    }
 
-      if (metadata.jobId) {
-        await logAIJobTrace({
-          jobId: metadata.jobId,
+    const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
+    const { count: recentReqs } = await supabase
+      .from('ai_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', effectiveUserId)
+      .gt('created_at', oneMinuteAgo);
+
+    if (recentReqs !== null && recentReqs >= 5) {
+      throw new Error(friendlyError);
+    }
+
+    // 4. Execution Engine with Fallback & Retry
+    let lastTechnicalError: any;
+    
+    for (const modelId of MODEL_HIERARCHY) {
+      try {
+        const { output, usage } = await retryAI(() => task(modelId));
+        const latency = Date.now() - startTime;
+
+        // Log Success
+        await logAIRequest({
+          userId: effectiveUserId,
           model: modelId,
           status: "success",
           latency,
+          prompt_text: `Task: ${taskName}`,
+          response_text: JSON.stringify(output).substring(0, 500),
           prompt_tokens: usage?.promptTokens,
           completion_tokens: usage?.completionTokens
         });
-      }
 
-      // Update Cache
-      if (metadata.useCache && metadata.inputForCache) {
-        const inputHash = JSON.stringify(metadata.inputForCache);
-        await supabase.from('ai_cache').upsert({
-          task_type: taskName,
-          input_hash: inputHash,
-          result: output as any,
-          user_id: effectiveUserId,
-          created_at: new Date().toISOString()
-        }, { onConflict: 'task_type, input_hash, user_id' });
-      }
+        if (metadata.jobId) {
+          await logAIJobTrace({
+            jobId: metadata.jobId,
+            model: modelId,
+            status: "success",
+            latency,
+            prompt_tokens: usage?.promptTokens,
+            completion_tokens: usage?.completionTokens
+          });
+        }
 
-      return output;
-    } catch (error: any) {
-      lastTechnicalError = error;
-      console.warn(`[AI CONTROLLER] Model ${modelId} failed for task ${taskName}: ${error.message}`);
-      continue; // Try next model in hierarchy
+        // Update Cache
+        if (metadata.useCache && metadata.inputForCache) {
+          const inputHash = JSON.stringify(metadata.inputForCache);
+          await supabase.from('ai_cache').upsert({
+            task_type: taskName,
+            input_hash: inputHash,
+            result: output as any,
+            user_id: effectiveUserId,
+            created_at: new Date().toISOString()
+          }, { onConflict: 'task_type, input_hash, user_id' });
+        }
+
+        return output;
+      } catch (error: any) {
+        lastTechnicalError = error;
+        console.warn(`[AI CONTROLLER] Model ${modelId} failed for task ${taskName}: ${error.message}`);
+        continue;
+      }
     }
+
+    // 5. Total Failure Logging
+    await logAIError({
+      userId: effectiveUserId,
+      error_type: `AI_TOTAL_FAILURE_${taskName.toUpperCase()}`,
+      message: lastTechnicalError?.message || "All models in hierarchy failed.",
+      stack: lastTechnicalError?.stack,
+      payload: metadata.inputForCache
+    });
+
+    throw new Error(friendlyError);
+  } catch (outerError: any) {
+    console.error(`[AI GATEWAY FATAL]`, outerError.message);
+    throw new Error(friendlyError);
   }
-
-  // 5. Total Failure Logging
-  // If we reach here, all models in the hierarchy failed.
-  await logAIError({
-    userId: effectiveUserId,
-    error_type: `AI_TOTAL_FAILURE_${taskName.toUpperCase()}`,
-    message: lastTechnicalError?.message || "All models in hierarchy failed.",
-    stack: lastTechnicalError?.stack,
-    payload: metadata.inputForCache
-  });
-
-  throw new Error(friendlyError);
 }
