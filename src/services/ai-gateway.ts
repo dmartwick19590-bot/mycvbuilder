@@ -22,7 +22,7 @@ export interface AiTaskResult<T> {
   output: T;
   usage?: {
     promptTokens: number;
-    completionTokens: number;
+    completion_tokens: number;
   };
 }
 
@@ -70,11 +70,12 @@ export async function executeAiTask<T>(
       .gt('created_at', oneMinuteAgo);
 
     if (count !== null && count >= 5) {
-      const errorMsg = "AI Rate Limit Exceeded: 5 requests per minute. Please pause for 60 seconds.";
+      // Small UX Improvement: Friendly message for internal throttle
+      const errorMsg = "AI is busy. Retrying in a few seconds…";
       await logAIError({
         userId: effectiveUserId,
         error_type: 'GATEWAY_RATE_LIMIT',
-        message: errorMsg,
+        message: "Internal 5req/min throttle hit",
         payload: { taskName, metadata }
       });
       throw new Error(errorMsg);
@@ -122,13 +123,19 @@ export async function executeAiTask<T>(
     return output;
   } catch (error: any) {
     const latency = Date.now() - startTime;
-    const errorMessage = error.message || "Unknown Gateway Error";
+    const rawErrorMessage = error.message || "Unknown Gateway Error";
+    
+    // Small UX Improvement: Map scary technical errors to friendly messages
+    let displayErrorMessage = rawErrorMessage;
+    if (rawErrorMessage.includes('429') || rawErrorMessage.includes('RESOURCE_EXHAUSTED')) {
+      displayErrorMessage = "AI is busy. Retrying in a few seconds…";
+    }
 
-    // 7. Failure Forensic Analysis
+    // 7. Failure Forensic Analysis (logs the raw error for admins)
     await logAIError({
       userId: effectiveUserId,
       error_type: `AI_TASK_FAILURE_${taskName}`,
-      message: errorMessage,
+      message: rawErrorMessage,
       payload: { metadata, latency }
     });
 
@@ -138,10 +145,10 @@ export async function executeAiTask<T>(
         model: metadata.model || "gemini-2.0-flash",
         status: "error",
         latency,
-        error: errorMessage
+        error: rawErrorMessage
       });
     }
 
-    throw error;
+    throw new Error(displayErrorMessage);
   }
 }

@@ -16,13 +16,17 @@ export async function retryAI<T>(fn: () => Promise<T>, retries: number = 3): Pro
 
       // If we've reached the last retry, propagate the error
       if (i === retries - 1) {
+        // Apply friendly message even on final failure throw if it's a rate limit
+        if (isRateLimit) {
+          throw new Error("AI is busy. Retrying in a few seconds…");
+        }
         throw error;
       }
 
       if (isRateLimit) {
         // Wait longer for rate limits (e.g. 5s, 10s, 15s)
         const waitTime = 5000 * (i + 1);
-        console.warn(`AI Rate limited (429). Retrying in ${waitTime}ms... (Attempt ${i + 1}/${retries})`);
+        console.warn(`AI is busy. Retrying in ${waitTime}ms... (Attempt ${i + 1}/${retries})`);
         await new Promise((resolve) => setTimeout(resolve, waitTime));
         continue;
       }
