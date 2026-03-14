@@ -18,7 +18,7 @@ import {
   X
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 
 const adminNav = [
   { name: "Overview", href: "/admin", icon: LayoutGrid },
@@ -91,6 +91,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="p-0 w-64 flex flex-col">
+                  <SheetTitle className="sr-only">Admin Navigation Menu</SheetTitle>
+                  <SheetDescription className="sr-only">Access observability and platform health logs</SheetDescription>
                   <NavContent />
                 </SheetContent>
               </Sheet>
