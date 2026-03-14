@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -41,7 +40,10 @@ import {
   Briefcase,
   XCircle,
   CheckCircle2,
-  Clock
+  Clock,
+  Settings2,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react"
 import { processQueuedJob } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
@@ -51,6 +53,7 @@ import { MinimalTemplate, DeveloperTemplate, ExecutiveTemplate, FreelancerTempla
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 type CVStyle = "Minimal" | "Developer" | "Executive" | "Freelancer"
 type ViewMode = "visual" | "markdown" | "ats"
@@ -65,7 +68,7 @@ const TARGET_ROLES = [
 
 function Page({ children }: { children: React.ReactNode }) {
   return (
-    <div className="cv-page shadow-[0_20px_50px_rgba(0,0,0,0.15)] rounded-sm mb-12 overflow-visible print:shadow-none print:m-0 print:rounded-none bg-white">
+    <div className="cv-page shadow-[0_20px_50px_rgba(0,0,0,0.15)] rounded-sm mb-6 lg:mb-12 overflow-visible print:shadow-none print:m-0 print:rounded-none bg-white">
       {children}
     </div>
   )
@@ -73,7 +76,7 @@ function Page({ children }: { children: React.ReactNode }) {
 
 function DocumentViewer({ children, zoom, viewMode }: { children: React.ReactNode, zoom: number, viewMode: string }) {
   return (
-    <div className="flex-1 overflow-y-auto p-12 flex flex-col items-center scroll-smooth print:p-0 print:overflow-visible bg-slate-100/50">
+    <div className="flex-1 overflow-y-auto p-4 md:p-12 flex flex-col items-center scroll-smooth print:p-0 print:overflow-visible bg-slate-100/50">
       <div 
          className="relative origin-top transition-all duration-300 print:transform-none print:w-full print:bg-white overflow-visible"
          style={{ 
@@ -87,6 +90,7 @@ function DocumentViewer({ children, zoom, viewMode }: { children: React.ReactNod
 }
 
 export default function GeneratorPage() {
+  const isMobile = useIsMobile()
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [allProjects, setAllProjects] = useState<Project[]>([])
   const [allExperiences, setAllExperiences] = useState<WorkExperience[]>([])
@@ -108,6 +112,7 @@ export default function GeneratorPage() {
   const [customTargetRole, setCustomTargetRole] = useState("")
   const [jobDescription, setJobDescription] = useState("")
   const [showJobMatching, setShowJobMatching] = useState(false)
+  const [showEditorMobile, setShowEditorMobile] = useState(false)
   
   const [generating, setGenerating] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -122,6 +127,11 @@ export default function GeneratorPage() {
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
   const [estimatedTime, setEstimatedTime] = useState(8)
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
+
+  useEffect(() => {
+    if (isMobile) setZoom(0.4)
+    else setZoom(0.85)
+  }, [isMobile])
 
   useEffect(() => {
     const fetchData = async () => {
@@ -192,7 +202,7 @@ export default function GeneratorPage() {
           clearInterval(pollingInterval.current)
           pollingInterval.current = null
         }
-        toast({ title: "Optimization complete", description: "Your profile has been tailored via the job queue." })
+        toast({ title: "Optimization complete" })
       } else if (job.status === 'failed') {
         setGenerating(false)
         setJobIdInProgress(null)
@@ -201,23 +211,11 @@ export default function GeneratorPage() {
           clearInterval(pollingInterval.current)
           pollingInterval.current = null
         }
-        toast({ title: "Optimization failed", variant: "destructive", description: job.error || "Unknown error occurred during processing." })
+        toast({ title: "Optimization failed", variant: "destructive", description: job.error || "Unknown error occurred." })
       }
     } catch (error) {
       console.error("Polling error:", error)
     }
-  }
-
-  const toggleProject = (id: string) => {
-    setSelectedProjectIds(prev => 
-      prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
-    )
-  }
-
-  const toggleExperience = (id: string) => {
-    setSelectedExperienceIds(prev => 
-      prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
-    )
   }
 
   const handleRunOptimization = async () => {
@@ -228,8 +226,6 @@ export default function GeneratorPage() {
     try {
       const finalTarget = customTargetRole || targetRole
       
-      // CRITICAL PAYLOAD OPTIMIZATION: Send minimal metadata.
-      // The server worker will fetch the actual data using the user_id.
       const payload = {
         targetRole: finalTarget,
         jobDescription: showJobMatching ? jobDescription : undefined,
@@ -239,23 +235,18 @@ export default function GeneratorPage() {
         style: cvStyle
       }
 
-      // Step 1: Submit to Queue (Database Entry)
       const jobId = await createAIJob('cv_optimization', payload)
       setJobIdInProgress(jobId)
 
-      // Step 2: Trigger Server-Side Worker (Server Action)
       processQueuedJob(jobId).catch(err => {
         console.error("Worker trigger failed:", err);
       });
 
-      // Step 3: Start Polling for results
       if (pollingInterval.current) clearInterval(pollingInterval.current)
       pollingInterval.current = setInterval(() => pollJobStatus(jobId), 2000)
 
-      toast({ 
-        title: `Optimization Started`, 
-        description: "Request added to queue. Synthesizing achievements..." 
-      })
+      toast({ title: `Optimization Started` })
+      if (isMobile) setShowEditorMobile(false)
     } catch (error: any) {
       setGenerating(false)
       setJobStatus(null)
@@ -288,8 +279,8 @@ export default function GeneratorPage() {
   }
 
   const handleZoomIn = () => setZoom(prev => Math.min(prev + 0.1, 1.5))
-  const handleZoomOut = () => setZoom(prev => Math.max(prev - 0.1, 0.5))
-  const resetZoom = () => setZoom(0.85)
+  const handleZoomOut = () => setZoom(prev => Math.max(prev - 0.1, 0.2))
+  const resetZoom = () => setZoom(isMobile ? 0.4 : 0.85)
 
   if (loading) {
     return (
@@ -311,10 +302,10 @@ export default function GeneratorPage() {
           </div>
           <div className="space-y-2">
             <h2 className="text-2xl font-black tracking-tight">Profile Incomplete</h2>
-            <p className="text-slate-500 text-sm">We need your basic career data to build your professional Resolyn profile before we can generate a CV.</p>
+            <p className="text-slate-500 text-sm">Set up your career profile before generating a CV.</p>
           </div>
           <Button asChild size="lg" className="w-full brand-gradient">
-            <Link href="/profile">Set Up Career Profile</Link>
+            <Link href="/profile">Set Up Profile</Link>
           </Button>
         </Card>
       </div>
@@ -350,19 +341,29 @@ export default function GeneratorPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background font-body print:block print:h-auto print:overflow-visible">
+    <div className="flex flex-col lg:flex-row h-screen overflow-hidden bg-background font-body print:block print:h-auto print:overflow-visible">
       {/* LEFT: EDITOR PANEL */}
-      <aside className="w-[380px] flex flex-col border-r bg-white z-10 print:hidden shrink-0">
-        <div className="p-6 border-b flex items-center justify-between bg-white sticky top-0 z-20">
+      <aside className={cn(
+        "lg:w-[380px] flex flex-col border-r bg-white z-20 print:hidden shrink-0 transition-all duration-300",
+        isMobile && !showEditorMobile ? "h-14 overflow-hidden" : "h-auto lg:h-full"
+      )}>
+        <div className="p-4 lg:p-6 border-b flex items-center justify-between bg-white sticky top-0 z-20">
           <div className="space-y-0.5">
-            <h1 className="text-xl font-black tracking-tight brand-text-gradient">Resolyn Editor</h1>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Configuration Engine</p>
+            <h1 className="text-lg lg:text-xl font-black tracking-tight brand-text-gradient flex items-center gap-2">
+              Editor
+              {isMobile && (
+                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setShowEditorMobile(!showEditorMobile)}>
+                  {showEditorMobile ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                </Button>
+              )}
+            </h1>
+            {!isMobile && <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Configuration Engine</p>}
           </div>
           <Button 
             onClick={handleRunOptimization} 
             disabled={generating}
             size="sm"
-            className="brand-gradient text-white font-bold shadow-lg shadow-indigo-500/10"
+            className="brand-gradient text-white font-bold shadow-lg shadow-indigo-500/10 h-9"
           >
             {generating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3 mr-2" />}
             {generating ? "AI Thinking..." : "Optimize"}
@@ -393,27 +394,7 @@ export default function GeneratorPage() {
                             <CheckCircle2 className="h-2.5 w-2.5" /> {kw}
                           </div>
                         ))}
-                        {optimizedData.missingKeywords?.slice(0, 5).map((kw: string, i: number) => (
-                          <div key={i} className="flex items-center gap-1 bg-red-50 text-red-700 px-2 py-0.5 rounded text-[10px] font-bold border border-red-100">
-                            <XCircle className="h-2.5 w-2.5" /> {kw}
-                          </div>
-                        ))}
                       </div>
-                    </div>
-
-                    <Separator className="opacity-10" />
-
-                    <div className="space-y-3">
-                      <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                        <Lightbulb className="h-3 w-3" /> Improvement Gaps
-                      </h4>
-                      <ul className="space-y-2">
-                        {optimizedData.improvementSuggestions?.slice(0, 3).map((suggestion: string, i: number) => (
-                          <li key={i} className="text-[11px] text-slate-600 flex gap-2 leading-relaxed">
-                            <span className="text-accent font-black">•</span> {suggestion}
-                          </li>
-                        ))}
-                      </ul>
                     </div>
                   </CardContent>
                 </Card>
@@ -437,41 +418,7 @@ export default function GeneratorPage() {
                   <SelectItem value="custom">-- Custom Role --</SelectItem>
                 </SelectContent>
               </Select>
-              {targetRole === "custom" && (
-                <Input 
-                  placeholder="e.g. Senior ML Engineer" 
-                  value={customTargetRole} 
-                  onChange={e => setCustomTargetRole(e.target.value)} 
-                  className="bg-slate-50"
-                />
-              )}
             </div>
-
-            <Separator className="opacity-50" />
-
-            {/* AI Optimization Toggle */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="job-match" className="text-xs font-black uppercase tracking-widest flex items-center gap-2 cursor-pointer">
-                  <FileSearch className="h-4 w-4 text-accent" /> Tailor to Job Description
-                </Label>
-                <Checkbox 
-                  id="job-match" 
-                  checked={showJobMatching} 
-                  onCheckedChange={(checked) => setShowJobMatching(!!checked)} 
-                />
-              </div>
-              {showJobMatching && (
-                <Textarea 
-                  placeholder="Paste job posting here to extract keywords and align your achievements..."
-                  value={jobDescription}
-                  onChange={(e) => setJobDescription(e.target.value)}
-                  className="min-h-[120px] bg-slate-50 text-[11px] leading-relaxed"
-                />
-              )}
-            </div>
-
-            <Separator className="opacity-50" />
 
             {/* Template Style */}
             <div className="space-y-4">
@@ -490,7 +437,7 @@ export default function GeneratorPage() {
                     key={style.id} 
                     onClick={() => setCvStyle(style.id as CVStyle)}
                     className={cn(
-                      "flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all cursor-pointer gap-2 group",
+                      "flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all cursor-pointer gap-2",
                       cvStyle === style.id 
                         ? "border-primary bg-primary/5 text-primary" 
                         : "border-slate-100 bg-white hover:border-slate-200 text-slate-400"
@@ -503,8 +450,6 @@ export default function GeneratorPage() {
               </RadioGroup>
             </div>
 
-            <Separator className="opacity-50" />
-
             {/* Selection Toggles */}
             <div className="space-y-6">
               <div className="space-y-4">
@@ -514,29 +459,13 @@ export default function GeneratorPage() {
                 </div>
                 <div className="space-y-2">
                   {allExperiences.map(exp => (
-                    <div key={exp.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors group cursor-pointer" onClick={() => toggleExperience(exp.id)}>
+                    <div key={exp.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer" onClick={() => {
+                      setSelectedExperienceIds(prev => prev.includes(exp.id) ? prev.filter(p => p !== exp.id) : [...prev, exp.id])
+                    }}>
                       <Checkbox checked={selectedExperienceIds.includes(exp.id)} className="mt-1" />
                       <div className="space-y-0.5">
                         <p className="text-[11px] font-bold leading-none">{exp.role}</p>
                         <p className="text-[10px] text-muted-foreground font-medium">{exp.company}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                   <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Briefcase className="h-4 w-4 text-primary" /> Strategic Projects</Label>
-                   <span className="text-[10px] text-muted-foreground font-bold">{selectedProjectIds.length}/{allProjects.length}</span>
-                </div>
-                <div className="space-y-2">
-                  {allProjects.map(proj => (
-                    <div key={proj.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors group cursor-pointer" onClick={() => toggleProject(proj.id)}>
-                      <Checkbox checked={selectedProjectIds.includes(proj.id)} className="mt-1" />
-                      <div className="space-y-0.5">
-                        <p className="text-[11px] font-bold leading-none">{proj.name}</p>
-                        <p className="text-[10px] text-muted-foreground font-medium">{proj.techStack}</p>
                       </div>
                     </div>
                   ))}
@@ -549,103 +478,83 @@ export default function GeneratorPage() {
 
       {/* RIGHT: PREVIEW WORKSPACE */}
       <main className="flex-1 flex flex-col bg-slate-100 overflow-hidden relative print:bg-white print:overflow-visible">
-        <header className="h-16 bg-white border-b px-8 flex items-center justify-between z-10 print:hidden shrink-0">
-          <div className="flex items-center gap-6">
+        <header className="h-14 lg:h-16 bg-white border-b px-4 lg:px-8 flex items-center justify-between z-10 print:hidden shrink-0">
+          <div className="flex items-center gap-2 lg:gap-6">
             <div className="flex bg-slate-100 p-1 rounded-lg">
               {[
                 { id: "visual", label: "Visual", icon: Monitor },
-                { id: "ats", label: "ATS", icon: ShieldCheck },
-                { id: "markdown", label: "Markdown", icon: FileText }
+                { id: "ats", label: "ATS", icon: ShieldCheck }
               ].map((mode) => (
                 <button 
                   key={mode.id}
                   onClick={() => setViewMode(mode.id as ViewMode)}
                   className={cn(
-                    "px-4 py-1.5 rounded-md text-[11px] font-black uppercase tracking-widest transition-all flex items-center gap-2",
+                    "px-2 lg:px-4 py-1 rounded-md text-[10px] lg:text-[11px] font-black uppercase tracking-widest transition-all flex items-center gap-1 lg:gap-2",
                     viewMode === mode.id 
                       ? "bg-white text-primary shadow-sm" 
                       : "text-slate-400 hover:text-slate-600"
                   )}
                 >
-                  <mode.icon className="h-3.5 w-3.5" />
-                  {mode.label}
+                  <mode.icon className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
+                  <span className="hidden sm:inline">{mode.label}</span>
                 </button>
               ))}
             </div>
 
-            <Separator orientation="vertical" className="h-8" />
+            <Separator orientation="vertical" className="h-8 hidden md:block" />
 
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" onClick={handleZoomOut}><ZoomOut className="h-4 w-4" /></Button>
-              <div className="w-12 text-center text-[11px] font-black text-slate-600">{Math.round(zoom * 100)}%</div>
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" onClick={handleZoomIn}><ZoomIn className="h-4 w-4" /></Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={resetZoom}><RotateCcw className="h-3 w-3" /></Button>
-            </div>
+            {!isMobile && (
+              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" onClick={handleZoomOut}><ZoomOut className="h-4 w-4" /></Button>
+                <div className="w-12 text-center text-[11px] font-black text-slate-600">{Math.round(zoom * 100)}%</div>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" onClick={handleZoomIn}><ZoomIn className="h-4 w-4" /></Button>
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center gap-3">
-            {viewMode === "markdown" && optimizedData && (
-              <Button variant="outline" size="sm" onClick={handleCopyMarkdown} className="font-bold border-slate-200">
-                {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
-                Copy Raw
-              </Button>
-            )}
-            <Button onClick={handleDownload} className="bg-slate-900 text-white font-black uppercase tracking-widest text-[11px] px-6">
-              <Download className="h-3.5 w-3.5 mr-2" /> Export PDF
+          <div className="flex items-center gap-2">
+            <Button onClick={handleDownload} className="bg-slate-900 text-white font-black uppercase tracking-widest text-[10px] lg:text-[11px] px-3 lg:px-6 h-9">
+              <Download className="h-3.5 w-3.5 lg:mr-2" /> <span className="hidden lg:inline">Export PDF</span>
             </Button>
           </div>
         </header>
 
         <DocumentViewer zoom={zoom} viewMode={viewMode}>
            {viewMode === "markdown" ? (
-             <div className="bg-white rounded-2xl shadow-xl p-16 prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm text-slate-600 w-[1000px] overflow-visible">
-               {optimizedData?.markdownContent || "# Optimization Required\n\nClick the 'Optimize' button in the left panel to generate your professional narrative."}
+             <div className="bg-white rounded-2xl shadow-xl p-8 lg:p-16 prose prose-slate max-w-none whitespace-pre-wrap font-mono text-sm text-slate-600 w-full lg:w-[1000px] overflow-visible">
+               {optimizedData?.markdownContent || "# Optimization Required"}
              </div>
            ) : (
              renderVisualTemplate()
            )}
 
            {generating && (
-              <div className="fixed inset-0 lg:ml-[380px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center rounded-sm transition-opacity duration-300">
-                <div className="bg-white p-12 rounded-[2.5rem] shadow-2xl border flex flex-col items-center gap-8 text-center max-w-sm">
+              <div className="fixed inset-0 lg:ml-[380px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center transition-opacity duration-300">
+                <div className="bg-white p-8 lg:p-12 rounded-[2rem] shadow-2xl border flex flex-col items-center gap-6 lg:gap-8 text-center max-w-[280px] lg:max-w-sm mx-4">
                   <div className="relative">
                     <div className={cn(
-                      "h-20 w-20 rounded-full border-4 border-slate-100 border-t-primary animate-spin",
+                      "h-16 w-16 lg:h-20 lg:w-20 rounded-full border-4 border-slate-100 border-t-primary animate-spin",
                       jobStatus === 'failed' && "border-red-500 border-t-red-500 animate-none",
                       jobStatus === 'completed' && "border-green-500 border-t-green-500 animate-none"
                     )} />
-                    {jobStatus === 'pending' && <Clock className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-primary animate-pulse" />}
-                    {jobStatus === 'processing' && <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-primary animate-pulse" />}
-                    {jobStatus === 'failed' && <XCircle className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-red-500" />}
-                    {jobStatus === 'completed' && <CheckCircle2 className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-green-500" />}
+                    {jobStatus === 'pending' && <Clock className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 lg:h-8 w-6 lg:w-8 text-primary animate-pulse" />}
+                    {jobStatus === 'processing' && <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 lg:h-8 w-6 lg:w-8 text-primary animate-pulse" />}
                   </div>
                   <div className="space-y-2">
-                    <h3 className="text-xl font-black tracking-tight uppercase">
+                    <h3 className="text-lg lg:text-xl font-black tracking-tight uppercase">
                       {jobStatus === 'pending' && "Job Pending"}
                       {jobStatus === 'processing' && "AI Processing"}
-                      {jobStatus === 'completed' && "Optimization Ready"}
-                      {jobStatus === 'failed' && "Job Failed"}
                     </h3>
-                    <p className="text-sm text-slate-500 leading-relaxed font-medium">
-                      {jobStatus === 'pending' && "Waiting for infrastructure resources..."}
-                      {jobStatus === 'processing' && "Synthesizing professional achievements and matching job context..."}
-                      {jobStatus === 'failed' && "An error occurred during the optimization process."}
+                    <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">
+                      {jobStatus === 'processing' && "Synthesizing professional achievements..."}
                     </p>
                     
                     {jobStatus === 'processing' && (
                       <div className="pt-4 space-y-2">
-                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-400">
-                           <span>Estimated time</span>
-                           <span className="text-primary">{estimatedTime} seconds</span>
-                        </div>
                         <Progress value={((8 - estimatedTime) / 8) * 100} className="h-1 bg-slate-100" />
+                        <p className="text-[10px] font-black text-primary">{estimatedTime}s remaining</p>
                       </div>
                     )}
-                    
-                    <div className="pt-2 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                      <div className={cn("h-1.5 w-1.5 rounded-full", jobStatus === 'processing' ? "bg-green-500 animate-pulse" : "bg-slate-300")} />
-                      Status: <span className="text-slate-900">{jobStatus || "Submitting"}</span>
-                    </div>
                   </div>
                 </div>
               </div>
