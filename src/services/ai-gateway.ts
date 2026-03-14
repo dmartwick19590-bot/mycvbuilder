@@ -4,6 +4,7 @@
  * Provides a production-ready layer for managing AI request lifecycles.
  * Handles SHA-256 Caching, Throttling, and Retries.
  * Strictly uses Gemini 2.0 Flash.
+ * Includes Debug Middleware for forensic pipeline tracing.
  */
 
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,42 @@ export interface AiTaskResult<T> {
 }
 
 /**
+ * AI Debug Middleware Wrapper
+ * Logs the start, duration, and outcome of specific AI tasks.
+ */
+export async function debugAI<T>(taskName: string, fn: () => Promise<AiTaskResult<T>>, userId: string): Promise<AiTaskResult<T>> {
+  const start = Date.now();
+  try {
+    const result = await fn();
+    const latency = Date.now() - start;
+
+    // Log step: Gemini API Response Success
+    await logAIRequest({
+      userId,
+      model: AI_MODEL,
+      status: "success",
+      latency,
+      prompt_text: `[DEBUG_TRACE] Task: ${taskName} -> Step: API_RESPONSE`,
+      response_text: "Success"
+    });
+
+    return result;
+  } catch (error: any) {
+    const latency = Date.now() - start;
+    
+    // Log step: Gemini API Response Failure (Quota/Busy)
+    await logAIError({
+      userId,
+      error_type: `DEBUG_FAULT_${taskName.toUpperCase()}`,
+      message: `[TRACE: API_FAILURE] ${error.message}`,
+      payload: { latency_ms: latency }
+    });
+
+    throw error;
+  }
+}
+
+/**
  * Executes an AI task through the gateway with user-level throttling and SHA-256 caching.
  */
 export async function executeAiTask<T>(
@@ -52,6 +89,15 @@ export async function executeAiTask<T>(
     }
 
     if (!effectiveUserId) throw new Error("Unauthorized");
+
+    // TRACE: Server Action Entry
+    await logAIJobTrace({
+      jobId: metadata.jobId || 'trace_' + Date.now(),
+      model: AI_MODEL,
+      status: "processing",
+      latency: 0,
+      error: `[TRACE: SERVER_ACTION] Task started: ${taskName}`
+    });
 
     // 2. Production Cache Layer (SHA-256 Hashing)
     if (metadata.useCache && metadata.inputForCache && !metadata.forceRegenerate) {
@@ -92,9 +138,14 @@ export async function executeAiTask<T>(
       throw new Error(friendlyError);
     }
 
-    // 4. Execution Engine with Retry
+    // 4. Execution Engine with Retry & Debug Middleware
     try {
-      const { output, usage } = await retryAI(() => task(AI_MODEL));
+      // TRACE: AI Task Entry (Attempting Gemini)
+      const result = await retryAI(() => 
+        debugAI(taskName, () => task(AI_MODEL), effectiveUserId!)
+      );
+      
+      const { output, usage } = result;
       const latency = Date.now() - startTime;
 
       // Log Success

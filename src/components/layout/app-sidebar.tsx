@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -13,7 +12,8 @@ import {
   Globe,
   UserCircle,
   Sparkles,
-  ShieldCheck
+  ShieldCheck,
+  Bug
 } from "lucide-react"
 
 import {
@@ -40,6 +40,7 @@ const navItems = [
   { name: "AI Generator", icon: Wand2, href: "/generator" },
   { name: "Public Portfolio", icon: Globe, href: "/portfolio" },
   { name: "Observability", icon: ShieldCheck, href: "/admin/dashboard" },
+  { name: "AI Debug", icon: Bug, href: "/admin/ai-debug" },
 ]
 
 export function AppSidebar() {
