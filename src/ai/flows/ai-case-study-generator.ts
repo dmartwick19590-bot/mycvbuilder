@@ -1,14 +1,13 @@
 'use server';
 /**
  * @fileOverview An AI agent for generating structured case studies from project data and work logs.
- * Optimized with context truncation to stay within token limits.
+ * Optimized with AI Gateway and context truncation.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { createClient } from '@/lib/supabase/server';
-import { logAIJobTrace } from '@/lib/logger';
-import { retryAI } from '@/lib/ai-retry';
+import { executeAiTask } from '@/services/ai-gateway';
 
 const CaseStudyGeneratorInputSchema = z.object({
   projectName: z.string().describe("The name of the project."),
@@ -26,8 +25,18 @@ const CaseStudyGeneratorOutputSchema = z.object({
 });
 export type CaseStudyGeneratorOutput = z.infer<typeof CaseStudyGeneratorOutputSchema>;
 
+/**
+ * Generates a case study narrative using the AI Gateway.
+ */
 export async function generateCaseStudy(input: CaseStudyGeneratorInput): Promise<CaseStudyGeneratorOutput> {
-  return retryAI(() => caseStudyGeneratorFlow(input));
+  return executeAiTask(
+    'case_study_generation',
+    async () => {
+      const { output } = await caseStudyPrompt(input);
+      return output!;
+    },
+    { model: "gemini-2.0-flash" }
+  );
 }
 
 const caseStudyPrompt = ai.definePrompt({
@@ -57,17 +66,14 @@ const caseStudyGeneratorFlow = ai.defineFlow(
     outputSchema: CaseStudyGeneratorOutputSchema,
   },
   async (input) => {
-    const { output } = await caseStudyPrompt(input);
-    return output!;
+    return generateCaseStudy(input);
   }
 );
 
 /**
  * Server-Side Worker for Case Study Generation
- * Optimized to fetch full user data internally and truncate logs.
  */
 export async function processCaseStudyJob(jobId: string) {
-  const startTime = Date.now();
   const supabase = await createClient();
   
   try {
@@ -83,7 +89,6 @@ export async function processCaseStudyJob(jobId: string) {
     const { projectId } = job.payload as any;
     const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
     
-    // Limit to top 15 logs and truncate each to 500 chars to save tokens
     const { data: logs } = await supabase
       .from('work_logs')
       .select('content')
@@ -109,13 +114,6 @@ export async function processCaseStudyJob(jobId: string) {
         updated_at: new Date().toISOString() 
       })
       .eq('id', jobId);
-
-    await logAIJobTrace({
-      jobId,
-      model: "gemini-2.0-flash",
-      status: "success",
-      latency: Date.now() - startTime
-    });
 
     return { success: true };
   } catch (error: any) {

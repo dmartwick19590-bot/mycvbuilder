@@ -1,15 +1,13 @@
 'use server';
+/**
+ * @fileOverview This file defines the Genkit flow for AI Project Formation & Grouping.
+ * Protected by the AI Gateway Layer.
+ */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { createClient } from '@/lib/supabase/server';
-import { logAIRequest, logAIError, logAIJobTrace } from '@/lib/logger';
-import { retryAI } from '@/lib/ai-retry';
-
-/**
- * @fileOverview This file defines the Genkit flow for AI Project Formation & Grouping.
- * Optimized with a server-side worker and context limits to prevent TPM explosion.
- */
+import { executeAiTask } from '@/services/ai-gateway';
 
 const AiProjectFormationAndGroupingInputSchema = z.object({
   workLogs: z.array(z.string()).describe('An array of daily work log entries.'),
@@ -38,10 +36,20 @@ export type AiProjectFormationAndGroupingOutput = z.infer<
   typeof AiProjectFormationAndGroupingOutputSchema
 >;
 
+/**
+ * Analyzes work logs to suggest projects, using the AI Gateway.
+ */
 export async function aiProjectFormationAndGrouping(
   input: AiProjectFormationAndGroupingInput
 ): Promise<AiProjectFormationAndGroupingOutput> {
-  return retryAI(() => aiProjectFormationAndGroupingFlow(input));
+  return executeAiTask(
+    'project_formation',
+    async () => {
+      const { output } = await aiProjectFormationAndGroupingPrompt(input);
+      return output!;
+    },
+    { model: "gemini-2.0-flash" }
+  );
 }
 
 const aiProjectFormationAndGroupingPrompt = ai.definePrompt({
@@ -68,17 +76,14 @@ const aiProjectFormationAndGroupingFlow = ai.defineFlow(
     outputSchema: AiProjectFormationAndGroupingOutputSchema,
   },
   async (input) => {
-    const { output } = await aiProjectFormationAndGroupingPrompt(input);
-    return output!;
+    return aiProjectFormationAndGrouping(input);
   }
 );
 
 /**
  * Server-Side Worker for Project Formation
- * Optimized to fetch logs internally and limit context to 30 most recent logs.
  */
 export async function processProjectFormationJob(jobId: string) {
-  const startTime = Date.now();
   const supabase = await createClient();
   
   try {
@@ -89,11 +94,10 @@ export async function processProjectFormationJob(jobId: string) {
       .select('*')
       .single();
 
-    if (fetchError || !job) throw new Error("Could not find or claim analysis job.");
+    if (fetchError || !job) throw new Error("Could not claim job.");
 
     const userId = job.user_id;
 
-    // Limit to 30 most recent logs to prevent huge context windows
     const { data: logs, error: logsError } = await supabase
       .from('work_logs')
       .select('content')
@@ -120,34 +124,10 @@ export async function processProjectFormationJob(jobId: string) {
       })
       .eq('id', jobId);
 
-    await logAIJobTrace({
-      jobId,
-      model: "gemini-2.0-flash",
-      status: "success",
-      latency: Date.now() - startTime
-    });
-
     return { success: true };
   } catch (error: any) {
     console.error("Analysis Worker failed:", error);
-    
-    await supabase
-      .from('ai_jobs')
-      .update({ 
-        status: 'failed', 
-        error: error.message, 
-        updated_at: new Date().toISOString() 
-      })
-      .eq('id', jobId);
-
-    await logAIJobTrace({
-      jobId,
-      model: "gemini-2.0-flash",
-      status: "error",
-      latency: Date.now() - startTime,
-      error: error.message
-    });
-
+    await supabase.from('ai_jobs').update({ status: 'failed', error: error.message }).eq('id', jobId);
     return { success: false, error: error.message };
   }
 }

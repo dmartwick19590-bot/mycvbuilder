@@ -1,14 +1,13 @@
 'use server';
 /**
  * @fileOverview An AI agent for transforming raw work descriptions into professional achievement statements.
- * Optimized with context truncation to stay within token limits.
+ * Optimized with context truncation and AI Gateway protection.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { createClient } from '@/lib/supabase/server';
-import { logAIJobTrace } from '@/lib/logger';
-import { retryAI } from '@/lib/ai-retry';
+import { executeAiTask } from '@/services/ai-gateway';
 
 const AchievementBuilderInputSchema = z.object({
   rawWorkDescription: z
@@ -28,8 +27,18 @@ const AchievementBuilderOutputSchema = z.object({
 });
 export type AchievementBuilderOutput = z.infer<typeof AchievementBuilderOutputSchema>;
 
+/**
+ * Builds impactful achievement statements using the AI Gateway.
+ */
 export async function buildAchievements(input: AchievementBuilderInput): Promise<AchievementBuilderOutput> {
-  return retryAI(() => achievementBuilderFlow(input));
+  return executeAiTask(
+    'achievement_builder',
+    async () => {
+      const { output } = await prompt(input);
+      return output!;
+    },
+    { model: "gemini-2.0-flash" }
+  );
 }
 
 const prompt = ai.definePrompt({
@@ -58,17 +67,14 @@ const achievementBuilderFlow = ai.defineFlow(
     outputSchema: AchievementBuilderOutputSchema,
   },
   async (input) => {
-    const { output } = await prompt(input);
-    return output!;
+    return buildAchievements(input);
   }
 );
 
 /**
  * Server-Side Worker for Achievement Refinement
- * Optimized to fetch target data internally and truncate context.
  */
 export async function processAchievementRefinementJob(jobId: string) {
-  const startTime = Date.now();
   const supabase = await createClient();
   
   try {
@@ -92,7 +98,7 @@ export async function processAchievementRefinementJob(jobId: string) {
         .from('work_logs')
         .select('content')
         .eq('project_id', projectId)
-        .limit(10); // Limit logs for achievements
+        .limit(10);
 
       if (project) {
         context = `Project: ${project.name}\nContext: ${project.description?.substring(0, 1000)}\nProblem: ${project.problem_solved?.substring(0, 1000)}\nLogs:\n${(logs || []).map(l => l.content.substring(0, 300)).join('\n')}`;
@@ -119,13 +125,6 @@ export async function processAchievementRefinementJob(jobId: string) {
         updated_at: new Date().toISOString() 
       })
       .eq('id', jobId);
-
-    await logAIJobTrace({
-      jobId,
-      model: "gemini-2.0-flash",
-      status: "success",
-      latency: Date.now() - startTime
-    });
 
     return { success: true };
   } catch (error: any) {

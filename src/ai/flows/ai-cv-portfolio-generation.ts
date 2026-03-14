@@ -1,8 +1,7 @@
 'use server';
 /**
  * @fileOverview Modular ATS-intelligent optimization engine.
- * Orchestrates Job Analysis, Smart Ranking, CV Optimization, and ATS Scoring.
- * Optimized with minimal queue payloads and internal data fetching.
+ * Protected by the AI Gateway Layer for rate limit and retry resiliency.
  */
 
 import { ai } from '@/ai/genkit';
@@ -10,9 +9,8 @@ import { z } from 'zod';
 import { analyzeJob } from './ai-job-analyzer';
 import { optimizeCv } from './ai-cv-optimizer';
 import { scoreAts } from './ai-ats-scorer';
-import { logAIRequest, logAIError, logAIJobTrace } from '@/lib/logger';
-import { retryAI } from '@/lib/ai-retry';
 import { createClient } from '@/lib/supabase/server';
+import { executeAiTask } from '@/services/ai-gateway';
 
 const ProjectInputSchema = z.object({
   id: z.string(),
@@ -55,145 +53,77 @@ const AiCvPortfolioGenerationInputSchema = z.object({
 
 export type AiCvPortfolioGenerationInput = z.infer<typeof AiCvPortfolioGenerationInputSchema>;
 
-/**
- * Truncates long text to prevent token budget explosion.
- * Tightened limits to reduce TPM (Tokens Per Minute) load.
- */
 function truncateText(text: string | null | undefined, limit: number = 1500): string {
   if (!text) return "";
   return text.length > limit ? text.substring(0, limit) + "..." : text;
 }
 
 /**
- * Calculates a relevance score for projects based on Job Analysis.
- */
-function rankProjects(projects: any[], jobAnalysis: any, targetRole?: string) {
-  if (!jobAnalysis || !projects.length) return projects;
-
-  const jobTech = (jobAnalysis.technologies || []).map((t: string) => t.toLowerCase());
-  const jobKeywords = (jobAnalysis.keywords || []).map((k: string) => k.toLowerCase());
-  const targetRoleLower = targetRole?.toLowerCase() || '';
-
-  return [...projects].sort((a, b) => {
-    let scoreA = 0;
-    let scoreB = 0;
-
-    const techA = a.techStack?.toLowerCase() || '';
-    const descA = a.description?.toLowerCase() || '';
-    const roleA = a.role?.toLowerCase() || '';
-
-    jobTech.forEach(t => { if (techA.includes(t)) scoreA += 3; });
-    jobKeywords.forEach(k => { if (descA.includes(k)) scoreA += 2; });
-    if (targetRoleLower && roleA.includes(targetRoleLower)) scoreA += 1;
-
-    const techB = b.techStack?.toLowerCase() || '';
-    const descB = b.description?.toLowerCase() || '';
-    const roleB = b.role?.toLowerCase() || '';
-
-    jobTech.forEach(t => { if (techB.includes(t)) scoreB += 3; });
-    jobKeywords.forEach(k => { if (descB.includes(k)) scoreB += 2; });
-    if (targetRoleLower && roleB.includes(targetRoleLower)) scoreB += 1;
-
-    return scoreB - scoreA;
-  });
-}
-
-/**
- * Core AI Generation Logic
+ * Core AI Generation Logic - Orchestrated through the AI Gateway
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
-  const startTime = Date.now();
-  try {
-    if (!input.userName) throw new Error("User name is missing.");
-    
-    const prunedInput = {
-      ...input,
-      jobDescription: truncateText(input.jobDescription, 2500),
-      summary: truncateText(input.summary, 800),
-      projects: (input.projects || []).map(p => ({
-        id: p.id,
-        name: p.name,
-        description: truncateText(p.description, 1200),
-        techStack: p.techStack,
-        role: p.role,
-        achievements: p.achievements
-      })),
-      experiences: (input.experiences || []).map(e => ({
-        id: e.id,
-        company: e.company,
-        role: e.role,
-        startDate: e.startDate,
-        endDate: e.endDate,
-        description: truncateText(e.description, 1200),
-        achievements: e.achievements || []
-      }))
-    };
+  return executeAiTask(
+    'cv_full_optimization',
+    async () => {
+      if (!input.userName) throw new Error("User name is missing.");
+      
+      const prunedInput = {
+        ...input,
+        jobDescription: truncateText(input.jobDescription, 2500),
+        summary: truncateText(input.summary, 800),
+        projects: (input.projects || []).map(p => ({
+          id: p.id,
+          name: p.name,
+          description: truncateText(p.description, 1200),
+          techStack: p.techStack,
+          role: p.role,
+          achievements: p.achievements
+        })),
+        experiences: (input.experiences || []).map(e => ({
+          id: e.id,
+          company: e.company,
+          role: e.role,
+          startDate: e.startDate,
+          endDate: e.endDate,
+          description: truncateText(e.description, 1200),
+          achievements: e.achievements || []
+        }))
+      };
 
-    if (!prunedInput.projects?.length && !prunedInput.experiences?.length) {
-      throw new Error("Add at least one project or experience to optimize.");
-    }
+      if (!prunedInput.projects?.length && !prunedInput.experiences?.length) {
+        throw new Error("Add at least one project or experience to optimize.");
+      }
 
-    let jobAnalysis = null;
-    if (prunedInput.jobDescription) {
-      jobAnalysis = await retryAI(() => analyzeJob(prunedInput.jobDescription!));
-    }
+      let jobAnalysis = null;
+      if (prunedInput.jobDescription) {
+        jobAnalysis = await analyzeJob(prunedInput.jobDescription!);
+      }
 
-    const rankedProjects = rankProjects(prunedInput.projects || [], jobAnalysis, prunedInput.targetRole);
+      const optimizedProfile = await optimizeCv({
+        summary: prunedInput.summary,
+        skills: prunedInput.skills,
+        experiences: prunedInput.experiences,
+        projects: prunedInput.projects,
+        jobAnalysis,
+        targetRole: prunedInput.targetRole,
+      });
 
-    const optimizedProfile = await retryAI(() => optimizeCv({
-      summary: prunedInput.summary,
-      skills: prunedInput.skills,
-      experiences: prunedInput.experiences,
-      projects: rankedProjects,
-      jobAnalysis,
-      targetRole: prunedInput.targetRole,
-    }));
+      const scoringResult = await scoreAts({
+        optimizedProfile,
+        jobAnalysis,
+      });
 
-    const scoringResult = await retryAI(() => scoreAts({
-      optimizedProfile,
-      jobAnalysis,
-    }));
-
-    const result = {
-      ...optimizedProfile,
-      ...scoringResult,
-      suggestedServices: [], 
-    };
-
-    await logAIRequest({
-      model: "gemini-2.0-flash",
-      status: "success",
-      latency: Date.now() - startTime,
-      prompt_text: `Optimization for ${prunedInput.targetRole}. JD Present: ${!!prunedInput.jobDescription}`,
-      response_text: JSON.stringify(result, null, 2)
-    });
-
-    return result;
-  } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : 'Internal AI error';
-    
-    await logAIRequest({
-      model: "gemini-2.0-flash",
-      status: "error",
-      latency: Date.now() - startTime,
-      error: errorMsg,
-      prompt_text: JSON.stringify(input, null, 2)
-    });
-
-    await logAIError({
-      error_type: 'AI_GENERATION_FAILED',
-      message: errorMsg,
-      stack: error instanceof Error ? error.stack : undefined,
-      payload: input
-    });
-
-    console.error('AI GENERATION FAILED:', error);
-    throw new Error(errorMsg);
-  }
+      return {
+        ...optimizedProfile,
+        ...scoringResult,
+        suggestedServices: [], 
+      };
+    },
+    { model: "gemini-2.0-flash" }
+  );
 }
 
 export async function processQueuedJob(jobId: string) {
-  const startTime = Date.now();
   const supabase = await createClient();
   
   try {
@@ -260,34 +190,10 @@ export async function processQueuedJob(jobId: string) {
       })
       .eq('id', jobId);
 
-    await logAIJobTrace({
-      jobId,
-      model: "gemini-2.0-flash",
-      status: "success",
-      latency: Date.now() - startTime
-    });
-
     return { success: true };
   } catch (error: any) {
     console.error("Worker failed for job:", jobId, error);
-    
-    await supabase
-      .from('ai_jobs')
-      .update({ 
-        status: 'failed', 
-        error: error.message, 
-        updated_at: new Date().toISOString() 
-      })
-      .eq('id', jobId);
-
-    await logAIJobTrace({
-      jobId,
-      model: "gemini-2.0-flash",
-      status: "error",
-      latency: Date.now() - startTime,
-      error: error.message
-    });
-
+    await supabase.from('ai_jobs').update({ status: 'failed', error: error.message }).eq('id', jobId);
     return { success: false, error: error.message };
   }
 }
