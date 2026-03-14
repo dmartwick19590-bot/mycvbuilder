@@ -57,8 +57,9 @@ export type AiCvPortfolioGenerationInput = z.infer<typeof AiCvPortfolioGeneratio
 
 /**
  * Truncates long text to prevent token budget explosion.
+ * Tightened limits to reduce TPM (Tokens Per Minute) load.
  */
-function truncateText(text: string | null | undefined, limit: number = 2500): string {
+function truncateText(text: string | null | undefined, limit: number = 1500): string {
   if (!text) return "";
   return text.length > limit ? text.substring(0, limit) + "..." : text;
 }
@@ -103,17 +104,16 @@ function rankProjects(projects: any[], jobAnalysis: any, targetRole?: string) {
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   const startTime = Date.now();
   try {
-    // 1. Validation & Payload Sanitization
     if (!input.userName) throw new Error("User name is missing.");
     
     const prunedInput = {
       ...input,
-      jobDescription: truncateText(input.jobDescription, 4000),
-      summary: truncateText(input.summary, 1500),
+      jobDescription: truncateText(input.jobDescription, 2500),
+      summary: truncateText(input.summary, 800),
       projects: (input.projects || []).map(p => ({
         id: p.id,
         name: p.name,
-        description: truncateText(p.description, 2000),
+        description: truncateText(p.description, 1200),
         techStack: p.techStack,
         role: p.role,
         achievements: p.achievements
@@ -124,7 +124,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
         role: e.role,
         startDate: e.startDate,
         endDate: e.endDate,
-        description: truncateText(e.description, 2000),
+        description: truncateText(e.description, 1200),
         achievements: e.achievements || []
       }))
     };
@@ -133,13 +133,11 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       throw new Error("Add at least one project or experience to optimize.");
     }
 
-    // 2. Stage 1: Job Analysis
     let jobAnalysis = null;
     if (prunedInput.jobDescription) {
       jobAnalysis = await retryAI(() => analyzeJob(prunedInput.jobDescription!));
     }
 
-    // 3. Stage 2: Smart Ranking & CV Optimization
     const rankedProjects = rankProjects(prunedInput.projects || [], jobAnalysis, prunedInput.targetRole);
 
     const optimizedProfile = await retryAI(() => optimizeCv({
@@ -151,7 +149,6 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       targetRole: prunedInput.targetRole,
     }));
 
-    // 4. Stage 3: ATS Scoring
     const scoringResult = await retryAI(() => scoreAts({
       optimizedProfile,
       jobAnalysis,
@@ -163,7 +160,6 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       suggestedServices: [], 
     };
 
-    // Logging
     await logAIRequest({
       model: "gemini-2.0-flash",
       status: "success",
@@ -196,15 +192,11 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
   }
 }
 
-/**
- * Server-Side AI Worker: Optimized to fetch full user data internally.
- */
 export async function processQueuedJob(jobId: string) {
   const startTime = Date.now();
   const supabase = await createClient();
   
   try {
-    // 1. Move to Processing
     const { data: job, error: fetchError } = await supabase
       .from('ai_jobs')
       .update({ status: 'processing', updated_at: new Date().toISOString() })
@@ -217,7 +209,6 @@ export async function processQueuedJob(jobId: string) {
     const userId = job.user_id;
     const minimalPayload = job.payload as any;
 
-    // 2. CRITICAL OPTIMIZATION: Internal data fetching
     const [profileRes, experiencesRes, projectsRes, skillsRes, educationRes] = await Promise.all([
       supabase.from('user_profiles').select('*').eq('user_id', userId).maybeSingle(),
       supabase.from('work_experience').select('*').eq('user_id', userId).in('id', minimalPayload.selectedExperienceIds || []),
@@ -229,7 +220,6 @@ export async function processQueuedJob(jobId: string) {
     const profile = profileRes.data;
     if (!profile) throw new Error("User profile not found for optimization.");
 
-    // Prepare full input for AI
     const aiInput: AiCvPortfolioGenerationInput = {
       userName: profile.name || "Candidate",
       userRole: profile.title || "",
@@ -259,10 +249,8 @@ export async function processQueuedJob(jobId: string) {
       style: minimalPayload.style
     };
 
-    // 3. Run AI Flow
     const result = await aiCvPortfolioGeneration(aiInput);
 
-    // 4. Complete Job
     await supabase
       .from('ai_jobs')
       .update({ 
@@ -272,7 +260,6 @@ export async function processQueuedJob(jobId: string) {
       })
       .eq('id', jobId);
 
-    // 5. Record Job Trace for Debugging
     await logAIJobTrace({
       jobId,
       model: "gemini-2.0-flash",
@@ -293,7 +280,6 @@ export async function processQueuedJob(jobId: string) {
       })
       .eq('id', jobId);
 
-    // Record Failure Trace
     await logAIJobTrace({
       jobId,
       model: "gemini-2.0-flash",

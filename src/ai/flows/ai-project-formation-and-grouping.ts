@@ -8,7 +8,7 @@ import { retryAI } from '@/lib/ai-retry';
 
 /**
  * @fileOverview This file defines the Genkit flow for AI Project Formation & Grouping.
- * Now optimized with a server-side worker to fetch data internally.
+ * Optimized with a server-side worker and context limits to prevent TPM explosion.
  */
 
 const AiProjectFormationAndGroupingInputSchema = z.object({
@@ -58,8 +58,7 @@ Here are the daily work log entries:
 - {{{this}}}
 {{/each}}
 
-Please output the result as a JSON object matching the following schema:
-{{{OutputSchema}}}`,
+Please output the result as a JSON object matching the schema.`,
 });
 
 const aiProjectFormationAndGroupingFlow = ai.defineFlow(
@@ -76,7 +75,7 @@ const aiProjectFormationAndGroupingFlow = ai.defineFlow(
 
 /**
  * Server-Side Worker for Project Formation
- * Optimized to fetch logs internally based on the user session.
+ * Optimized to fetch logs internally and limit context to 30 most recent logs.
  */
 export async function processProjectFormationJob(jobId: string) {
   const startTime = Date.now();
@@ -94,12 +93,13 @@ export async function processProjectFormationJob(jobId: string) {
 
     const userId = job.user_id;
 
-    // Fetch all logs for this user to provide full context
+    // Limit to 30 most recent logs to prevent huge context windows
     const { data: logs, error: logsError } = await supabase
       .from('work_logs')
       .select('content')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(30);
 
     if (logsError || !logs || logs.length === 0) {
       throw new Error("No logs found to analyze.");

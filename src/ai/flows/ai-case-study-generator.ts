@@ -1,10 +1,7 @@
 'use server';
 /**
  * @fileOverview An AI agent for generating structured case studies from project data and work logs.
- *
- * - generateCaseStudy - A function that transforms project context and logs into a Problem/Solution/Outcome narrative.
- * - CaseStudyGeneratorInput - The input type for the generateCaseStudy function.
- * - CaseStudyGeneratorOutput - The return type for the generateCaseStudy function.
+ * Optimized with context truncation to stay within token limits.
  */
 
 import { ai } from '@/ai/genkit';
@@ -50,12 +47,7 @@ Work Logs:
 {{#if existingProblem}}Original Problem Statement: {{{existingProblem}}}{{/if}}
 {{#if existingSolution}}Original Solution Statement: {{{existingSolution}}}{{/if}}
 
-Based on the logs, craft a structured case study with the following three components:
-1. Problem: What was the specific pain point, requirement, or technical hurdle? (Make it sound challenging and business-relevant).
-2. Solution: How was it built? Focus on the architecture, specific tools used, and the development approach.
-3. Outcome: What was the result? Focus on efficiency, performance, user experience, or successful delivery.
-
-Keep the tone professional, technical, and high-impact.`,
+Based on the logs, craft a structured case study with Problem, Solution, and Outcome.`,
 });
 
 const caseStudyGeneratorFlow = ai.defineFlow(
@@ -72,6 +64,7 @@ const caseStudyGeneratorFlow = ai.defineFlow(
 
 /**
  * Server-Side Worker for Case Study Generation
+ * Optimized to fetch full user data internally and truncate logs.
  */
 export async function processCaseStudyJob(jobId: string) {
   const startTime = Date.now();
@@ -89,14 +82,21 @@ export async function processCaseStudyJob(jobId: string) {
 
     const { projectId } = job.payload as any;
     const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
-    const { data: logs } = await supabase.from('work_logs').select('content').eq('project_id', projectId);
+    
+    // Limit to top 15 logs and truncate each to 500 chars to save tokens
+    const { data: logs } = await supabase
+      .from('work_logs')
+      .select('content')
+      .eq('project_id', projectId)
+      .order('created_at', { ascending: false })
+      .limit(15);
 
     if (!project) throw new Error("Project not found.");
 
     const result = await generateCaseStudy({
       projectName: project.name,
       techStack: project.tech_stack,
-      rawLogs: (logs || []).map(l => l.content),
+      rawLogs: (logs || []).map(l => l.content.substring(0, 500)),
       existingProblem: project.problem_solved,
       existingSolution: project.solution
     });

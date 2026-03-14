@@ -1,10 +1,7 @@
 'use server';
 /**
  * @fileOverview An AI agent for transforming raw work descriptions into professional achievement statements.
- *
- * - buildAchievements - A function that handles the achievement statement generation process.
- * - AchievementBuilderInput - The input type for the buildAchievements function.
- * - AchievementBuilderOutput - The return type for the buildAchievements function.
+ * Optimized with context truncation to stay within token limits.
  */
 
 import { ai } from '@/ai/genkit';
@@ -68,7 +65,7 @@ const achievementBuilderFlow = ai.defineFlow(
 
 /**
  * Server-Side Worker for Achievement Refinement
- * Optimized to fetch target data internally.
+ * Optimized to fetch target data internally and truncate context.
  */
 export async function processAchievementRefinementJob(jobId: string) {
   const startTime = Date.now();
@@ -91,15 +88,20 @@ export async function processAchievementRefinementJob(jobId: string) {
 
     if (projectId) {
       const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
-      const { data: logs } = await supabase.from('work_logs').select('content').eq('project_id', projectId);
+      const { data: logs } = await supabase
+        .from('work_logs')
+        .select('content')
+        .eq('project_id', projectId)
+        .limit(10); // Limit logs for achievements
+
       if (project) {
-        context = `Project: ${project.name}\nContext: ${project.description}\nProblem: ${project.problem_solved}\nLogs:\n${(logs || []).map(l => l.content).join('\n')}`;
+        context = `Project: ${project.name}\nContext: ${project.description?.substring(0, 1000)}\nProblem: ${project.problem_solved?.substring(0, 1000)}\nLogs:\n${(logs || []).map(l => l.content.substring(0, 300)).join('\n')}`;
         existingBullets = project.achievements || [];
       }
     } else if (experienceId) {
       const { data: exp } = await supabase.from('work_experience').select('*').eq('id', experienceId).single();
       if (exp) {
-        context = `Company: ${exp.company}\nRole: ${exp.role}\nDescription: ${exp.description}`;
+        context = `Company: ${exp.company}\nRole: ${exp.role}\nDescription: ${exp.description?.substring(0, 1500)}`;
         existingBullets = exp.achievements || [];
       }
     }
