@@ -23,16 +23,16 @@ export async function retryAI<T>(fn: () => Promise<T>, retries: number = 3): Pro
       }
 
       if (isRateLimit) {
-        // Gemini often requests ~45s wait. We'll use 15s, 30s, 45s progressive backoff.
-        // This is safe for background workers and helps "wait out" the free tier window.
-        const waitTime = 15000 * (i + 1);
-        console.warn(`[AI RETRY] Rate limit hit (429). Waiting ${waitTime}ms... (Attempt ${i + 1}/${retries})`);
+        // Gemini strictly requests ~45s reset window for free tier.
+        // We use a significant pause to ensure the next attempt is successful.
+        const waitTime = 45000; 
+        console.warn(`[AI RETRY] Rate limit hit (429). Waiting ${waitTime}ms for quota reset... (Attempt ${i + 1}/${retries})`);
         await new Promise((resolve) => setTimeout(resolve, waitTime));
         continue;
       }
 
-      // For other transient errors (500, timeouts), wait 2 seconds before retrying
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      // For other transient errors (500, timeouts), wait 3 seconds before retrying
+      await new Promise((resolve) => setTimeout(resolve, 3000));
     }
   }
   throw new Error("AI Retry failed unexpectedly");

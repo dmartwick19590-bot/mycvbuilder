@@ -26,7 +26,7 @@ export interface AiTaskResult<T> {
   };
 }
 
-const MODEL_HIERARCHY = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-8b"];
+const MODEL_HIERARCHY = ["gemini-2.0-flash", "gemini-1.5-flash"];
 
 /**
  * Executes an AI task through the gateway with fallback logic and user-level throttling.
@@ -47,8 +47,10 @@ export async function executeAiTask<T>(
     effectiveUserId = session?.user?.id;
   }
 
+  if (!effectiveUserId) throw new Error("Unauthorized");
+
   // 2. Production Cache Layer (Secured by User ID)
-  if (metadata.useCache && metadata.inputForCache && effectiveUserId) {
+  if (metadata.useCache && metadata.inputForCache) {
     const inputHash = JSON.stringify(metadata.inputForCache);
     const { data: cachedResult } = await supabase
       .from('ai_cache')
@@ -64,24 +66,33 @@ export async function executeAiTask<T>(
     }
   }
 
-  // 3. User Throttle: Max 5 req/min (Local Gatekeeping)
-  if (effectiveUserId) {
-    const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
-    const { count } = await supabase
-      .from('ai_requests')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', effectiveUserId)
-      .gt('created_at', oneMinuteAgo);
+  // 3. User Guard: Parallel Job Lock & Throttle
+  // Check if there are any other jobs currently processing for this user
+  const { count: activeJobs } = await supabase
+    .from('ai_jobs')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', effectiveUserId)
+    .eq('status', 'processing');
 
-    if (count !== null && count >= 5) {
-      await logAIError({
-        userId: effectiveUserId,
-        error_type: 'GATEWAY_THROTTLE',
-        message: "User hit 5req/min limit",
-        payload: { taskName }
-      });
-      throw new Error(friendlyError);
-    }
+  if (activeJobs && activeJobs > 0 && taskName !== 'achievement_builder') {
+    throw new Error("Already processing another task. Please wait.");
+  }
+
+  const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
+  const { count: recentReqs } = await supabase
+    .from('ai_requests')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', effectiveUserId)
+    .gt('created_at', oneMinuteAgo);
+
+  if (recentReqs !== null && recentReqs >= 5) {
+    await logAIError({
+      userId: effectiveUserId,
+      error_type: 'GATEWAY_THROTTLE',
+      message: "User hit 5req/min limit",
+      payload: { taskName }
+    });
+    throw new Error(friendlyError);
   }
 
   // 4. Execution Engine with Fallback & Retry
@@ -117,7 +128,7 @@ export async function executeAiTask<T>(
       }
 
       // Update Cache
-      if (metadata.useCache && metadata.inputForCache && effectiveUserId) {
+      if (metadata.useCache && metadata.inputForCache) {
         const inputHash = JSON.stringify(metadata.inputForCache);
         await supabase.from('ai_cache').insert({
           task_type: taskName,
@@ -131,30 +142,17 @@ export async function executeAiTask<T>(
     } catch (error: any) {
       lastError = error;
       console.warn(`[AI SERVICE] Model ${modelId} failed for ${taskName}: ${error.message}`);
-      // If it's a non-retryable fatal error, we switch models in the next loop iteration
       continue;
     }
   }
 
-  // 5. Final Failure after hierarchy exhaustion
   const latency = Date.now() - startTime;
-  
   await logAIError({
     userId: effectiveUserId,
     error_type: `AI_TOTAL_FAILURE_${taskName}`,
-    message: lastError?.message || "All models and retries exhausted",
+    message: lastError?.message || "All models exhausted",
     payload: { latency }
   });
-
-  if (metadata.jobId) {
-    await logAIJobTrace({
-      jobId: metadata.jobId,
-      model: "EXHAUSTED",
-      status: "error",
-      latency,
-      error: lastError?.message
-    });
-  }
 
   throw new Error(friendlyError);
 }

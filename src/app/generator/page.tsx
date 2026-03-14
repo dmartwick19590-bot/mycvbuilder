@@ -107,6 +107,7 @@ export default function GeneratorPage() {
   const [showEditorMobile, setShowEditorMobile] = useState(false)
   
   const [generating, setGenerating] = useState(false)
+  const [cooldown, setCooldown] = useState(false)
   const [loading, setLoading] = useState(true)
   const [optimizedData, setOptimizedData] = useState<any>(null)
   const [viewMode, setViewMode] = useState<ViewMode>("visual")
@@ -116,7 +117,6 @@ export default function GeneratorPage() {
   // Job Queue Management
   const [jobIdInProgress, setJobIdInProgress] = useState<string | null>(null)
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
-  const [estimatedTime, setEstimatedTime] = useState(8)
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
@@ -165,18 +165,6 @@ export default function GeneratorPage() {
     fetchData()
   }, [])
 
-  useEffect(() => {
-    let timer: NodeJS.Timeout
-    if (generating && jobStatus === 'processing') {
-      timer = setInterval(() => {
-        setEstimatedTime(prev => (prev > 1 ? prev - 1 : 1))
-      }, 1000)
-    } else {
-      setEstimatedTime(8)
-    }
-    return () => clearInterval(timer)
-  }, [generating, jobStatus])
-
   const pollJobStatus = async (id: string) => {
     try {
       const job = await getAIJob(id)
@@ -189,6 +177,9 @@ export default function GeneratorPage() {
         setGenerating(false)
         setJobIdInProgress(null)
         setJobStatus(null)
+        setCooldown(true)
+        setTimeout(() => setCooldown(false), 10000) // 10s cooldown
+        
         if (pollingInterval.current) {
           clearInterval(pollingInterval.current)
           pollingInterval.current = null
@@ -202,7 +193,7 @@ export default function GeneratorPage() {
           clearInterval(pollingInterval.current)
           pollingInterval.current = null
         }
-        toast({ title: "Optimization failed", variant: "destructive", description: job.error || "AI is busy. Please try again later." })
+        toast({ title: "Optimization failed", variant: "destructive", description: job.error || "AI is busy." })
       }
     } catch (error) {
       console.error("Polling error:", error)
@@ -210,7 +201,7 @@ export default function GeneratorPage() {
   }
 
   const handleRunOptimization = async () => {
-    if (!profile?.name || generating) return
+    if (!profile?.name || generating || cooldown) return
     
     setGenerating(true)
     setJobStatus('pending')
@@ -244,7 +235,7 @@ export default function GeneratorPage() {
       toast({ 
         title: "Submission Failed", 
         variant: "destructive", 
-        description: error instanceof Error ? error.message : "AI is busy. Retrying in a few seconds..." 
+        description: error instanceof Error ? error.message : "AI is busy." 
       })
     }
   }
@@ -343,12 +334,12 @@ export default function GeneratorPage() {
           </div>
           <Button 
             onClick={handleRunOptimization} 
-            disabled={generating}
+            disabled={generating || cooldown}
             size="sm"
             className="brand-gradient text-white font-bold shadow-lg shadow-indigo-500/10 h-9"
           >
             {generating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3 mr-2" />}
-            {generating ? "AI Thinking..." : "Optimize"}
+            {generating ? "AI Thinking..." : cooldown ? "Cooldown" : "Optimize"}
           </Button>
         </div>
 
@@ -522,15 +513,8 @@ export default function GeneratorPage() {
                       {jobStatus === 'processing' && "AI Thinking..."}
                     </h3>
                     <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">
-                      {jobStatus === 'processing' && "AI is busy. Retrying in a few seconds…"}
+                      {jobStatus === 'processing' ? "AI is busy. Retrying in a few seconds…" : "Infrastructure Handshake..."}
                     </p>
-                    
-                    {jobStatus === 'processing' && (
-                      <div className="pt-4 space-y-2">
-                        <Progress value={((8 - estimatedTime) / 8) * 100} className="h-1 bg-slate-100" />
-                        <p className="text-[10px] font-black text-primary">{estimatedTime}s remaining</p>
-                      </div>
-                    )}
                   </div>
                 </div>
               </div>
