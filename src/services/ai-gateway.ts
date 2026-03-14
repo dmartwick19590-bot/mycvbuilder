@@ -46,14 +46,15 @@ export async function executeAiTask<T>(
     effectiveUserId = session?.user?.id;
   }
 
-  // 2. Production Cache Layer
-  if (metadata.useCache && metadata.inputForCache) {
+  // 2. Production Cache Layer (Secured by User ID)
+  if (metadata.useCache && metadata.inputForCache && effectiveUserId) {
     const inputHash = JSON.stringify(metadata.inputForCache);
     const { data: cachedResult } = await supabase
       .from('ai_cache')
       .select('result')
       .eq('task_type', taskName)
       .eq('input_hash', inputHash)
+      .eq('user_id', effectiveUserId)
       .maybeSingle();
 
     if (cachedResult) {
@@ -72,14 +73,14 @@ export async function executeAiTask<T>(
       .gt('created_at', oneMinuteAgo);
 
     if (count !== null && count >= 5) {
-      const errorMsg = "AI is busy. Retrying in a few seconds…";
+      const friendlyError = "AI is busy. Retrying in a few seconds…";
       await logAIError({
         userId: effectiveUserId,
         error_type: 'GATEWAY_THROTTLE',
         message: "User hit 5req/min limit",
         payload: { taskName }
       });
-      throw new Error(errorMsg);
+      throw new Error(friendlyError);
     }
   }
 
@@ -116,7 +117,7 @@ export async function executeAiTask<T>(
       }
 
       // Update Cache
-      if (metadata.useCache && metadata.inputForCache) {
+      if (metadata.useCache && metadata.inputForCache && effectiveUserId) {
         const inputHash = JSON.stringify(metadata.inputForCache);
         await supabase.from('ai_cache').insert({
           task_type: taskName,
@@ -130,14 +131,14 @@ export async function executeAiTask<T>(
     } catch (error: any) {
       lastError = error;
       console.warn(`[AI SERVICE] Model ${modelId} failed for ${taskName}: ${error.message}`);
-      // If it's a non-retryable error or we exhausted retries for this model, try next hierarchy
+      // Continue to next model in hierarchy if it's a model-level failure
       continue;
     }
   }
 
   // 5. Final Failure
-  const latency = Date.now() - startTime;
   const friendlyError = "AI is busy. Retrying in a few seconds…";
+  const latency = Date.now() - startTime;
   
   await logAIError({
     userId: effectiveUserId,

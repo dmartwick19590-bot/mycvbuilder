@@ -2,7 +2,7 @@
 /**
  * @fileOverview Modular ATS-intelligent optimization engine.
  * Protected by the AI Gateway Layer for rate limit and retry resiliency.
- * Implements Prompt Compression for large CV requests.
+ * Implements Prompt Compression and Caching.
  */
 
 import { ai } from '@/ai/genkit';
@@ -54,13 +54,13 @@ const AiCvPortfolioGenerationInputSchema = z.object({
 
 export type AiCvPortfolioGenerationInput = z.infer<typeof AiCvPortfolioGenerationInputSchema>;
 
-function truncateText(text: string | null | undefined, limit: number = 1200): string {
+function truncateText(text: string | null | undefined, limit: number = 800): string {
   if (!text) return "";
   return text.length > limit ? text.substring(0, limit) + "..." : text;
 }
 
 /**
- * Core AI Generation Logic - Orchestrated through the AI Gateway
+ * Core AI Generation Logic - Orchestrated through the AI Gateway with Cache Protection
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   return executeAiTask(
@@ -68,15 +68,15 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     async () => {
       if (!input.userName) throw new Error("User name is missing.");
       
-      // PROMPT COMPRESSION: Aggressive truncation for optimization flows
+      // PROMPT COMPRESSION: Aggressive context pruning
       const prunedInput = {
         ...input,
-        jobDescription: truncateText(input.jobDescription, 2000),
-        summary: truncateText(input.summary, 600),
+        jobDescription: truncateText(input.jobDescription, 1200),
+        summary: truncateText(input.summary, 400),
         projects: (input.projects || []).slice(0, 3).map(p => ({
           id: p.id,
           name: p.name,
-          description: truncateText(p.description, 800),
+          description: truncateText(p.description, 600),
           techStack: p.techStack,
           role: p.role,
           achievements: p.achievements.slice(0, 3)
@@ -87,7 +87,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
           role: e.role,
           startDate: e.startDate,
           endDate: e.endDate,
-          description: truncateText(e.description, 800),
+          description: truncateText(e.description, 600),
           achievements: (e.achievements || []).slice(0, 3)
         }))
       };
@@ -121,7 +121,14 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
         suggestedServices: [], 
       };
     },
-    { model: "gemini-2.0-flash" }
+    { 
+      useCache: true, 
+      inputForCache: {
+        targetRole: input.targetRole,
+        jobHash: input.jobDescription?.length, // Simple fingerprint for caching identical JDs
+        selectedIds: [...(input.experiences?.map(e => e.id) || []), ...(input.projects?.map(p => p.id) || [])]
+      }
+    }
   );
 }
 

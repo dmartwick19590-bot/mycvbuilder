@@ -148,15 +148,17 @@ CREATE TABLE public.ai_jobs (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
--- AI CACHE
+-- AI CACHE (Production Resilience Layer)
 CREATE TABLE public.ai_cache (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users(id),
   task_type TEXT NOT NULL,
   input_hash TEXT NOT NULL,
   result JSONB NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 CREATE INDEX idx_ai_cache_hash ON public.ai_cache(input_hash, task_type);
+CREATE INDEX idx_ai_cache_user ON public.ai_cache(user_id);
 
 CREATE TABLE public.server_logs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
