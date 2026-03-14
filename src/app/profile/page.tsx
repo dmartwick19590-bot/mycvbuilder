@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { 
   getProfile, 
   saveProfile, 
@@ -29,7 +28,9 @@ import {
   deleteVolunteerWork,
   getPublications,
   savePublication,
-  deletePublication
+  deletePublication,
+  createAIJob,
+  getAIJob
 } from "@/lib/store"
 import { 
   UserProfile, Education, Skill, WorkExperience, SkillCategory,
@@ -67,7 +68,7 @@ import {
   MapPin,
   Clock
 } from "lucide-react"
-import { buildAchievements } from "@/ai/flows/ai-achievement-builder"
+import { processAchievementRefinementJob } from "@/ai/flows/ai-achievement-builder"
 
 const SKILL_CATEGORIES: SkillCategory[] = [
   'Frontend', 'Backend', 'Mobile', 'Database', 'DevOps', 'Tools', 'Soft Skills', 'Other'
@@ -153,33 +154,38 @@ export default function ProfilePage() {
   })
 
   const [isRefining, setIsRefining] = useState<string | null>(null)
+  const pollingInterval = useRef<NodeJS.Timeout | null>(null)
+
+  const fetchData = async () => {
+    setLoading(true)
+    const [prof, edu, sk, exp, c, l, a, v, p] = await Promise.all([
+      getProfile(),
+      getEducation(),
+      getSkills(),
+      getWorkExperience(),
+      getCertifications(),
+      getLanguages(),
+      getAwards(),
+      getVolunteerWork(),
+      getPublications()
+    ])
+    if (prof) setProfile(prof)
+    setEducation(edu)
+    setSkills(sk)
+    setExperiences(exp)
+    setCerts(c)
+    setLangs(l)
+    setAwards(a)
+    setVolunteers(v)
+    setPublications(p)
+    setLoading(false)
+  }
 
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true)
-      const [prof, edu, sk, exp, c, l, a, v, p] = await Promise.all([
-        getProfile(),
-        getEducation(),
-        getSkills(),
-        getWorkExperience(),
-        getCertifications(),
-        getLanguages(),
-        getAwards(),
-        getVolunteerWork(),
-        getPublications()
-      ])
-      if (prof) setProfile(prof)
-      setEducation(edu)
-      setSkills(sk)
-      setExperiences(exp)
-      setCerts(c)
-      setLangs(l)
-      setAwards(a)
-      setVolunteers(v)
-      setPublications(p)
-      setLoading(false)
-    }
     fetchData()
+    return () => {
+      if (pollingInterval.current) clearInterval(pollingInterval.current)
+    }
   }, [])
 
   // Memoized grouped skills calculation
@@ -197,6 +203,42 @@ export default function ProfilePage() {
     toast({ title: "Profile updated" })
   }
 
+  const pollRefinementStatus = async (jobId: string, expId: string) => {
+    try {
+      const job = await getAIJob(jobId)
+      if (!job) return
+
+      if (job.status === 'completed' && job.result) {
+        await updateWorkExperience(expId, { achievements: job.result.achievementStatements })
+        setIsRefining(null)
+        if (pollingInterval.current) clearInterval(pollingInterval.current)
+        fetchData()
+        toast({ title: "Achievements Refined" })
+      } else if (job.status === 'failed') {
+        setIsRefining(null)
+        if (pollingInterval.current) clearInterval(pollingInterval.current)
+        toast({ title: "Refinement failed", variant: "destructive", description: job.error })
+      }
+    } catch (error) {
+      console.error("Polling error:", error)
+    }
+  }
+
+  const handleRefineExperience = async (exp: WorkExperience) => {
+    setIsRefining(exp.id)
+    try {
+      const jobId = await createAIJob('achievement_refinement', { experienceId: exp.id })
+      processAchievementRefinementJob(jobId).catch(err => console.error(err))
+      
+      if (pollingInterval.current) clearInterval(pollingInterval.current)
+      pollingInterval.current = setInterval(() => pollRefinementStatus(jobId, exp.id), 2000)
+    } catch (error: any) {
+      setIsRefining(null)
+      toast({ title: "Refinement failed", variant: "destructive", description: error.message })
+    }
+  }
+
+  // --- CRUD Handlers ---
   const handleAddEdu = async () => {
     if (!newEdu.institution || !newEdu.degree) return
     const edu: Education = {
@@ -315,25 +357,6 @@ export default function ProfilePage() {
     toast({ title: "Publication added" })
   }
 
-  const handleRefineExperience = async (exp: WorkExperience) => {
-    setIsRefining(exp.id)
-    try {
-      const result = await buildAchievements({
-        rawWorkDescription: `Company: ${exp.company}\nRole: ${exp.role}\nDescription: ${exp.description}`,
-        existingBulletPoints: exp.achievements
-      })
-      if (result.achievementStatements) {
-        await updateWorkExperience(exp.id, { achievements: result.achievementStatements })
-        setExperiences(prev => prev.map(e => e.id === exp.id ? { ...e, achievements: result.achievementStatements } : e))
-        toast({ title: "Achievements Refined" })
-      }
-    } catch (error) {
-      toast({ title: "Refinement failed", variant: "destructive" })
-    } finally {
-      setIsRefining(null)
-    }
-  }
-
   if (loading) {
     return (
       <div className="container mx-auto p-20 flex justify-center">
@@ -343,7 +366,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="container mx-auto max-w-5xl p-6 space-y-10">
+    <div className="container mx-auto max-w-5xl p-6 space-y-10 pb-20">
       <header>
         <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground">Career Profile</h1>
         <p className="text-muted-foreground">Manage the structured data that powers your professional identity.</p>

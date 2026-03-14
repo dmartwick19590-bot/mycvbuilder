@@ -1,13 +1,14 @@
 "use client"
 
-import { useState, useEffect, use } from "react"
+import { useState, useEffect, useRef, use } from "react"
 import { useRouter } from "next/navigation"
-import { getProjects, getLogs, updateProject } from "@/lib/store"
+import { getProjects, getLogs, updateProject, createAIJob, getAIJob } from "@/lib/store"
 import { Project, WorkLog } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
+import { Progress } from "@/components/ui/progress"
 import { 
   ChevronLeft, 
   Wand2, 
@@ -19,12 +20,14 @@ import {
   Github,
   CheckCircle2,
   Sparkles,
-  Eye
+  Eye,
+  Clock
 } from "lucide-react"
 import Link from "next/link"
-import { buildAchievements } from "@/ai/flows/ai-achievement-builder"
-import { generateCaseStudy } from "@/ai/flows/ai-case-study-generator"
+import { processAchievementRefinementJob } from "@/ai/flows/ai-achievement-builder"
+import { processCaseStudyJob } from "@/ai/flows/ai-case-study-generator"
 import { useToast } from "@/hooks/use-toast"
+import { cn } from "@/lib/utils"
 
 export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
@@ -33,114 +36,132 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   
   const [project, setProject] = useState<Project | null>(null)
   const [projectLogs, setProjectLogs] = useState<WorkLog[]>([])
+  const [loading, setLoading] = useState(true)
+  
   const [isRefining, setIsRefining] = useState(false)
   const [isGeneratingCaseStudy, setIsGeneratingCaseStudy] = useState(false)
+  const [activeJobId, setActiveJobId] = useState<string | null>(null)
+  const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
+  const pollingInterval = useRef<NodeJS.Timeout | null>(null)
+
+  const fetchData = async () => {
+    const allProjects = await getProjects()
+    const foundProject = allProjects.find(p => p.id === id)
+    
+    if (!foundProject) {
+      toast({
+        title: "Project not found",
+        description: "Redirecting to projects list.",
+        variant: "destructive"
+      })
+      router.push("/projects")
+      return
+    }
+
+    setProject(foundProject)
+    const allLogs = await getLogs()
+    setProjectLogs(allLogs.filter(l => l.projectId === id))
+    setLoading(false)
+  }
 
   useEffect(() => {
-    const fetchData = async () => {
-      const allProjects = await getProjects()
-      const foundProject = allProjects.find(p => p.id === id)
-      
-      if (!foundProject) {
-        toast({
-          title: "Project not found",
-          description: "Redirecting to projects list.",
-          variant: "destructive"
-        })
-        router.push("/projects")
-        return
-      }
-
-      setProject(foundProject)
-      const allLogs = await getLogs()
-      setProjectLogs(allLogs.filter(l => l.projectId === id))
-    }
     fetchData()
+    return () => {
+      if (pollingInterval.current) clearInterval(pollingInterval.current)
+    }
   }, [id, router, toast])
+
+  const pollJobStatus = async (jobId: string, type: 'refinement' | 'casestudy') => {
+    try {
+      const job = await getAIJob(jobId)
+      if (!job) return
+
+      setJobStatus(job.status)
+
+      if (job.status === 'completed' && job.result) {
+        if (type === 'refinement') {
+          await updateProject(id, { achievements: job.result.achievementStatements })
+          setIsRefining(false)
+        } else {
+          await updateProject(id, { problemSolved: job.result.problem, solution: job.result.solution })
+          setIsGeneratingCaseStudy(false)
+        }
+        
+        setActiveJobId(null)
+        setJobStatus(null)
+        if (pollingInterval.current) {
+          clearInterval(pollingInterval.current)
+          pollingInterval.current = null
+        }
+        fetchData()
+        toast({ title: type === 'refinement' ? "Bullets Refined" : "Case Study Generated" })
+      } else if (job.status === 'failed') {
+        setIsRefining(false)
+        setIsGeneratingCaseStudy(false)
+        setActiveJobId(null)
+        setJobStatus(null)
+        if (pollingInterval.current) {
+          clearInterval(pollingInterval.current)
+          pollingInterval.current = null
+        }
+        toast({ title: "Operation failed", variant: "destructive", description: job.error })
+      }
+    } catch (error) {
+      console.error("Polling error:", error)
+    }
+  }
 
   const handleRefineWithAI = async () => {
     if (!project) return
-
     setIsRefining(true)
+    setJobStatus('pending')
     try {
-      const logsContext = projectLogs.map(l => l.content).join("\n")
-      const rawDescription = `Project: ${project.name}\nGoal: ${project.problemSolved}\nRecent Work Logs:\n${logsContext}`
-
-      const result = await buildAchievements({
-        rawWorkDescription: rawDescription,
-        existingBulletPoints: project.achievements
-      })
-
-      if (result.achievementStatements) {
-        await updateProject(project.id, { achievements: result.achievementStatements })
-        setProject({ ...project, achievements: result.achievementStatements })
-        toast({
-          title: "CV Bullets Generated",
-          description: "AI has transformed your logs into professional statements.",
-        })
-      }
-    } catch (error) {
-      toast({
-        title: "Generation Failed",
-        description: "Could not refine achievements at this time.",
-        variant: "destructive"
-      })
-    } finally {
+      const jobId = await createAIJob('achievement_refinement', { projectId: id })
+      setActiveJobId(jobId)
+      processAchievementRefinementJob(jobId).catch(err => console.error(err))
+      
+      if (pollingInterval.current) clearInterval(pollingInterval.current)
+      pollingInterval.current = setInterval(() => pollJobStatus(jobId, 'refinement'), 2000)
+    } catch (error: any) {
       setIsRefining(false)
+      setJobStatus(null)
+      toast({ title: "Failed to start", variant: "destructive", description: error.message })
     }
   }
 
   const handleGenerateCaseStudy = async () => {
     if (!project) return
     if (projectLogs.length < 2) {
-      toast({
-        title: "More context needed",
-        description: "Add at least 2 work logs for a better case study.",
-        variant: "destructive"
-      })
+      toast({ title: "More context needed", description: "Add at least 2 work logs.", variant: "destructive" })
       return
     }
 
     setIsGeneratingCaseStudy(true)
+    setJobStatus('pending')
     try {
-      const result = await generateCaseStudy({
-        projectName: project.name,
-        techStack: project.techStack,
-        rawLogs: projectLogs.map(l => l.content),
-        existingProblem: project.problemSolved,
-        existingSolution: project.solution
-      })
+      const jobId = await createAIJob('case_study_generation', { projectId: id })
+      setActiveJobId(jobId)
+      processCaseStudyJob(jobId).catch(err => console.error(err))
 
-      await updateProject(project.id, {
-        problemSolved: result.problem,
-        solution: result.solution
-      })
-      
-      setProject({ 
-        ...project, 
-        problemSolved: result.problem,
-        solution: result.solution
-      })
-
-      toast({
-        title: "Case Study Generated",
-        description: "Problem and Solution sections have been updated.",
-      })
-    } catch (error) {
-      toast({
-        title: "Generation Failed",
-        description: "Could not generate case study narrative.",
-        variant: "destructive"
-      })
-    } finally {
+      if (pollingInterval.current) clearInterval(pollingInterval.current)
+      pollingInterval.current = setInterval(() => pollJobStatus(jobId, 'casestudy'), 2000)
+    } catch (error: any) {
       setIsGeneratingCaseStudy(false)
+      setJobStatus(null)
+      toast({ title: "Failed to start", variant: "destructive", description: error.message })
     }
   }
 
-  if (!project) return null
+  if (loading || !project) return (
+    <div className="h-screen flex items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+    </div>
+  )
+
+  const isAnyAIPunning = isRefining || isGeneratingCaseStudy
 
   return (
-    <div className="container mx-auto max-w-5xl p-6 space-y-8">
+    <div className="container mx-auto max-w-5xl p-6 space-y-8 pb-20">
       <div className="flex items-center justify-between">
         <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
           <Link href="/projects">
@@ -190,6 +211,23 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           )}
         </div>
       </header>
+
+      {/* AI Processing Overlay */}
+      {isAnyAIPunning && (
+        <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 flex flex-col items-center gap-4 text-center animate-in fade-in slide-in-from-top-2">
+          <div className="relative">
+            <div className="h-12 w-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+            {jobStatus === 'pending' && <Clock className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-5 w-5 text-primary animate-pulse" />}
+            {jobStatus === 'processing' && <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-5 w-5 text-primary animate-pulse" />}
+          </div>
+          <div className="space-y-1">
+            <p className="text-xs font-black uppercase tracking-widest text-primary">
+              {jobStatus === 'pending' ? "Queuing Synthesis" : "Synthesizing Professional Impact"}
+            </p>
+            <p className="text-[10px] text-slate-400 font-bold">The AI is analyzing your work logs to extract high-impact achievements.</p>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-12 lg:grid-cols-5">
         {/* Left Column: Work Logs History */}
@@ -241,7 +279,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                 size="sm" 
                 className="border-primary/20 text-primary hover:bg-primary/10"
                 onClick={handleGenerateCaseStudy}
-                disabled={isGeneratingCaseStudy || projectLogs.length < 2}
+                disabled={isAnyAIPunning || projectLogs.length < 2}
               >
                 {isGeneratingCaseStudy ? <Loader2 className="h-3 w-3 animate-spin mr-2" /> : <Sparkles className="h-3 w-3 mr-2" />}
                 Generate Case Study
@@ -274,7 +312,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                 size="sm" 
                 className="bg-accent text-accent-foreground hover:bg-accent/90"
                 onClick={handleRefineWithAI}
-                disabled={isRefining || projectLogs.length === 0}
+                disabled={isAnyAIPunning || projectLogs.length === 0}
               >
                 {isRefining ? (
                   <Loader2 className="mr-2 h-3 w-3 animate-spin" />

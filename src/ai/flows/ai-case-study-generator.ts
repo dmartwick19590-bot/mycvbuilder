@@ -9,6 +9,8 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { createClient } from '@/lib/supabase/server';
+import { logAIJobTrace } from '@/lib/logger';
 
 const CaseStudyGeneratorInputSchema = z.object({
   projectName: z.string().describe("The name of the project."),
@@ -66,3 +68,58 @@ const caseStudyGeneratorFlow = ai.defineFlow(
     return output!;
   }
 );
+
+/**
+ * Server-Side Worker for Case Study Generation
+ */
+export async function processCaseStudyJob(jobId: string) {
+  const startTime = Date.now();
+  const supabase = await createClient();
+  
+  try {
+    const { data: job, error: fetchError } = await supabase
+      .from('ai_jobs')
+      .update({ status: 'processing', updated_at: new Date().toISOString() })
+      .eq('id', jobId)
+      .select('*')
+      .single();
+
+    if (fetchError || !job) throw new Error("Could not claim job.");
+
+    const { projectId } = job.payload as any;
+    const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
+    const { data: logs } = await supabase.from('work_logs').select('content').eq('project_id', projectId);
+
+    if (!project) throw new Error("Project not found.");
+
+    const result = await generateCaseStudy({
+      projectName: project.name,
+      techStack: project.tech_stack,
+      rawLogs: (logs || []).map(l => l.content),
+      existingProblem: project.problem_solved,
+      existingSolution: project.solution
+    });
+
+    await supabase
+      .from('ai_jobs')
+      .update({ 
+        status: 'completed', 
+        result, 
+        updated_at: new Date().toISOString() 
+      })
+      .eq('id', jobId);
+
+    await logAIJobTrace({
+      jobId,
+      model: "gemini-2.0-flash",
+      status: "success",
+      latency: Date.now() - startTime
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Case Study Worker failed:", error);
+    await supabase.from('ai_jobs').update({ status: 'failed', error: error.message }).eq('id', jobId);
+    return { success: false, error: error.message };
+  }
+}
