@@ -1,9 +1,9 @@
 /**
- * @fileOverview Hardened AI Retry & Backoff Utility.
- * Optimized to handle Gemini quota resets by implementing significant delays.
+ * @fileOverview Hardened AI Retry & Backoff Utility with Exponential Backoff.
+ * Optimized to handle Gemini quota resets and transient availability issues.
  */
 
-export async function retryAI<T>(fn: () => Promise<T>, retries: number = 2): Promise<T> {
+export async function retryAI<T>(fn: () => Promise<T>, retries: number = 3): Promise<T> {
   for (let i = 0; i < retries; i++) {
     try {
       return await fn();
@@ -14,25 +14,36 @@ export async function retryAI<T>(fn: () => Promise<T>, retries: number = 2): Pro
         errorMessage.includes('RESOURCE_EXHAUSTED') ||
         error.status === 429 ||
         error.code === 429;
+      
+      const isUnavailable = 
+        errorMessage.includes('503') || 
+        errorMessage.includes('UNAVAILABLE') ||
+        error.status === 503;
 
-      // If this was our last attempt, throw a friendly error
+      // If this was our last attempt, throw a friendly error for the UI
       if (i === retries - 1) {
-        if (isRateLimit) {
+        if (isRateLimit || isUnavailable) {
           throw new Error("AI is busy. Retrying in a few seconds…");
         }
         throw error;
       }
 
       /**
-       * Delay Strategy:
-       * - Rate Limit (429): 45 seconds (Aligns with Gemini free-tier reset window)
-       * - Other Errors: 5 seconds
+       * Exponential Backoff Strategy:
+       * Base delay: 2 seconds
+       * Multiplier: 2^attempt
+       * Rate Limit (429) Special Handling: 45 seconds (Aligns with Gemini free-tier window)
        */
-      const waitTime = isRateLimit ? 45000 : 5000;
+      let waitTime = Math.pow(2, i) * 2000; // 2s, 4s, 8s...
+      
+      if (isRateLimit) {
+        // Gemini free tier resets often require a substantial wait
+        waitTime = Math.max(waitTime, 45000); 
+      }
       
       console.warn(
-        `[AI RETRY] ${isRateLimit ? 'Quota Exhausted' : 'Transient Error'} detected. ` +
-        `Waiting ${waitTime}ms before attempt ${i + 2}/${retries + 1}...`
+        `[AI RETRY] ${isRateLimit ? 'Quota Exhausted' : 'Server Busy'} detected (Attempt ${i + 1}/${retries}). ` +
+        `Waiting ${waitTime}ms before next attempt...`
       );
       
       await new Promise((resolve) => setTimeout(resolve, waitTime));
