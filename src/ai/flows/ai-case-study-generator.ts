@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview An AI agent for generating structured case studies from project data and work logs.
- * Optimized with AI Gateway and context truncation.
+ * Optimized with Prompt Compression and context truncation.
  */
 
 import { ai } from '@/ai/genkit';
@@ -12,7 +12,7 @@ import { executeAiTask } from '@/services/ai-gateway';
 const CaseStudyGeneratorInputSchema = z.object({
   projectName: z.string().describe("The name of the project."),
   techStack: z.string().describe("The technologies used."),
-  rawLogs: z.array(z.string()).describe("Individual work logs recorded for this project."),
+  rawLogs: z.array(z.string()).describe("Top 3 most important work logs for compression."),
   existingProblem: z.string().optional().describe("User-provided problem description if available."),
   existingSolution: z.string().optional().describe("User-provided solution description if available."),
 });
@@ -53,20 +53,20 @@ const caseStudyPrompt = ai.definePrompt({
   name: 'caseStudyPrompt',
   input: { schema: CaseStudyGeneratorInputSchema },
   output: { schema: CaseStudyGeneratorOutputSchema },
-  prompt: `You are an expert technical portfolio writer. Your task is to analyze a developer's work logs and project metadata to generate a compelling, professional case study.
+  prompt: `Generate a compressed professional Case Study.
 
 Project: {{{projectName}}}
-Technologies: {{{techStack}}}
+Tech stack: {{{techStack}}}
 
-Work Logs:
+Key work:
 {{#each rawLogs}}
 - {{{this}}}
 {{/each}}
 
-{{#if existingProblem}}Original Problem Statement: {{{existingProblem}}}{{/if}}
-{{#if existingSolution}}Original Solution Statement: {{{existingSolution}}}{{/if}}
+{{#if existingProblem}}Core Challenge: {{{existingProblem}}}{{/if}}
+{{#if existingSolution}}Core Architecture: {{{existingSolution}}}{{/if}}
 
-Based on the logs, craft a structured case study with Problem, Solution, and Outcome.`,
+Craft a structured Case Study with Problem, Solution, and Outcome. Be extremely concise.`,
 });
 
 const caseStudyGeneratorFlow = ai.defineFlow(
@@ -82,6 +82,7 @@ const caseStudyGeneratorFlow = ai.defineFlow(
 
 /**
  * Server-Side Worker for Case Study Generation
+ * IMPLEMENTS PROMPT COMPRESSION: Only selects top 3 logs.
  */
 export async function processCaseStudyJob(jobId: string) {
   const supabase = await createClient();
@@ -99,19 +100,20 @@ export async function processCaseStudyJob(jobId: string) {
     const { projectId } = job.payload as any;
     const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
     
+    // PROMPT COMPRESSION: Limit to 3 most important logs
     const { data: logs } = await supabase
       .from('work_logs')
       .select('content')
       .eq('project_id', projectId)
       .order('created_at', { ascending: false })
-      .limit(15);
+      .limit(3);
 
     if (!project) throw new Error("Project not found.");
 
     const result = await generateCaseStudy({
       projectName: project.name,
       techStack: project.tech_stack,
-      rawLogs: (logs || []).map(l => l.content.substring(0, 500)),
+      rawLogs: (logs || []).map(l => l.content.substring(0, 400)),
       existingProblem: project.problem_solved,
       existingSolution: project.solution
     });

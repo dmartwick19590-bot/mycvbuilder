@@ -2,6 +2,7 @@
 /**
  * @fileOverview Modular ATS-intelligent optimization engine.
  * Protected by the AI Gateway Layer for rate limit and retry resiliency.
+ * Implements Prompt Compression for large CV requests.
  */
 
 import { ai } from '@/ai/genkit';
@@ -53,7 +54,7 @@ const AiCvPortfolioGenerationInputSchema = z.object({
 
 export type AiCvPortfolioGenerationInput = z.infer<typeof AiCvPortfolioGenerationInputSchema>;
 
-function truncateText(text: string | null | undefined, limit: number = 1500): string {
+function truncateText(text: string | null | undefined, limit: number = 1200): string {
   if (!text) return "";
   return text.length > limit ? text.substring(0, limit) + "..." : text;
 }
@@ -67,26 +68,27 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     async () => {
       if (!input.userName) throw new Error("User name is missing.");
       
+      // PROMPT COMPRESSION: Aggressive truncation for optimization flows
       const prunedInput = {
         ...input,
-        jobDescription: truncateText(input.jobDescription, 2500),
-        summary: truncateText(input.summary, 800),
-        projects: (input.projects || []).map(p => ({
+        jobDescription: truncateText(input.jobDescription, 2000),
+        summary: truncateText(input.summary, 600),
+        projects: (input.projects || []).slice(0, 3).map(p => ({
           id: p.id,
           name: p.name,
-          description: truncateText(p.description, 1200),
+          description: truncateText(p.description, 800),
           techStack: p.techStack,
           role: p.role,
-          achievements: p.achievements
+          achievements: p.achievements.slice(0, 3)
         })),
-        experiences: (input.experiences || []).map(e => ({
+        experiences: (input.experiences || []).slice(0, 3).map(e => ({
           id: e.id,
           company: e.company,
           role: e.role,
           startDate: e.startDate,
           endDate: e.endDate,
-          description: truncateText(e.description, 1200),
-          achievements: e.achievements || []
+          description: truncateText(e.description, 800),
+          achievements: (e.achievements || []).slice(0, 3)
         }))
       };
 
@@ -139,10 +141,11 @@ export async function processQueuedJob(jobId: string) {
     const userId = job.user_id;
     const minimalPayload = job.payload as any;
 
+    // PROMPT COMPRESSION: We pull and optimize the top 3 items even in the worker
     const [profileRes, experiencesRes, projectsRes, skillsRes, educationRes] = await Promise.all([
       supabase.from('user_profiles').select('*').eq('user_id', userId).maybeSingle(),
-      supabase.from('work_experience').select('*').eq('user_id', userId).in('id', minimalPayload.selectedExperienceIds || []),
-      supabase.from('projects').select('*').eq('user_id', userId).in('id', minimalPayload.selectedProjectIds || []),
+      supabase.from('work_experience').select('*').eq('user_id', userId).in('id', minimalPayload.selectedExperienceIds || []).limit(3),
+      supabase.from('projects').select('*').eq('user_id', userId).in('id', minimalPayload.selectedProjectIds || []).limit(3),
       supabase.from('skills').select('*').eq('user_id', userId),
       supabase.from('education').select('*').eq('user_id', userId)
     ]);

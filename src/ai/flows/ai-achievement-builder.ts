@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview An AI agent for transforming raw work descriptions into professional achievement statements.
- * Optimized with context truncation and AI Gateway protection.
+ * Optimized with Context Compression and AI Gateway protection.
  */
 
 import { ai } from '@/ai/genkit';
@@ -12,7 +12,7 @@ import { executeAiTask } from '@/services/ai-gateway';
 const AchievementBuilderInputSchema = z.object({
   rawWorkDescription: z
     .string()
-    .describe("A raw, free-form description of the work, project, or task completed."),
+    .describe("A raw, compressed description of the work, project, or task completed."),
   existingBulletPoints: z
     .array(z.string())
     .optional()
@@ -55,19 +55,22 @@ const prompt = ai.definePrompt({
   name: 'achievementBuilderPrompt',
   input: { schema: AchievementBuilderInputSchema },
   output: { schema: AchievementBuilderOutputSchema },
-  prompt: `You are an expert resume and portfolio writer. Your task is to transform raw work descriptions and simple bullet points into compelling, impact-focused, and professional achievement statements. Focus on quantifiable results where possible, use strong action verbs, and highlight the user's accomplishments effectively.
+  prompt: `Generate 3 high-impact CV achievements.
 
-Here is the raw work description:
+CONTEXT:
 {{{rawWorkDescription}}}
 
 {{#if existingBulletPoints}}
-Here are some existing simple bullet points to refine:
+REFINEMENT TARGETS:
 {{#each existingBulletPoints}}
 - {{{this}}}
 {{/each}}
 {{/if}}
 
-Please generate a list of achievement statements based on the provided information. Ensure each statement is a single, concise bullet point suitable for a professional CV or portfolio.`,
+RULES:
+1. Use strong action verbs.
+2. Focus on quantifiable results.
+3. Keep each statement concise.`,
 });
 
 const achievementBuilderFlow = ai.defineFlow(
@@ -83,6 +86,7 @@ const achievementBuilderFlow = ai.defineFlow(
 
 /**
  * Server-Side Worker for Achievement Refinement
+ * IMPLEMENTS PROMPT COMPRESSION: Only selects top 3 logs.
  */
 export async function processAchievementRefinementJob(jobId: string) {
   const supabase = await createClient();
@@ -104,20 +108,22 @@ export async function processAchievementRefinementJob(jobId: string) {
 
     if (projectId) {
       const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
+      // PROMPT COMPRESSION: Limit to 3 most important logs
       const { data: logs } = await supabase
         .from('work_logs')
         .select('content')
         .eq('project_id', projectId)
-        .limit(10);
+        .order('created_at', { ascending: false })
+        .limit(3);
 
       if (project) {
-        context = `Project: ${project.name}\nContext: ${project.description?.substring(0, 1000)}\nProblem: ${project.problem_solved?.substring(0, 1000)}\nLogs:\n${(logs || []).map(l => l.content.substring(0, 300)).join('\n')}`;
+        context = `Project: ${project.name}\nStack: ${project.tech_stack}\nKey Work:\n${(logs || []).map(l => l.content.substring(0, 300)).join('\n')}`;
         existingBullets = project.achievements || [];
       }
     } else if (experienceId) {
       const { data: exp } = await supabase.from('work_experience').select('*').eq('id', experienceId).single();
       if (exp) {
-        context = `Company: ${exp.company}\nRole: ${exp.role}\nDescription: ${exp.description?.substring(0, 1500)}`;
+        context = `Company: ${exp.company}\nRole: ${exp.role}\nDescription: ${exp.description?.substring(0, 800)}`;
         existingBullets = exp.achievements || [];
       }
     }
