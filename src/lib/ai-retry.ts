@@ -1,6 +1,6 @@
 /**
- * @fileOverview A utility for retrying AI operations to handle transient failures or rate limits.
- * Enhanced to specifically handle 429 RESOURCE_EXHAUSTED errors with substantial backoff.
+ * @fileOverview Hardened AI Retry & Backoff Utility.
+ * Explicitly waits for Gemini quota reset windows (45s) on 429 errors.
  */
 
 export async function retryAI<T>(fn: () => Promise<T>, retries: number = 3): Promise<T> {
@@ -14,26 +14,22 @@ export async function retryAI<T>(fn: () => Promise<T>, retries: number = 3): Pro
         errorMessage.includes('RESOURCE_EXHAUSTED') ||
         error.status === 429;
 
-      // If we've reached the last retry, propagate the error
       if (i === retries - 1) {
-        if (isRateLimit) {
-          throw new Error("AI is busy. Retrying in a few seconds…");
-        }
+        if (isRateLimit) throw new Error("AI is busy. Retrying in a few seconds…");
         throw error;
       }
 
       if (isRateLimit) {
-        // Gemini strictly requests ~45s reset window for free tier.
-        // We use a significant pause to ensure the next attempt is successful.
+        // Standard Gemini reset window is ~45s.
         const waitTime = 45000; 
-        console.warn(`[AI RETRY] Rate limit hit (429). Waiting ${waitTime}ms for quota reset... (Attempt ${i + 1}/${retries})`);
+        console.warn(`[AI RETRY] Rate limit (429) detected. Waiting 45s for reset... (Attempt ${i + 1}/${retries})`);
         await new Promise((resolve) => setTimeout(resolve, waitTime));
         continue;
       }
 
-      // For other transient errors (500, timeouts), wait 3 seconds before retrying
+      // Transient errors wait 3s
       await new Promise((resolve) => setTimeout(resolve, 3000));
     }
   }
-  throw new Error("AI Retry failed unexpectedly");
+  throw new Error("AI Retry Exhausted");
 }

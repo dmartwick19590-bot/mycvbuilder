@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview AI Gateway Service (The Unified AI Service)
+ * @fileOverview AI Gateway Service (The Unified AI Controller)
  * Provides a production-ready layer for managing AI request lifecycles.
  * Handles Caching, Throttling, Retries, Model Fallback, and Forensic Tracing.
  */
@@ -16,6 +16,7 @@ export interface AiTaskMetadata {
   taskType?: string;
   useCache?: boolean;
   inputForCache?: any;
+  forceRegenerate?: boolean;
 }
 
 export interface AiTaskResult<T> {
@@ -50,8 +51,8 @@ export async function executeAiTask<T>(
   if (!effectiveUserId) throw new Error("Unauthorized");
 
   // 2. Production Cache Layer (Secured by User ID & Input Hash)
-  if (metadata.useCache && metadata.inputForCache) {
-    // Generate a stable key for the cache
+  // SKIP if forceRegenerate is true
+  if (metadata.useCache && metadata.inputForCache && !metadata.forceRegenerate) {
     const inputHash = JSON.stringify(metadata.inputForCache);
     const { data: cachedResult } = await supabase
       .from('ai_cache')
@@ -62,9 +63,8 @@ export async function executeAiTask<T>(
       .maybeSingle();
 
     if (cachedResult) {
-      console.log(`[AI SERVICE] Cache hit for ${taskName}`);
+      console.log(`[AI CONTROLLER] Cache hit for ${taskName}`);
       
-      // Log Cache Hit for observability
       await logAIRequest({
         userId: effectiveUserId,
         model: 'cache',
@@ -85,7 +85,6 @@ export async function executeAiTask<T>(
     .eq('user_id', effectiveUserId)
     .eq('status', 'processing');
 
-  // Prevent multiple heavy tasks running at once for the same user
   if (activeJobs && activeJobs > 0 && taskName === 'cv_full_optimization') {
     throw new Error("Already processing a full CV optimization. Please wait.");
   }
@@ -98,12 +97,6 @@ export async function executeAiTask<T>(
     .gt('created_at', oneMinuteAgo);
 
   if (recentReqs !== null && recentReqs >= 5) {
-    await logAIError({
-      userId: effectiveUserId,
-      error_type: 'GATEWAY_THROTTLE',
-      message: "User hit 5req/min limit",
-      payload: { taskName }
-    });
     throw new Error(friendlyError);
   }
 
@@ -111,7 +104,7 @@ export async function executeAiTask<T>(
   let lastError: any;
   for (const modelId of MODEL_HIERARCHY) {
     try {
-      console.log(`[AI SERVICE] Attempting ${taskName} with ${modelId}`);
+      console.log(`[AI CONTROLLER] Attempting ${taskName} with ${modelId}`);
       
       const { output, usage } = await retryAI(() => task(modelId));
       const latency = Date.now() - startTime;
@@ -142,7 +135,6 @@ export async function executeAiTask<T>(
       // Update Cache for future identical requests
       if (metadata.useCache && metadata.inputForCache) {
         const inputHash = JSON.stringify(metadata.inputForCache);
-        // Using upsert to prevent unique constraint conflicts if multiple workers finish same job
         await supabase.from('ai_cache').upsert({
           task_type: taskName,
           input_hash: inputHash,
@@ -155,18 +147,10 @@ export async function executeAiTask<T>(
       return output;
     } catch (error: any) {
       lastError = error;
-      console.warn(`[AI SERVICE] Model ${modelId} failed for ${taskName}: ${error.message}`);
-      continue; // Try next model in hierarchy
+      console.warn(`[AI CONTROLLER] Model ${modelId} failed: ${error.message}`);
+      continue;
     }
   }
-
-  const latency = Date.now() - startTime;
-  await logAIError({
-    userId: effectiveUserId,
-    error_type: `AI_TOTAL_FAILURE_${taskName}`,
-    message: lastError?.message || "All models exhausted",
-    payload: { latency }
-  });
 
   throw new Error(friendlyError);
 }

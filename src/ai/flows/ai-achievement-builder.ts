@@ -1,7 +1,7 @@
 'use server';
 /**
- * @fileOverview An AI agent for transforming raw work descriptions into professional achievement statements.
- * Optimized with Context Compression, Entity-Level Caching, and Forced Regeneration support.
+ * @fileOverview Individual Experience Achievement AI agent.
+ * Optimized with Context Compression and Controller Caching.
  */
 
 import { ai } from '@/ai/genkit';
@@ -10,43 +10,36 @@ import { createClient } from '@/lib/supabase/server';
 import { executeAiTask } from '@/services/ai-gateway';
 
 const AchievementBuilderInputSchema = z.object({
-  rawWorkDescription: z
-    .string()
-    .describe("A raw, compressed description of the work, project, or task completed."),
-  existingBulletPoints: z
-    .array(z.string())
-    .optional()
-    .describe("Optional existing simple bullet points to refine and make more impactful."),
+  rawWorkDescription: z.string().describe("Context about the role or company."),
+  existingBulletPoints: z.array(z.string()).optional(),
 });
 export type AchievementBuilderInput = z.infer<typeof AchievementBuilderInputSchema>;
 
 const AchievementBuilderOutputSchema = z.object({
-  achievementStatements: z
-    .array(z.string())
-    .describe("An array of professional, impactful achievement statements, rewritten from the input description and bullet points."),
+  achievementStatements: z.array(z.string()).describe("3 professional achievements."),
 });
 export type AchievementBuilderOutput = z.infer<typeof AchievementBuilderOutputSchema>;
 
 /**
- * Builds impactful achievement statements using the AI Gateway.
+ * Builds impactful achievements using the AI Controller.
  */
-export async function buildAchievements(input: AchievementBuilderInput, bypassCache = false): Promise<AchievementBuilderOutput> {
+export async function buildAchievements(input: AchievementBuilderInput, options: { jobId?: string, forceRegenerate?: boolean } = {}): Promise<AchievementBuilderOutput> {
   return executeAiTask(
     'achievement_builder',
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `Generate 3 high-impact CV achievements.
+        prompt: `Generate 3 high-impact CV achievements for this role.
 
 CONTEXT:
 ${input.rawWorkDescription}
 
-${input.existingBulletPoints && input.existingBulletPoints.length > 0 ? `REFINEMENT TARGETS: ${input.existingBulletPoints.join('\n- ')}` : ''}
+${input.existingBulletPoints?.length ? `REFINEMENT TARGETS:\n- ${input.existingBulletPoints.join('\n- ')}` : ''}
 
 RULES:
 1. Use strong action verbs.
 2. Focus on quantifiable results.
-3. Keep each statement concise.`,
+3. Be concise.`,
         output: { schema: AchievementBuilderOutputSchema },
       });
       
@@ -59,113 +52,64 @@ RULES:
       };
     },
     { 
-      useCache: !bypassCache,
-      inputForCache: input
+      useCache: true,
+      inputForCache: input,
+      jobId: options.jobId,
+      forceRegenerate: options.forceRegenerate
     }
   );
 }
 
 /**
- * Server-Side Worker for Achievement Refinement
- * IMPLEMENTS ENTITY-LEVEL CACHE & REGENERATION: Checks project/experience table unless forced.
+ * Worker for Experience Achievement Refinement
  */
 export async function processAchievementRefinementJob(jobId: string) {
   const supabase = await createClient();
   
   try {
-    const { data: job, error: fetchError } = await supabase
+    const { data: job } = await supabase
       .from('ai_jobs')
       .update({ status: 'processing', updated_at: new Date().toISOString() })
       .eq('id', jobId)
       .select('*')
       .single();
 
-    if (fetchError || !job) throw new Error("Could not claim job.");
+    if (!job) throw new Error("Job not claimed.");
 
-    const payload = job.payload as any;
-    const { projectId, experienceId, forceRegenerate } = payload;
-    let context = "";
-    let existingBullets: string[] = [];
+    const { experienceId, forceRegenerate } = job.payload as any;
+    const { data: exp } = await supabase.from('work_experience').select('*').eq('id', experienceId).single();
+    
+    if (!exp) throw new Error("Experience not found.");
 
-    // 1. ENTITY-LEVEL CACHE CHECK: Skip if forced
-    if (!forceRegenerate) {
-      if (projectId) {
-        const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
-        if (project?.achievements?.length > 0 && project?.ai_generated_at) {
-          console.log(`[AI WORKER] Entity cache hit for project achievements: ${projectId}`);
-          await supabase.from('ai_jobs').update({ status: 'completed', result: { achievementStatements: project.achievements, cached: true } }).eq('id', jobId);
-          return { success: true, fromCache: true };
-        }
-      } else if (experienceId) {
-        const { data: exp } = await supabase.from('work_experience').select('*').eq('id', experienceId).single();
-        if (exp?.achievements?.length > 0 && exp?.ai_generated_at) {
-          console.log(`[AI WORKER] Entity cache hit for experience achievements: ${experienceId}`);
-          await supabase.from('ai_jobs').update({ status: 'completed', result: { achievementStatements: exp.achievements, cached: true } }).eq('id', jobId);
-          return { success: true, fromCache: true };
-        }
-      }
+    // 1. ENTITY CACHE CHECK
+    if (!forceRegenerate && exp.achievements?.length > 0 && exp.ai_generated_at) {
+      await supabase.from('ai_jobs').update({ status: 'completed', result: { achievementStatements: exp.achievements, cached: true } }).eq('id', jobId);
+      return { success: true };
     }
 
-    // 2. CONTEXT BUILDING
-    if (projectId) {
-      const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
-      const { data: logs } = await supabase
-        .from('work_logs')
-        .select('content')
-        .eq('project_id', projectId)
-        .order('created_at', { ascending: false })
-        .limit(3);
-
-      if (project) {
-        context = `Project: ${project.name}\nStack: ${project.tech_stack}\nKey Work:\n${(logs || []).map(l => l.content.substring(0, 300)).join('\n')}`;
-        existingBullets = project.achievements || [];
-      }
-    } else if (experienceId) {
-      const { data: exp } = await supabase.from('work_experience').select('*').eq('id', experienceId).single();
-      if (exp) {
-        context = `Company: ${exp.company}\nRole: ${exp.role}\nDescription: ${exp.description?.substring(0, 800)}`;
-        existingBullets = exp.achievements || [];
-      }
-    }
-
+    const context = `Company: ${exp.company}\nRole: ${exp.role}\nDescription: ${exp.description?.substring(0, 800)}`;
+    
     const result = await buildAchievements({
       rawWorkDescription: context,
-      existingBulletPoints: existingBullets
-    }, forceRegenerate);
+      existingBulletPoints: exp.achievements || []
+    }, { jobId, forceRegenerate });
 
-    // 3. DURABLE PERSISTENCE
-    if (projectId) {
-      await supabase
-        .from('projects')
-        .update({ 
-          achievements: result.achievementStatements,
-          ai_generated_at: new Date().toISOString()
-        })
-        .eq('id', projectId);
-    } else if (experienceId) {
-      await supabase
-        .from('work_experience')
-        .update({ 
-          achievements: result.achievementStatements,
-          ai_generated_at: new Date().toISOString()
-        })
-        .eq('id', experienceId);
-    }
-
-    // 4. Update job status
+    // 2. PERSIST
     await supabase
-      .from('ai_jobs')
+      .from('work_experience')
       .update({ 
-        status: 'completed', 
-        result, 
-        updated_at: new Date().toISOString() 
+        achievements: result.achievementStatements,
+        ai_generated_at: new Date().toISOString()
       })
-      .eq('id', jobId);
+      .eq('id', experienceId);
+
+    // 3. FINISH
+    await supabase.from('ai_jobs').update({ status: 'completed', result }).eq('id', jobId);
 
     return { success: true };
   } catch (error: any) {
-    console.error("Achievement Worker failed:", error);
+    console.error("Achievement worker failed:", error);
     await supabase.from('ai_jobs').update({ status: 'failed', error: error.message }).eq('id', jobId);
-    return { success: false, error: error.message };
+    return { success: false };
   }
 }

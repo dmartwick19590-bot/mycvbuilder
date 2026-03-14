@@ -1,7 +1,8 @@
 'use server';
 /**
- * @fileOverview An AI agent for generating structured case studies from project data and work logs.
- * Optimized with Entity-Level Caching, Prompt Compression, and Forced Regeneration support.
+ * @fileOverview Consolidated Project Synthesis AI agent.
+ * Generates Case Studies AND CV Achievements in a single prompt to minimize API calls.
+ * Implements Entity-Level Caching and Persistence.
  */
 
 import { ai } from '@/ai/genkit';
@@ -9,44 +10,44 @@ import { z } from 'genkit';
 import { createClient } from '@/lib/supabase/server';
 import { executeAiTask } from '@/services/ai-gateway';
 
-const CaseStudyGeneratorInputSchema = z.object({
+const ProjectSynthesisInputSchema = z.object({
   projectName: z.string().describe("The name of the project."),
   techStack: z.string().describe("The technologies used."),
-  rawLogs: z.array(z.string()).describe("Top 3 most important work logs for compression."),
-  existingProblem: z.string().optional().describe("User-provided problem description if available."),
-  existingSolution: z.string().optional().describe("User-provided solution description if available."),
+  rawLogs: z.array(z.string()).describe("Top 3 high-signal work logs."),
+  existingProblem: z.string().optional(),
+  existingSolution: z.string().optional(),
 });
-export type CaseStudyGeneratorInput = z.infer<typeof CaseStudyGeneratorInputSchema>;
+export type ProjectSynthesisInput = z.infer<typeof ProjectSynthesisInputSchema>;
 
-const CaseStudyGeneratorOutputSchema = z.object({
-  problem: z.string().describe("A professional description of the challenge or problem."),
-  solution: z.string().describe("A detailed explanation of the technical solution implemented."),
-  outcome: z.string().describe("A summary of the impact or final results of the project."),
+const ProjectSynthesisOutputSchema = z.object({
+  problem: z.string().describe("Concise challenge description."),
+  solution: z.string().describe("Technical solution description."),
+  achievements: z.array(z.string()).describe("3 high-impact CV achievements."),
 });
-export type CaseStudyGeneratorOutput = z.infer<typeof CaseStudyGeneratorOutputSchema>;
+export type ProjectSynthesisOutput = z.infer<typeof ProjectSynthesisOutputSchema>;
 
 /**
- * Generates a case study narrative using the AI Gateway.
+ * Executes consolidated project synthesis using the AI Gateway Controller.
  */
-export async function generateCaseStudy(input: CaseStudyGeneratorInput, bypassCache = false): Promise<CaseStudyGeneratorOutput> {
+export async function synthesizeProject(input: ProjectSynthesisInput, options: { jobId?: string, forceRegenerate?: boolean } = {}): Promise<ProjectSynthesisOutput> {
   return executeAiTask(
-    'case_study_generation',
+    'project_synthesis',
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `Generate a compressed professional Case Study.
+        prompt: `Synthesize a project for a professional portfolio and CV.
 
-Project: ${input.projectName}
-Tech stack: ${input.techStack}
+PROJECT: ${input.projectName}
+TECH STACK: ${input.techStack}
 
-Key work:
+WORK LOGS (High Signal):
 ${input.rawLogs.map(l => `- ${l}`).join('\n')}
 
-${input.existingProblem ? `Core Challenge: ${input.existingProblem}` : ''}
-${input.existingSolution ? `Core Architecture: ${input.existingSolution}` : ''}
-
-Craft a structured Case Study with Problem, Solution, and Outcome. Be extremely concise.`,
-        output: { schema: CaseStudyGeneratorOutputSchema },
+TASK:
+1. Write a 2-sentence Problem statement.
+2. Write a 2-sentence Solution statement.
+3. Write 3 high-impact CV achievements using the X-Y-Z formula.`,
+        output: { schema: ProjectSynthesisOutputSchema },
       });
       
       return {
@@ -58,15 +59,17 @@ Craft a structured Case Study with Problem, Solution, and Outcome. Be extremely 
       };
     },
     { 
-      useCache: !bypassCache,
-      inputForCache: input
+      useCache: true,
+      inputForCache: input,
+      jobId: options.jobId,
+      forceRegenerate: options.forceRegenerate
     }
   );
 }
 
 /**
- * Server-Side Worker for Case Study Generation
- * IMPLEMENTS ENTITY-LEVEL CACHE & REGENERATION: Checks project table unless forced.
+ * Server-Side Worker for Project Synthesis
+ * Implementation: CHECK CACHE -> CALL GATEWAY -> PERSIST -> RETURN
  */
 export async function processCaseStudyJob(jobId: string) {
   const supabase = await createClient();
@@ -79,28 +82,24 @@ export async function processCaseStudyJob(jobId: string) {
       .select('*')
       .single();
 
-    if (fetchError || !job) throw new Error("Could not claim job.");
+    if (fetchError || !job) throw new Error("Job not found.");
 
     const { projectId, forceRegenerate } = job.payload as any;
     const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
     
     if (!project) throw new Error("Project not found.");
 
-    // 1. ENTITY-LEVEL CACHE CHECK: Skip if forced
-    if (!forceRegenerate && project.problem_solved && project.solution && project.ai_generated_at) {
-      console.log(`[AI WORKER] Entity-level cache hit for project: ${projectId}`);
-      await supabase
-        .from('ai_jobs')
-        .update({ 
-          status: 'completed', 
-          result: { problem: project.problem_solved, solution: project.solution, cached: true }, 
-          updated_at: new Date().toISOString() 
-        })
-        .eq('id', jobId);
-      return { success: true, fromCache: true };
+    // 1. ENTITY-LEVEL CACHE CHECK
+    if (!forceRegenerate && project.problem_solved && project.ai_generated_at) {
+      console.log(`[WORKER] Entity cache hit: ${projectId}`);
+      await supabase.from('ai_jobs').update({ 
+        status: 'completed', 
+        result: { problem: project.problem_solved, solution: project.solution, achievements: project.achievements, cached: true } 
+      }).eq('id', jobId);
+      return { success: true };
     }
 
-    // 2. PROMPT COMPRESSION: Limit to 3 most important logs
+    // 2. CONTEXT COMPRESSION (Top 3 logs)
     const { data: logs } = await supabase
       .from('work_logs')
       .select('content')
@@ -108,25 +107,26 @@ export async function processCaseStudyJob(jobId: string) {
       .order('created_at', { ascending: false })
       .limit(3);
 
-    const result = await generateCaseStudy({
+    const result = await synthesizeProject({
       projectName: project.name,
       techStack: project.tech_stack,
-      rawLogs: (logs || []).map(l => l.content.substring(0, 400)),
+      rawLogs: (logs || []).map(l => l.content.substring(0, 500)),
       existingProblem: project.problem_solved,
       existingSolution: project.solution
-    }, forceRegenerate);
+    }, { jobId, forceRegenerate });
 
-    // 3. DURABLE PERSISTENCE: Update the target entity immediately
+    // 3. PERSISTENCE
     await supabase
       .from('projects')
       .update({ 
         problem_solved: result.problem,
         solution: result.solution,
+        achievements: result.achievements,
         ai_generated_at: new Date().toISOString()
       })
       .eq('id', projectId);
 
-    // 4. Update job status
+    // 4. FINISH
     await supabase
       .from('ai_jobs')
       .update({ 
@@ -138,8 +138,8 @@ export async function processCaseStudyJob(jobId: string) {
 
     return { success: true };
   } catch (error: any) {
-    console.error("Case Study Worker failed:", error);
+    console.error("Project synthesis worker failed:", error);
     await supabase.from('ai_jobs').update({ status: 'failed', error: error.message }).eq('id', jobId);
-    return { success: false, error: error.message };
+    return { success: false };
   }
 }
