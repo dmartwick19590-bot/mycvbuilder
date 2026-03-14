@@ -1,14 +1,13 @@
 'use server';
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+import { createClient } from '@/lib/supabase/server';
+import { logAIRequest, logAIError, logAIJobTrace } from '@/lib/logger';
 
 /**
  * @fileOverview This file defines the Genkit flow for AI Project Formation & Grouping.
- *
- * - aiProjectFormationAndGrouping - A function that analyzes daily work logs and suggests groupings into projects with titles.
- * - AiProjectFormationAndGroupingInput - The input type for the aiProjectFormationAndGrouping function.
- * - AiProjectFormationAndGroupingOutput - The return type for the aiProjectFormationAndGrouping function.
+ * Now optimized with a server-side worker to fetch data internally.
  */
 
 const AiProjectFormationAndGroupingInputSchema = z.object({
@@ -73,3 +72,81 @@ const aiProjectFormationAndGroupingFlow = ai.defineFlow(
     return output!;
   }
 );
+
+/**
+ * Server-Side Worker for Project Formation
+ * Optimized to fetch logs internally based on the user session.
+ */
+export async function processProjectFormationJob(jobId: string) {
+  const startTime = Date.now();
+  const supabase = await createClient();
+  
+  try {
+    const { data: job, error: fetchError } = await supabase
+      .from('ai_jobs')
+      .update({ status: 'processing', updated_at: new Date().toISOString() })
+      .eq('id', jobId)
+      .select('*')
+      .single();
+
+    if (fetchError || !job) throw new Error("Could not find or claim analysis job.");
+
+    const userId = job.user_id;
+
+    // Fetch all logs for this user to provide full context
+    const { data: logs, error: logsError } = await supabase
+      .from('work_logs')
+      .select('content')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (logsError || !logs || logs.length === 0) {
+      throw new Error("No logs found to analyze.");
+    }
+
+    const aiInput: AiProjectFormationAndGroupingInput = {
+      workLogs: logs.map(l => l.content)
+    };
+
+    const result = await aiProjectFormationAndGrouping(aiInput);
+
+    await supabase
+      .from('ai_jobs')
+      .update({ 
+        status: 'completed', 
+        result, 
+        updated_at: new Date().toISOString() 
+      })
+      .eq('id', jobId);
+
+    await logAIJobTrace({
+      jobId,
+      model: "gemini-2.0-flash",
+      status: "success",
+      latency: Date.now() - startTime
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Analysis Worker failed:", error);
+    
+    await supabase
+      .from('ai_jobs')
+      .update({ 
+        status: 'failed', 
+        error: error.message, 
+        updated_at: new Date().toISOString() 
+      })
+      .eq('id', jobId);
+
+    await logAIJobTrace({
+      jobId,
+      model: "gemini-2.0-flash",
+      status: "error",
+      latency: Date.now() - startTime,
+      error: error.message
+    });
+
+    return { success: false, error: error.message };
+  }
+}

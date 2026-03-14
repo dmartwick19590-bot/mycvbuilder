@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useSupabaseClient } from "@supabase/auth-helpers-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -9,11 +9,13 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
-import { getLogs, saveLog, getProjects } from "@/lib/store"
+import { Progress } from "@/components/ui/progress"
+import { getLogs, saveLog, getProjects, createAIJob, getAIJob } from "@/lib/store"
 import { WorkLog, Project } from "@/lib/types"
-import { History, Wand2, Loader2, Sparkles, Plus, X } from "lucide-react"
+import { History, Wand2, Loader2, Sparkles, Plus, X, Clock } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
-import { aiProjectFormationAndGrouping } from "@/ai/flows/ai-project-formation-and-grouping"
+import { processProjectFormationJob } from "@/ai/flows/ai-project-formation-and-grouping"
+import { cn } from "@/lib/utils"
 
 export default function LogsPage() {
   const supabase = useSupabaseClient()
@@ -28,6 +30,9 @@ export default function LogsPage() {
   const [projects, setProjects] = useState<Project[]>([])
   const [loading, setLoading] = useState(true)
   const [analyzing, setAnalyzing] = useState(false)
+  const [analysisJobId, setAnalysisJobId] = useState<string | null>(null)
+  const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
+  const pollingInterval = useRef<NodeJS.Timeout | null>(null)
   const { toast } = useToast()
 
   const fetchData = async () => {
@@ -53,8 +58,40 @@ export default function LogsPage() {
 
     return () => {
       supabase.removeChannel(channel)
+      if (pollingInterval.current) clearInterval(pollingInterval.current)
     }
   }, [supabase])
+
+  const pollAnalysisStatus = async (id: string) => {
+    try {
+      const job = await getAIJob(id)
+      if (!job) return
+
+      setJobStatus(job.status)
+
+      if (job.status === 'completed' && job.result) {
+        setAnalyzing(false)
+        setAnalysisJobId(null)
+        setJobStatus(null)
+        if (pollingInterval.current) {
+          clearInterval(pollingInterval.current)
+          pollingInterval.current = null
+        }
+        toast({ title: "Analysis complete", description: "AI has grouped your logs." })
+      } else if (job.status === 'failed') {
+        setAnalyzing(false)
+        setAnalysisJobId(null)
+        setJobStatus(null)
+        if (pollingInterval.current) {
+          clearInterval(pollingInterval.current)
+          pollingInterval.current = null
+        }
+        toast({ title: "Analysis failed", variant: "destructive", description: job.error || "Could not analyze logs." })
+      }
+    } catch (error) {
+      console.error("Polling error:", error)
+    }
+  }
 
   const handleAddTech = () => {
     if (techInput.trim() && !technologies.includes(techInput.trim())) {
@@ -96,52 +133,64 @@ export default function LogsPage() {
 
   const handleAnalyze = async () => {
     if (logs.length < 3) {
-      toast({ title: "More data needed", variant: "destructive" })
+      toast({ title: "More data needed", description: "Add at least 3 logs for AI grouping.", variant: "destructive" })
       return
     }
 
     setAnalyzing(true)
+    setJobStatus('pending')
     try {
-      await aiProjectFormationAndGrouping({
-        workLogs: logs.map(l => l.content)
-      })
-      toast({ title: "AI Analysis Complete" })
-    } catch (error) {
-      toast({ title: "Analysis Failed", variant: "destructive" })
-    } finally {
+      const jobId = await createAIJob('project_formation', { count: logs.length })
+      setAnalysisJobId(jobId)
+
+      processProjectFormationJob(jobId).catch(err => {
+        console.error("Analysis worker trigger failed:", err);
+      });
+
+      if (pollingInterval.current) clearInterval(pollingInterval.current)
+      pollingInterval.current = setInterval(() => pollAnalysisStatus(jobId), 2000)
+
+      toast({ title: "Analysis Started" })
+    } catch (error: any) {
       setAnalyzing(false)
+      setJobStatus(null)
+      toast({ 
+        title: "Analysis Failed", 
+        variant: "destructive", 
+        description: error instanceof Error ? error.message : "Internal error" 
+      })
     }
   }
 
   return (
-    <div className="container mx-auto max-w-4xl p-6 space-y-12">
-      <header>
-        <h1 className="font-headline text-4xl font-bold tracking-tight">Add Work Log</h1>
-        <p className="text-muted-foreground">The heart of your professional legacy. Persistence is powered by Firebase.</p>
+    <div className="container mx-auto max-w-4xl p-4 md:p-6 space-y-8 md:space-y-12 pb-20">
+      <header className="space-y-1">
+        <h1 className="font-headline text-3xl md:text-4xl font-black tracking-tight text-slate-900 uppercase">Work Log</h1>
+        <p className="text-muted-foreground text-sm font-medium">Record daily wins and architectural decisions.</p>
       </header>
 
-      <Card className="glass-card bg-primary/5 overflow-hidden">
+      <Card className="glass-card bg-primary/5 overflow-hidden border-primary/10">
         <CardContent className="pt-8 space-y-8">
           <div className="space-y-3">
-            <Label htmlFor="content" className="text-lg font-bold">What did you work on today?</Label>
+            <Label htmlFor="content" className="text-sm font-black uppercase tracking-widest text-slate-400">What did you work on today?</Label>
             <Textarea 
               id="content"
-              placeholder="e.g., Fixed Firebase Auth session persistence bug..."
+              placeholder="e.g., Improved the AI job queue stability by reducing payload sizes..."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="min-h-[140px] bg-background text-lg leading-relaxed"
+              className="min-h-[140px] bg-white border-slate-200 text-lg leading-relaxed focus:ring-primary/20"
             />
           </div>
 
           <div className="grid gap-8 md:grid-cols-2">
             <div className="space-y-3">
-              <Label className="font-bold">Project (optional)</Label>
+              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Strategic Project (optional)</Label>
               <Select value={projectId} onValueChange={setProjectId}>
-                <SelectTrigger className="bg-background h-12">
+                <SelectTrigger className="bg-white h-12 border-slate-200">
                   <SelectValue placeholder="Select Project" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No Project / General Work</SelectItem>
+                  <SelectItem value="none">General / No Project</SelectItem>
                   {projects.map(p => (
                     <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                   ))}
@@ -150,24 +199,24 @@ export default function LogsPage() {
             </div>
 
             <div className="space-y-3">
-              <Label className="font-bold">Technologies used</Label>
+              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Technologies</Label>
               <div className="flex gap-2">
                 <Input 
-                  placeholder="e.g., Next.js" 
+                  placeholder="e.g., Supabase" 
                   value={techInput}
                   onChange={(e) => setTechInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleAddTech()}
-                  className="bg-background h-12"
+                  className="bg-white h-12 border-slate-200"
                 />
-                <Button variant="outline" onClick={handleAddTech} className="h-12">
+                <Button variant="outline" onClick={handleAddTech} className="h-12 w-12 p-0 border-slate-200">
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {technologies.map(tech => (
-                  <Badge key={tech} className="bg-primary/10 text-primary border-primary/20">
+                  <Badge key={tech} className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 transition-colors py-1 px-3">
                     {tech}
-                    <button onClick={() => handleRemoveTech(tech)} className="ml-2 hover:text-foreground">
+                    <button onClick={() => handleRemoveTech(tech)} className="ml-2 hover:text-red-500">
                       <X className="h-3 w-3" />
                     </button>
                   </Badge>
@@ -176,42 +225,79 @@ export default function LogsPage() {
             </div>
           </div>
 
-          <div className="flex justify-between items-center pt-4">
-            <Button variant="ghost" onClick={handleAnalyze} disabled={analyzing || logs.length === 0} className="text-accent hover:bg-accent/10">
-              {analyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-              Analyze History
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t border-primary/10">
+            <Button 
+              variant="ghost" 
+              onClick={handleAnalyze} 
+              disabled={analyzing || logs.length === 0} 
+              className="text-primary font-black uppercase tracking-widest text-[10px] hover:bg-primary/5 w-full sm:w-auto"
+            >
+              {analyzing ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-2 h-3.5 w-3.5" />}
+              {analyzing ? "AI Analyzing..." : "Analyze Patterns"}
             </Button>
-            <Button onClick={handleSave} size="lg" className="bg-primary hover:bg-primary/90 min-w-[160px] font-bold text-white">
-              Save Work Log
+            <Button onClick={handleSave} size="lg" className="brand-gradient hover:opacity-90 min-w-[180px] font-black uppercase tracking-widest text-xs text-white shadow-xl shadow-indigo-500/20 w-full sm:w-auto">
+              Save Log
             </Button>
           </div>
         </CardContent>
       </Card>
 
+      {/* Analyzing State Overlay */}
+      {analyzing && (
+        <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 flex flex-col items-center gap-4 text-center animate-in fade-in slide-in-from-top-2">
+          <div className="relative">
+            <div className="h-12 w-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+            {jobStatus === 'pending' && <Clock className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-5 w-5 text-primary animate-pulse" />}
+            {jobStatus === 'processing' && <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-5 w-5 text-primary animate-pulse" />}
+          </div>
+          <div className="space-y-1">
+            <p className="text-xs font-black uppercase tracking-widest text-primary">
+              {jobStatus === 'pending' ? "Queuing Infrastructure" : "Synthesizing Career Patterns"}
+            </p>
+            <p className="text-[10px] text-slate-400 font-bold">This background process organizes logs into cohesive strategic projects.</p>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-6">
-        <h2 className="font-headline text-2xl font-semibold flex items-center gap-2">
-          <History className="h-5 w-5 text-muted-foreground" />
-          History (Real-time)
+        <h2 className="font-headline text-xl font-black uppercase tracking-tight flex items-center gap-2 text-slate-900">
+          <History className="h-5 w-5 text-slate-400" />
+          Professional Journal
         </h2>
         
         <div className="space-y-4">
           {loading ? (
-            <div className="flex justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+            <div className="flex justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-primary/40" /></div>
           ) : logs.length > 0 ? (
             logs.map((log) => (
-              <Card key={log.id} className="glass-card hover:bg-accent/5 transition-colors">
+              <Card key={log.id} className="glass-card hover:border-primary/30 transition-all group overflow-hidden border-slate-200">
                 <CardContent className="p-5 flex flex-col gap-4">
-                  <div className="flex justify-between items-start">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-primary/70 bg-primary/5 px-2 py-1 rounded">
-                      {new Date(log.createdAt).toLocaleDateString()}
+                  <div className="flex justify-between items-center">
+                    <span className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/60 bg-primary/5 px-2.5 py-1 rounded-full border border-primary/10">
+                      {new Date(log.createdAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
                     </span>
+                    {log.projectId && (
+                      <Badge variant="outline" className="text-[9px] font-bold uppercase border-slate-100 bg-slate-50 text-slate-400">
+                        Linked to Project
+                      </Badge>
+                    )}
                   </div>
-                  <p className="text-sm leading-relaxed text-foreground/90">{log.content}</p>
+                  <p className="text-sm md:text-md leading-relaxed text-slate-700 font-medium">{log.content}</p>
+                  {log.technologies && log.technologies.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-2">
+                      {log.technologies.map(t => (
+                        <span key={t} className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">{t}</span>
+                      ))}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))
           ) : (
-            <div className="text-center py-12 text-muted-foreground italic">No logs captured yet.</div>
+            <div className="text-center py-20 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200">
+              <History className="h-10 w-10 text-slate-200 mx-auto mb-4" />
+              <p className="text-slate-400 font-medium italic">No logs captured yet. Start building your legacy today.</p>
+            </div>
           )}
         </div>
       </div>
