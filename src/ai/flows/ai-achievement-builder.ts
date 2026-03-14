@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview An AI agent for transforming raw work descriptions into professional achievement statements.
- * Optimized with Context Compression and AI Gateway protection.
+ * Optimized with Context Compression and Entity-Level Caching.
  */
 
 import { ai } from '@/ai/genkit';
@@ -67,8 +67,7 @@ RULES:
 
 /**
  * Server-Side Worker for Achievement Refinement
- * IMPLEMENTS PROMPT COMPRESSION: Only selects top 3 logs.
- * IMPLEMENTS PERSISTENCE: Directly updates the target table.
+ * IMPLEMENTS ENTITY-LEVEL CACHE: Checks project/experience table before calling AI.
  */
 export async function processAchievementRefinementJob(jobId: string) {
   const supabase = await createClient();
@@ -88,8 +87,15 @@ export async function processAchievementRefinementJob(jobId: string) {
     let context = "";
     let existingBullets: string[] = [];
 
+    // 1. ENTITY-LEVEL CACHE CHECK
     if (projectId) {
       const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
+      if (project?.achievements?.length > 0 && project?.ai_generated_at) {
+        console.log(`[AI WORKER] Entity cache hit for project achievements: ${projectId}`);
+        await supabase.from('ai_jobs').update({ status: 'completed', result: { achievementStatements: project.achievements, cached: true } }).eq('id', jobId);
+        return { success: true, fromCache: true };
+      }
+
       // PROMPT COMPRESSION: Limit to 3 most important logs
       const { data: logs } = await supabase
         .from('work_logs')
@@ -104,6 +110,12 @@ export async function processAchievementRefinementJob(jobId: string) {
       }
     } else if (experienceId) {
       const { data: exp } = await supabase.from('work_experience').select('*').eq('id', experienceId).single();
+      if (exp?.achievements?.length > 0 && exp?.ai_generated_at) {
+        console.log(`[AI WORKER] Entity cache hit for experience achievements: ${experienceId}`);
+        await supabase.from('ai_jobs').update({ status: 'completed', result: { achievementStatements: exp.achievements, cached: true } }).eq('id', jobId);
+        return { success: true, fromCache: true };
+      }
+
       if (exp) {
         context = `Company: ${exp.company}\nRole: ${exp.role}\nDescription: ${exp.description?.substring(0, 800)}`;
         existingBullets = exp.achievements || [];
@@ -115,7 +127,7 @@ export async function processAchievementRefinementJob(jobId: string) {
       existingBulletPoints: existingBullets
     });
 
-    // DURABLE PERSISTENCE: Update the target entity immediately
+    // 2. DURABLE PERSISTENCE
     if (projectId) {
       await supabase
         .from('projects')
@@ -134,7 +146,7 @@ export async function processAchievementRefinementJob(jobId: string) {
         .eq('id', experienceId);
     }
 
-    // Update job status
+    // 3. Update job status
     await supabase
       .from('ai_jobs')
       .update({ 

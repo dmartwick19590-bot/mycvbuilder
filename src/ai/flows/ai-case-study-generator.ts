@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview An AI agent for generating structured case studies from project data and work logs.
- * Optimized with Prompt Compression and context truncation.
+ * Optimized with Entity-Level Caching and Prompt Compression.
  */
 
 import { ai } from '@/ai/genkit';
@@ -66,8 +66,7 @@ Craft a structured Case Study with Problem, Solution, and Outcome. Be extremely 
 
 /**
  * Server-Side Worker for Case Study Generation
- * IMPLEMENTS PROMPT COMPRESSION: Only selects top 3 logs.
- * IMPLEMENTS PERSISTENCE: Directly updates the projects table.
+ * IMPLEMENTS ENTITY-LEVEL CACHE: Checks project table before calling AI.
  */
 export async function processCaseStudyJob(jobId: string) {
   const supabase = await createClient();
@@ -85,15 +84,29 @@ export async function processCaseStudyJob(jobId: string) {
     const { projectId } = job.payload as any;
     const { data: project } = await supabase.from('projects').select('*').eq('id', projectId).single();
     
-    // PROMPT COMPRESSION: Limit to 3 most important logs
+    if (!project) throw new Error("Project not found.");
+
+    // 1. ENTITY-LEVEL CACHE CHECK: If already generated and user hasn't cleared it, use existing.
+    if (project.problem_solved && project.solution && project.ai_generated_at) {
+      console.log(`[AI WORKER] Entity-level cache hit for project: ${projectId}`);
+      await supabase
+        .from('ai_jobs')
+        .update({ 
+          status: 'completed', 
+          result: { problem: project.problem_solved, solution: project.solution, cached: true }, 
+          updated_at: new Date().toISOString() 
+        })
+        .eq('id', jobId);
+      return { success: true, fromCache: true };
+    }
+
+    // 2. PROMPT COMPRESSION: Limit to 3 most important logs
     const { data: logs } = await supabase
       .from('work_logs')
       .select('content')
       .eq('project_id', projectId)
       .order('created_at', { ascending: false })
       .limit(3);
-
-    if (!project) throw new Error("Project not found.");
 
     const result = await generateCaseStudy({
       projectName: project.name,
@@ -103,7 +116,7 @@ export async function processCaseStudyJob(jobId: string) {
       existingSolution: project.solution
     });
 
-    // DURABLE PERSISTENCE: Update the target entity immediately
+    // 3. DURABLE PERSISTENCE: Update the target entity immediately
     await supabase
       .from('projects')
       .update({ 
@@ -113,7 +126,7 @@ export async function processCaseStudyJob(jobId: string) {
       })
       .eq('id', projectId);
 
-    // Update job status
+    // 4. Update job status
     await supabase
       .from('ai_jobs')
       .update({ 
