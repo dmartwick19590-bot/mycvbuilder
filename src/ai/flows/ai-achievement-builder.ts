@@ -41,7 +41,7 @@ export async function buildAchievements(input: AchievementBuilderInput): Promise
 CONTEXT:
 ${input.rawWorkDescription}
 
-${input.existingBulletPoints ? `REFINEMENT TARGETS: ${input.existingBulletPoints.join('\n- ')}` : ''}
+${input.existingBulletPoints && input.existingBulletPoints.length > 0 ? `REFINEMENT TARGETS: ${input.existingBulletPoints.join('\n- ')}` : ''}
 
 RULES:
 1. Use strong action verbs.
@@ -68,6 +68,7 @@ RULES:
 /**
  * Server-Side Worker for Achievement Refinement
  * IMPLEMENTS PROMPT COMPRESSION: Only selects top 3 logs.
+ * IMPLEMENTS PERSISTENCE: Directly updates the target table.
  */
 export async function processAchievementRefinementJob(jobId: string) {
   const supabase = await createClient();
@@ -114,6 +115,26 @@ export async function processAchievementRefinementJob(jobId: string) {
       existingBulletPoints: existingBullets
     });
 
+    // DURABLE PERSISTENCE: Update the target entity immediately
+    if (projectId) {
+      await supabase
+        .from('projects')
+        .update({ 
+          achievements: result.achievementStatements,
+          ai_generated_at: new Date().toISOString()
+        })
+        .eq('id', projectId);
+    } else if (experienceId) {
+      await supabase
+        .from('work_experience')
+        .update({ 
+          achievements: result.achievementStatements,
+          ai_generated_at: new Date().toISOString()
+        })
+        .eq('id', experienceId);
+    }
+
+    // Update job status
     await supabase
       .from('ai_jobs')
       .update({ 

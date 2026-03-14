@@ -38,6 +38,7 @@ CREATE TABLE public.projects (
   live_url TEXT,
   image_url TEXT,
   status TEXT DEFAULT 'draft',
+  ai_generated_at TIMESTAMP WITH TIME ZONE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
@@ -89,7 +90,8 @@ CREATE TABLE public.work_experience (
   current BOOLEAN DEFAULT false,
   description TEXT,
   achievements TEXT[] DEFAULT '{}',
-  technologies TEXT[] DEFAULT '{}'
+  technologies TEXT[] DEFAULT '{}',
+  ai_generated_at TIMESTAMP WITH TIME ZONE
 );
 
 -- ADDITIONAL DATA TABLES

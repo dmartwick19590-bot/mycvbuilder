@@ -89,7 +89,8 @@ export const getProjects = async (): Promise<Project[]> => {
     liveUrl: p.live_url,
     imageUrl: p.image_url,
     createdAt: p.created_at,
-    status: p.status
+    status: p.status,
+    aiGeneratedAt: p.ai_generated_at
   }));
 };
 
@@ -130,6 +131,7 @@ export const updateProject = async (id: string, updates: Partial<Project>) => {
   if (updates.solution !== undefined) mappedUpdates.solution = updates.solution;
   if (updates.achievements !== undefined) mappedUpdates.achievements = updates.achievements;
   if (updates.status !== undefined) mappedUpdates.status = updates.status;
+  if (updates.aiGeneratedAt !== undefined) mappedUpdates.ai_generated_at = updates.aiGeneratedAt;
 
   const { error } = await supabase
     .from('projects')
@@ -271,7 +273,8 @@ export const getWorkExperience = async (): Promise<WorkExperience[]> => {
     current: exp.current,
     description: exp.description,
     achievements: exp.achievements || [],
-    technologies: exp.technologies || []
+    technologies: exp.technologies || [],
+    aiGeneratedAt: exp.ai_generated_at
   }));
 };
 
@@ -297,6 +300,7 @@ export const saveWorkExperience = async (exp: WorkExperience) => {
 export const updateWorkExperience = async (id: string, updates: Partial<WorkExperience>) => {
   const mappedUpdates: any = {};
   if (updates.achievements !== undefined) mappedUpdates.achievements = updates.achievements;
+  if (updates.aiGeneratedAt !== undefined) mappedUpdates.ai_generated_at = updates.aiGeneratedAt;
   
   const { error } = await supabase
     .from('work_experience')

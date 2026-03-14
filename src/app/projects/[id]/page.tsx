@@ -2,13 +2,11 @@
 
 import { useState, useEffect, useRef, use } from "react"
 import { useRouter } from "next/navigation"
-import { getProjects, getLogs, updateProject, createAIJob, getAIJob } from "@/lib/store"
+import { getProjects, getLogs, createAIJob, getAIJob } from "@/lib/store"
 import { Project, WorkLog } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-import { Progress } from "@/components/ui/progress"
 import { 
   ChevronLeft, 
   Wand2, 
@@ -79,21 +77,18 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       setJobStatus(job.status)
 
       if (job.status === 'completed' && job.result) {
-        if (type === 'refinement') {
-          await updateProject(id, { achievements: job.result.achievementStatements })
-          setIsRefining(false)
-        } else {
-          await updateProject(id, { problemSolved: job.result.problem, solution: job.result.solution })
-          setIsGeneratingCaseStudy(false)
-        }
-        
+        // Result is already persisted by the worker in background
+        setIsRefining(false)
+        setIsGeneratingCaseStudy(false)
         setActiveJobId(null)
         setJobStatus(null)
+        
         if (pollingInterval.current) {
           clearInterval(pollingInterval.current)
           pollingInterval.current = null
         }
-        fetchData()
+        
+        fetchData() // Refresh UI with latest persistent data
         toast({ title: type === 'refinement' ? "Bullets Refined" : "Case Study Generated" })
       } else if (job.status === 'failed') {
         setIsRefining(false)
@@ -287,7 +282,10 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-2">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary/70">The Problem</h4>
+                <div className="flex items-center justify-between">
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary/70">The Problem</h4>
+                  {project.aiGeneratedAt && <span className="text-[8px] font-mono text-slate-500 uppercase tracking-widest">Verified AI • {new Date(project.aiGeneratedAt).toLocaleDateString()}</span>}
+                </div>
                 <p className="text-sm leading-relaxed text-foreground/90 italic">
                   {project.problemSolved || "Not defined. Use AI to generate based on logs."}
                 </p>

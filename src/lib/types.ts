@@ -23,6 +23,7 @@ export interface Project {
   githubUrl?: string;
   liveUrl?: string;
   imageUrl?: string;
+  aiGeneratedAt?: string;
 }
 
 export interface UserProfile {
@@ -71,6 +72,7 @@ export interface WorkExperience {
   description: string;
   achievements: string[];
   technologies: string[];
+  aiGeneratedAt?: string;
 }
 
 export interface AIJob {

@@ -67,6 +67,7 @@ Craft a structured Case Study with Problem, Solution, and Outcome. Be extremely 
 /**
  * Server-Side Worker for Case Study Generation
  * IMPLEMENTS PROMPT COMPRESSION: Only selects top 3 logs.
+ * IMPLEMENTS PERSISTENCE: Directly updates the projects table.
  */
 export async function processCaseStudyJob(jobId: string) {
   const supabase = await createClient();
@@ -102,6 +103,17 @@ export async function processCaseStudyJob(jobId: string) {
       existingSolution: project.solution
     });
 
+    // DURABLE PERSISTENCE: Update the target entity immediately
+    await supabase
+      .from('projects')
+      .update({ 
+        problem_solved: result.problem,
+        solution: result.solution,
+        ai_generated_at: new Date().toISOString()
+      })
+      .eq('id', projectId);
+
+    // Update job status
     await supabase
       .from('ai_jobs')
       .update({ 
