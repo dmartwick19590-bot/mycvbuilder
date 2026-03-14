@@ -3,7 +3,7 @@
  * @fileOverview AI Gateway Service (The Unified AI Controller)
  * Provides a production-ready layer for managing AI request lifecycles.
  * Handles SHA-256 Caching, Throttling, and Retries.
- * Strictly uses Gemini 2.0 Flash as requested.
+ * Strictly uses Gemini 2.0 Flash.
  */
 
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +32,6 @@ export interface AiTaskResult<T> {
 
 /**
  * Executes an AI task through the gateway with user-level throttling and SHA-256 caching.
- * Uses the primary AI_MODEL exclusively.
  */
 export async function executeAiTask<T>(
   taskName: string,
@@ -81,7 +80,7 @@ export async function executeAiTask<T>(
       }
     }
 
-    // 3. User Guard: Parallel Job Lock & Throttle
+    // 3. User Guard: Throttle (10 requests per minute)
     const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
     const { count: recentReqs } = await supabase
       .from('ai_requests')
@@ -89,11 +88,11 @@ export async function executeAiTask<T>(
       .eq('user_id', effectiveUserId)
       .gt('created_at', oneMinuteAgo);
 
-    if (recentReqs !== null && recentReqs >= 5) {
+    if (recentReqs !== null && recentReqs >= 10) {
       throw new Error(friendlyError);
     }
 
-    // 4. Execution Engine with Retry (No Fallback)
+    // 4. Execution Engine with Retry
     try {
       const { output, usage } = await retryAI(() => task(AI_MODEL));
       const latency = Date.now() - startTime;
@@ -140,8 +139,8 @@ export async function executeAiTask<T>(
       // Execution Failure Logging
       await logAIError({
         userId: effectiveUserId,
-        error_type: `AI_EXECUTION_FAILURE_${taskName.toUpperCase()}`,
-        message: error?.message || "Primary model failed.",
+        error_type: `AI_GATEWAY_FAULT_${taskName.toUpperCase()}`,
+        message: error?.message || "Execution failed.",
         stack: error?.stack,
         payload: metadata.inputForCache
       });
