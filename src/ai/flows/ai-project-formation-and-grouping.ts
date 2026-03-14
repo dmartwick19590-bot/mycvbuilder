@@ -4,6 +4,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { createClient } from '@/lib/supabase/server';
 import { logAIRequest, logAIError, logAIJobTrace } from '@/lib/logger';
+import { retryAI } from '@/lib/ai-retry';
 
 /**
  * @fileOverview This file defines the Genkit flow for AI Project Formation & Grouping.
@@ -40,7 +41,7 @@ export type AiProjectFormationAndGroupingOutput = z.infer<
 export async function aiProjectFormationAndGrouping(
   input: AiProjectFormationAndGroupingInput
 ): Promise<AiProjectFormationAndGroupingOutput> {
-  return aiProjectFormationAndGroupingFlow(input);
+  return retryAI(() => aiProjectFormationAndGroupingFlow(input));
 }
 
 const aiProjectFormationAndGroupingPrompt = ai.definePrompt({

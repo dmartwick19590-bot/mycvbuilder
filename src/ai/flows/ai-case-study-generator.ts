@@ -11,6 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { createClient } from '@/lib/supabase/server';
 import { logAIJobTrace } from '@/lib/logger';
+import { retryAI } from '@/lib/ai-retry';
 
 const CaseStudyGeneratorInputSchema = z.object({
   projectName: z.string().describe("The name of the project."),
@@ -29,7 +30,7 @@ const CaseStudyGeneratorOutputSchema = z.object({
 export type CaseStudyGeneratorOutput = z.infer<typeof CaseStudyGeneratorOutputSchema>;
 
 export async function generateCaseStudy(input: CaseStudyGeneratorInput): Promise<CaseStudyGeneratorOutput> {
-  return caseStudyGeneratorFlow(input);
+  return retryAI(() => caseStudyGeneratorFlow(input));
 }
 
 const caseStudyPrompt = ai.definePrompt({

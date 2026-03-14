@@ -11,6 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { createClient } from '@/lib/supabase/server';
 import { logAIJobTrace } from '@/lib/logger';
+import { retryAI } from '@/lib/ai-retry';
 
 const AchievementBuilderInputSchema = z.object({
   rawWorkDescription: z
@@ -31,7 +32,7 @@ const AchievementBuilderOutputSchema = z.object({
 export type AchievementBuilderOutput = z.infer<typeof AchievementBuilderOutputSchema>;
 
 export async function buildAchievements(input: AchievementBuilderInput): Promise<AchievementBuilderOutput> {
-  return achievementBuilderFlow(input);
+  return retryAI(() => achievementBuilderFlow(input));
 }
 
 const prompt = ai.definePrompt({
