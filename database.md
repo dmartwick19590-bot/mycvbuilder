@@ -190,7 +190,7 @@ ALTER TABLE public.ai_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.server_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_logs ENABLE ROW LEVEL SECURITY;
 
--- Generic Policy Template: "Users can manage their own [TABLE]"
+-- Generic Policy for User Data
 DO $$ 
 DECLARE 
     t text;
@@ -198,21 +198,36 @@ BEGIN
     FOR t IN 
         SELECT table_name 
         FROM information_schema.tables 
-        WHERE table_schema = 'public' AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'certifications', 'languages', 'ai_jobs')
+        WHERE table_schema = 'public' 
+        AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'certifications', 'languages', 'ai_jobs', 'ai_requests', 'ai_errors')
     LOOP
+        EXECUTE format('DROP POLICY IF EXISTS "Users can manage their own %I" ON public.%I;', t, t);
         EXECUTE format('CREATE POLICY "Users can manage their own %I" ON public.%I FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);', t, t);
     END LOOP;
 END $$;
 
--- Special policy for user_profiles since the key is user_id not a separate column
+-- Special policy for user_profiles (Primary Key is user_id)
+DROP POLICY IF EXISTS "Users can manage their own profile" ON public.user_profiles;
 CREATE POLICY "Users can manage their own profile" ON public.user_profiles FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
--- Observability policies (Admins/Owners can view all, users can view their own)
-CREATE POLICY "Users can view their own AI requests" ON public.ai_requests FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY "Users can view their own AI errors" ON public.ai_errors FOR SELECT USING (auth.uid() = user_id);
--- In a real production app, you'd add more restrictive policies for server_logs
-CREATE POLICY "Users can view their own server logs" ON public.server_logs FOR SELECT USING (true); -- Placeholder for dev
-CREATE POLICY "Users can view their own AI logs" ON public.ai_logs FOR SELECT USING (true); -- Placeholder for dev
+-- Secure AI Forensic Traces (ai_logs)
+DROP POLICY IF EXISTS "Users can view logs for their own jobs" ON public.ai_logs;
+CREATE POLICY "Users can view logs for their own jobs" ON public.ai_logs FOR SELECT 
+USING (
+  EXISTS (
+    SELECT 1 FROM public.ai_jobs 
+    WHERE ai_jobs.id = ai_logs.job_id 
+    AND ai_jobs.user_id = auth.uid()
+  )
+);
+
+-- Public Portfolio Access (Read Only for Projects)
+DROP POLICY IF EXISTS "Anyone can view projects for portfolio" ON public.projects;
+CREATE POLICY "Anyone can view projects for portfolio" ON public.projects FOR SELECT USING (true);
+
+-- Server Logs (Admin access only - placeholder allowing authenticated users)
+DROP POLICY IF EXISTS "Users can view their own server logs" ON public.server_logs;
+CREATE POLICY "Users can view their own server logs" ON public.server_logs FOR SELECT USING (auth.role() = 'authenticated');
 ```
 
 ## 3. Indexes for Performance

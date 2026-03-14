@@ -18,9 +18,16 @@ export async function logAIRequest(data: {
 }) {
   try {
     const supabase = await createClient()
+    
+    // Resolve user ID from session if not provided
+    let effectiveUserId = data.userId
+    if (!effectiveUserId) {
+      const { data: { session } } = await supabase.auth.getSession()
+      effectiveUserId = session?.user?.id
+    }
 
     await supabase.from("ai_requests").insert({
-      user_id: data.userId,
+      user_id: effectiveUserId,
       model: data.model,
       status: data.status,
       latency_ms: data.latency,
@@ -45,8 +52,15 @@ export async function logAIError(data: {
   try {
     const supabase = await createClient()
 
+    // Resolve user ID from session if not provided
+    let effectiveUserId = data.userId
+    if (!effectiveUserId) {
+      const { data: { session } } = await supabase.auth.getSession()
+      effectiveUserId = session?.user?.id
+    }
+
     await supabase.from("ai_errors").insert({
-      user_id: data.userId,
+      user_id: effectiveUserId,
       error_type: data.error_type,
       message: data.message,
       stack: data.stack,
@@ -64,7 +78,7 @@ export async function logAIError(data: {
 export async function logAIJobTrace(data: {
   jobId: string
   model: string
-  status: "success" | "error"
+  status: "success" | "error" | "processing"
   latency: number
   prompt_tokens?: number
   completion_tokens?: number
