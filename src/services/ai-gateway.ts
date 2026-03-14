@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { retryAI } from "@/lib/ai-retry";
 import { logAIRequest, logAIError, logAIJobTrace } from "@/lib/logger";
 import { createHash } from 'crypto';
+import { AI_MODEL, FALLBACK_MODELS } from "@/ai/config";
 
 export interface AiTaskMetadata {
   userId?: string;
@@ -30,7 +31,7 @@ export interface AiTaskResult<T> {
 
 // Hierarchical list of models to attempt in order of preference.
 // Standardized to supported production models to avoid 404s.
-const MODEL_HIERARCHY = ["gemini-2.0-flash", "gemini-1.5-flash"];
+const MODEL_HIERARCHY = [AI_MODEL, ...FALLBACK_MODELS];
 
 /**
  * Executes an AI task through the gateway with fallback logic, user-level throttling, and SHA-256 caching.
