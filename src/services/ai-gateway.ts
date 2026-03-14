@@ -2,14 +2,15 @@
 /**
  * @fileOverview AI Gateway Service (The Unified AI Controller)
  * Provides a production-ready layer for managing AI request lifecycles.
- * Handles SHA-256 Caching, Throttling, Retries, and Model Fallback.
+ * Handles SHA-256 Caching, Throttling, and Retries.
+ * Strictly uses Gemini 2.0 Flash as requested.
  */
 
 import { createClient } from "@/lib/supabase/server";
 import { retryAI } from "@/lib/ai-retry";
 import { logAIRequest, logAIError, logAIJobTrace } from "@/lib/logger";
 import { createHash } from 'crypto';
-import { AI_MODEL, FALLBACK_MODELS } from "@/ai/config";
+import { AI_MODEL } from "@/ai/config";
 
 export interface AiTaskMetadata {
   userId?: string;
@@ -29,12 +30,9 @@ export interface AiTaskResult<T> {
   };
 }
 
-// Hierarchical list of models to attempt in order of preference.
-// Standardized to supported production models to avoid 404s.
-const MODEL_HIERARCHY = [AI_MODEL, ...FALLBACK_MODELS];
-
 /**
- * Executes an AI task through the gateway with fallback logic, user-level throttling, and SHA-256 caching.
+ * Executes an AI task through the gateway with user-level throttling and SHA-256 caching.
+ * Uses the primary AI_MODEL exclusively.
  */
 export async function executeAiTask<T>(
   taskName: string,
@@ -95,69 +93,61 @@ export async function executeAiTask<T>(
       throw new Error(friendlyError);
     }
 
-    // 4. Execution Engine with Fallback & Retry
-    let lastTechnicalError: any;
-    
-    for (const modelId of MODEL_HIERARCHY) {
-      try {
-        const { output, usage } = await retryAI(() => task(modelId));
-        const latency = Date.now() - startTime;
+    // 4. Execution Engine with Retry (No Fallback)
+    try {
+      const { output, usage } = await retryAI(() => task(AI_MODEL));
+      const latency = Date.now() - startTime;
 
-        // Log Success
-        await logAIRequest({
-          userId: effectiveUserId,
-          model: modelId,
+      // Log Success
+      await logAIRequest({
+        userId: effectiveUserId,
+        model: AI_MODEL,
+        status: "success",
+        latency,
+        prompt_text: `Task: ${taskName}`,
+        response_text: JSON.stringify(output).substring(0, 500),
+        prompt_tokens: usage?.promptTokens,
+        completion_tokens: usage?.completionTokens
+      });
+
+      if (metadata.jobId) {
+        await logAIJobTrace({
+          jobId: metadata.jobId,
+          model: AI_MODEL,
           status: "success",
           latency,
-          prompt_text: `Task: ${taskName}`,
-          response_text: JSON.stringify(output).substring(0, 500),
           prompt_tokens: usage?.promptTokens,
           completion_tokens: usage?.completionTokens
         });
-
-        if (metadata.jobId) {
-          await logAIJobTrace({
-            jobId: metadata.jobId,
-            model: modelId,
-            status: "success",
-            latency,
-            prompt_tokens: usage?.promptTokens,
-            completion_tokens: usage?.completionTokens
-          });
-        }
-
-        // Update Cache with fresh SHA-256 hash
-        if (metadata.useCache && metadata.inputForCache) {
-          const inputStr = JSON.stringify({ task: taskName, payload: metadata.inputForCache });
-          const inputHash = createHash('sha256').update(inputStr).digest('hex');
-          
-          await supabase.from('ai_cache').upsert({
-            task_type: taskName,
-            input_hash: inputHash,
-            result: output as any,
-            user_id: effectiveUserId,
-            created_at: new Date().toISOString()
-          }, { onConflict: 'task_type, input_hash, user_id' });
-        }
-
-        return output;
-      } catch (error: any) {
-        lastTechnicalError = error;
-        console.warn(`[AI CONTROLLER] Model ${modelId} failed for task ${taskName}: ${error.message}`);
-        continue;
       }
+
+      // Update Cache with fresh SHA-256 hash
+      if (metadata.useCache && metadata.inputForCache) {
+        const inputStr = JSON.stringify({ task: taskName, payload: metadata.inputForCache });
+        const inputHash = createHash('sha256').update(inputStr).digest('hex');
+        
+        await supabase.from('ai_cache').upsert({
+          task_type: taskName,
+          input_hash: inputHash,
+          result: output as any,
+          user_id: effectiveUserId,
+          created_at: new Date().toISOString()
+        }, { onConflict: 'task_type, input_hash, user_id' });
+      }
+
+      return output;
+    } catch (error: any) {
+      // Execution Failure Logging
+      await logAIError({
+        userId: effectiveUserId,
+        error_type: `AI_EXECUTION_FAILURE_${taskName.toUpperCase()}`,
+        message: error?.message || "Primary model failed.",
+        stack: error?.stack,
+        payload: metadata.inputForCache
+      });
+      throw error;
     }
 
-    // 5. Total Failure Logging
-    await logAIError({
-      userId: effectiveUserId,
-      error_type: `AI_TOTAL_FAILURE_${taskName.toUpperCase()}`,
-      message: lastTechnicalError?.message || "All models in hierarchy failed.",
-      stack: lastTechnicalError?.stack,
-      payload: metadata.inputForCache
-    });
-
-    throw new Error(friendlyError);
   } catch (outerError: any) {
     console.error(`[AI GATEWAY FATAL]`, outerError.message);
     throw new Error(friendlyError);
