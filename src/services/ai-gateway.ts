@@ -27,7 +27,8 @@ export interface AiTaskResult<T> {
   };
 }
 
-const MODEL_HIERARCHY = ["gemini-2.0-flash", "gemini-1.5-flash"];
+// Hierarchical list of models to attempt in order of preference.
+const MODEL_HIERARCHY = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-8b"];
 
 /**
  * Executes an AI task through the gateway with fallback logic, user-level throttling, and persistent caching.
@@ -51,7 +52,6 @@ export async function executeAiTask<T>(
   if (!effectiveUserId) throw new Error("Unauthorized");
 
   // 2. Production Cache Layer (Secured by User ID & Input Hash)
-  // SKIP if forceRegenerate is true
   if (metadata.useCache && metadata.inputForCache && !metadata.forceRegenerate) {
     const inputHash = JSON.stringify(metadata.inputForCache);
     const { data: cachedResult } = await supabase
@@ -63,8 +63,6 @@ export async function executeAiTask<T>(
       .maybeSingle();
 
     if (cachedResult) {
-      console.log(`[AI CONTROLLER] Cache hit for ${taskName}`);
-      
       await logAIRequest({
         userId: effectiveUserId,
         model: 'cache',
@@ -101,11 +99,11 @@ export async function executeAiTask<T>(
   }
 
   // 4. Execution Engine with Fallback & Retry
-  let lastError: any;
+  let lastTechnicalError: any;
+  
   for (const modelId of MODEL_HIERARCHY) {
     try {
-      console.log(`[AI CONTROLLER] Attempting ${taskName} with ${modelId}`);
-      
+      // Execute the task with the current model ID from the hierarchy
       const { output, usage } = await retryAI(() => task(modelId));
       const latency = Date.now() - startTime;
 
@@ -132,7 +130,7 @@ export async function executeAiTask<T>(
         });
       }
 
-      // Update Cache for future identical requests
+      // Update Cache
       if (metadata.useCache && metadata.inputForCache) {
         const inputHash = JSON.stringify(metadata.inputForCache);
         await supabase.from('ai_cache').upsert({
@@ -146,11 +144,21 @@ export async function executeAiTask<T>(
 
       return output;
     } catch (error: any) {
-      lastError = error;
-      console.warn(`[AI CONTROLLER] Model ${modelId} failed: ${error.message}`);
-      continue;
+      lastTechnicalError = error;
+      console.warn(`[AI CONTROLLER] Model ${modelId} failed for task ${taskName}: ${error.message}`);
+      continue; // Try next model in hierarchy
     }
   }
+
+  // 5. Total Failure Logging
+  // If we reach here, all models in the hierarchy failed.
+  await logAIError({
+    userId: effectiveUserId,
+    error_type: `AI_TOTAL_FAILURE_${taskName.toUpperCase()}`,
+    message: lastTechnicalError?.message || "All models in hierarchy failed.",
+    stack: lastTechnicalError?.stack,
+    payload: metadata.inputForCache
+  });
 
   throw new Error(friendlyError);
 }

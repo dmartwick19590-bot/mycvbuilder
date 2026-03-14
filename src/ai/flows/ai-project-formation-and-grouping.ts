@@ -44,8 +44,9 @@ export async function aiProjectFormationAndGrouping(
 ): Promise<AiProjectFormationAndGroupingOutput> {
   return executeAiTask(
     'project_formation',
-    async () => {
-      const { output, response } = await aiProjectFormationAndGroupingPrompt(input);
+    async (modelId) => {
+      // Explicitly pass the modelId from the hierarchy to the prompt call
+      const { output, response } = await aiProjectFormationAndGroupingPrompt(input, { model: `googleai/${modelId}` });
       return {
         output: output!,
         usage: {
@@ -55,7 +56,6 @@ export async function aiProjectFormationAndGrouping(
       };
     },
     { 
-      model: "gemini-2.0-flash",
       useCache: true,
       inputForCache: input
     }
@@ -78,17 +78,6 @@ Here are the daily work log entries:
 
 Please output the result as a JSON object matching the schema.`,
 });
-
-const aiProjectFormationAndGroupingFlow = ai.defineFlow(
-  {
-    name: 'aiProjectFormationAndGroupingFlow',
-    inputSchema: AiProjectFormationAndGroupingInputSchema,
-    outputSchema: AiProjectFormationAndGroupingOutputSchema,
-  },
-  async (input) => {
-    return aiProjectFormationAndGrouping(input);
-  }
-);
 
 /**
  * Server-Side Worker for Project Formation

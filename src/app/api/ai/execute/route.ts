@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { buildAchievements } from "@/ai/flows/ai-achievement-builder";
-import { generateCaseStudy } from "@/ai/flows/ai-case-study-generator";
+import { synthesizeProject } from "@/ai/flows/ai-case-study-generator";
 import { aiProjectFormationAndGrouping } from "@/ai/flows/ai-project-formation-and-grouping";
 
 /**
@@ -30,7 +30,8 @@ export async function POST(req: NextRequest) {
         result = await buildAchievements(payload);
         break;
       case 'case_study_generation':
-        result = await generateCaseStudy(payload);
+        // Ensure we call the correct function name exported from the flow
+        result = await synthesizeProject(payload);
         break;
       case 'project_formation':
         result = await aiProjectFormationAndGrouping(payload);

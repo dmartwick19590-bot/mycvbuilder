@@ -5,8 +5,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { jobAnalysisPrompt, JobAnalysisOutputSchema } from '@/ai/prompts/job-analysis.prompt';
-import { z } from 'genkit';
+import { jobAnalysisPrompt } from '@/ai/prompts/job-analysis.prompt';
 import { executeAiTask } from '@/services/ai-gateway';
 
 /**
@@ -16,13 +15,13 @@ import { executeAiTask } from '@/services/ai-gateway';
 export async function analyzeJob(jobDescription: string) {
   if (!jobDescription) return null;
 
-  // Use a trimmed, clean version of the JD as the identifier for caching
   const cleanDescription = jobDescription.trim().substring(0, 3000);
 
   return executeAiTask(
     'job_analysis',
-    async () => {
-      const { output, response } = await jobAnalysisPrompt({ jobDescription: cleanDescription });
+    async (modelId) => {
+      // Explicitly pass the modelId from the hierarchy to the prompt call
+      const { output, response } = await jobAnalysisPrompt({ jobDescription: cleanDescription }, { model: `googleai/${modelId}` });
       return {
         output: output!,
         usage: {
