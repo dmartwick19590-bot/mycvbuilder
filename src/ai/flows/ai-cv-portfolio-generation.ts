@@ -1,8 +1,8 @@
 'use server';
 /**
  * @fileOverview Consolidated AI Optimization Engine.
- * Reduces 3 API calls into 1 unified professional synthesis task.
- * Protected by the AI Gateway Layer with robust persistent caching.
+ * Tailors professional data to a specific Job Description.
+ * Performs deep matching, re-ordering, and keyword optimization.
  */
 
 import { ai } from '@/ai/genkit';
@@ -40,8 +40,9 @@ const FullOptimizationOutputSchema = z.object({
   optimizedSkills: z.array(SkillInputSchema),
   optimizedExperiences: z.array(ExperienceInputSchema),
   optimizedProjects: z.array(ProjectInputSchema),
-  matchScore: z.number(),
-  matchedKeywords: z.array(z.string()),
+  matchScore: z.number().min(0).max(100),
+  matchedKeywords: z.array(z.string()).describe("Keywords found in both CV and Job Description"),
+  missingKeywords: z.array(z.string()).describe("High-priority keywords from JD missing in CV"),
   improvementSuggestions: z.array(z.string()),
   markdownContent: z.string(),
 });
@@ -61,18 +62,17 @@ export type AiCvPortfolioGenerationInput = {
 };
 
 /**
- * Consolidates analysis, optimization, and scoring into ONE call via the AI Gateway.
+ * Tailors the candidate profile to a specific Job Description.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
-  // CRITICAL: Stable identifiers for caching
   const cacheInput = {
     targetRole: input.targetRole,
-    jobContent: input.jobDescription?.trim().substring(0, 1000), // High-signal fragment
+    jobContent: input.jobDescription?.trim().substring(0, 1000),
     style: input.style,
     selectedIds: [
       ...(input.experiences?.map(e => e.id) || []), 
       ...(input.projects?.map(p => p.id) || [])
-    ].sort() // Sorted IDs ensure cache hit even if order changes in UI
+    ].sort()
   };
 
   return executeAiTask(
@@ -80,26 +80,26 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Career Architect. Analyze the provided Job Description and optimize the candidate's professional data.
+        prompt: `You are a Senior Career Architect. Your mission is to tailor this candidate's profile to match the provided Job Description.
 
-TARGET ROLE: ${input.targetRole || "Product Engineer"}
-JOB DESCRIPTION: ${input.jobDescription?.substring(0, 1500) || "Generic high-performance technical role."}
+TARGET ROLE: ${input.targetRole || "Technical Professional"}
+JOB DESCRIPTION: ${input.jobDescription || "Generic high-performance role."}
 
 CANDIDATE DATA:
-- Summary: ${input.summary?.substring(0, 500)}
+- Summary: ${input.summary}
 - Skills: ${input.skills.map(s => s.name).join(', ')}
-- History: ${input.experiences.slice(0, 3).map(e => `${e.role} at ${e.company}`).join(' | ')}
+- History: ${input.experiences.map(e => `${e.role} at ${e.company}`).join(' | ')}
 
 TASKS:
-1. Extract 5 target keywords from the Job Description.
-2. Tailor the professional summary to include these keywords.
-3. Rewrite the achievements for the top 3 experiences using the X-Y-Z formula.
-4. Calculate an ATS Match Score (0-100%).
-5. Generate a final markdown version.
+1. REORDER & PRIORITIZE: Re-order the experiences and projects so the ones most relevant to the Job Description appear first.
+2. TAILOR SUMMARY: Rewrite the professional summary to highlight specific experience requested in the JD.
+3. REWRITE ACHIEVEMENTS: Adjust achievements for the top 3 experiences to use JD-specific terminology and X-Y-Z formula.
+4. ANALYZE MATCH: Identify which required skills are present (matchedKeywords) and which are missing (missingKeywords).
+5. MATCH SCORE: Provide an honest ATS Match Score (0-100%).
 
 RULES:
 - PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
-- PRUNE: Only optimize the top 3 items in each section to save tokens.`,
+- PRUNE: Focus optimization on the provided items.`,
         output: { schema: FullOptimizationOutputSchema },
       });
 
@@ -129,21 +129,21 @@ export async function processQueuedJob(jobId: string) {
       .select('*')
       .single();
 
-    if (fetchError || !job) throw new Error("Could not find or claim job.");
+    if (fetchError || !job) throw new Error("Job not found.");
 
     const userId = job.user_id;
     const minimalPayload = job.payload as any;
 
     const [profileRes, experiencesRes, projectsRes, skillsRes, educationRes] = await Promise.all([
       supabase.from('user_profiles').select('*').eq('user_id', userId).maybeSingle(),
-      supabase.from('work_experience').select('*').eq('user_id', userId).in('id', minimalPayload.selectedExperienceIds || []).limit(3),
-      supabase.from('projects').select('*').eq('user_id', userId).in('id', minimalPayload.selectedProjectIds || []).limit(3),
+      supabase.from('work_experience').select('*').eq('user_id', userId).in('id', minimalPayload.selectedExperienceIds || []).limit(5),
+      supabase.from('projects').select('*').eq('user_id', userId).in('id', minimalPayload.selectedProjectIds || []).limit(5),
       supabase.from('skills').select('*').eq('user_id', userId),
       supabase.from('education').select('*').eq('user_id', userId)
     ]);
 
     const profile = profileRes.data;
-    if (!profile) throw new Error("User profile not found.");
+    if (!profile) throw new Error("Profile missing.");
 
     const aiInput: AiCvPortfolioGenerationInput = {
       userName: profile.name || "Candidate",
@@ -186,7 +186,7 @@ export async function processQueuedJob(jobId: string) {
 
     return { success: true };
   } catch (error: any) {
-    console.error("Worker failed for job:", jobId, error);
+    console.error("Tailoring worker failed:", error.message);
     await supabase.from('ai_jobs').update({ status: 'failed', error: error.message }).eq('id', jobId);
     return { success: false, error: error.message };
   }

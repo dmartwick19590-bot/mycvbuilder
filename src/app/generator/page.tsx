@@ -35,7 +35,13 @@ import {
   Download,
   Heart,
   TrendingUp,
-  Cpu
+  Cpu,
+  BrainCircuit,
+  Zap,
+  Briefcase,
+  Search,
+  History,
+  XCircle
 } from "lucide-react"
 import { processQueuedJob } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
@@ -46,6 +52,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { Switch } from "@/components/ui/switch"
 
 type CVStyle = "Minimal" | "Developer" | "Executive" | "Freelancer"
 type ViewMode = "visual" | "markdown" | "ats"
@@ -54,8 +61,10 @@ const TARGET_ROLES = [
   "Frontend Developer",
   "Backend Developer",
   "Full Stack Developer",
-  "Freelancer",
-  "Product Engineer"
+  "Mobile Engineer",
+  "AI Specialist",
+  "Product Engineer",
+  "DevOps Engineer"
 ]
 
 function Page({ children }: { children: React.ReactNode }) {
@@ -101,7 +110,6 @@ export default function GeneratorPage() {
   
   const [cvStyle, setCvStyle] = useState<CVStyle>("Developer")
   const [targetRole, setTargetRole] = useState<string>(TARGET_ROLES[0])
-  const [customTargetRole, setCustomTargetRole] = useState("")
   const [jobDescription, setJobDescription] = useState("")
   const [showJobMatching, setShowJobMatching] = useState(false)
   const [showEditorMobile, setShowEditorMobile] = useState(false)
@@ -115,7 +123,6 @@ export default function GeneratorPage() {
   const { toast } = useToast()
 
   // Job Queue Management
-  const [jobIdInProgress, setJobIdInProgress] = useState<string | null>(null)
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
 
@@ -175,19 +182,17 @@ export default function GeneratorPage() {
       if (job.status === 'completed' && job.result) {
         setOptimizedData(job.result)
         setGenerating(false)
-        setJobIdInProgress(null)
         setJobStatus(null)
         setCooldown(true)
-        setTimeout(() => setCooldown(false), 10000) // 10s cooldown
+        setTimeout(() => setCooldown(false), 5000)
         
         if (pollingInterval.current) {
           clearInterval(pollingInterval.current)
           pollingInterval.current = null
         }
-        toast({ title: "Optimization complete" })
+        toast({ title: "Tailoring complete", description: "Your profile has been matched to the JD." })
       } else if (job.status === 'failed') {
         setGenerating(false)
-        setJobIdInProgress(null)
         setJobStatus(null)
         if (pollingInterval.current) {
           clearInterval(pollingInterval.current)
@@ -212,10 +217,8 @@ export default function GeneratorPage() {
     setGenerating(true)
     setJobStatus('pending')
     try {
-      const finalTarget = customTargetRole || targetRole
-      
       const payload = {
-        targetRole: finalTarget,
+        targetRole: targetRole,
         jobDescription: showJobMatching ? jobDescription : undefined,
         selectedProjectIds,
         selectedExperienceIds,
@@ -224,7 +227,6 @@ export default function GeneratorPage() {
       }
 
       const jobId = await createAIJob('cv_optimization', payload)
-      setJobIdInProgress(jobId)
 
       processQueuedJob(jobId).catch(err => {
         console.error("Worker trigger failed:", err?.message || err);
@@ -233,7 +235,7 @@ export default function GeneratorPage() {
       if (pollingInterval.current) clearInterval(pollingInterval.current)
       pollingInterval.current = setInterval(() => pollJobStatus(jobId), 2000)
 
-      toast({ title: `Optimization Started` })
+      toast({ title: `AI Matching Started` })
       if (isMobile) setShowEditorMobile(false)
     } catch (error: any) {
       setGenerating(false)
@@ -246,14 +248,6 @@ export default function GeneratorPage() {
     }
   }
 
-  useEffect(() => {
-    return () => {
-      if (pollingInterval.current) {
-        clearInterval(pollingInterval.current)
-      }
-    }
-  }, [])
-
   const handleDownload = () => {
     window.print()
   }
@@ -264,29 +258,7 @@ export default function GeneratorPage() {
   if (loading) {
     return (
       <div className="h-screen flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-sm font-bold text-muted-foreground animate-pulse">Initializing Resolyn Workspace...</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (!profile?.name) {
-    return (
-      <div className="h-screen flex items-center justify-center bg-slate-50">
-        <Card className="max-w-md w-full mx-4 shadow-2xl border-none p-8 text-center space-y-6">
-          <div className="mx-auto w-16 h-16 bg-red-50 rounded-full flex items-center justify-center">
-            <AlertCircle className="h-8 w-8 text-red-500" />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-2xl font-black tracking-tight">Profile Incomplete</h2>
-            <p className="text-slate-500 text-sm">Set up your career profile before generating a CV.</p>
-          </div>
-          <Button asChild size="lg" className="w-full brand-gradient">
-            <Link href="/profile">Set Up Profile</Link>
-          </Button>
-        </Card>
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
       </div>
     )
   }
@@ -321,89 +293,119 @@ export default function GeneratorPage() {
 
   return (
     <div className="flex flex-col lg:flex-row h-screen overflow-hidden bg-background font-body print:block print:h-auto print:overflow-visible">
-      {/* LEFT: EDITOR PANEL */}
       <aside className={cn(
-        "lg:w-[380px] flex flex-col border-r bg-white z-20 print:hidden shrink-0 transition-all duration-300",
+        "lg:w-[400px] flex flex-col border-r bg-white z-20 print:hidden shrink-0 transition-all duration-300",
         isMobile && !showEditorMobile ? "h-14 overflow-hidden" : "h-auto lg:h-full"
       )}>
         <div className="p-4 lg:p-6 border-b flex items-center justify-between bg-white sticky top-0 z-20">
           <div className="space-y-0.5">
             <h1 className="text-lg lg:text-xl font-black tracking-tight brand-text-gradient flex items-center gap-2">
-              Editor
+              AI Tailoring
               {isMobile && (
                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setShowEditorMobile(!showEditorMobile)}>
                   {showEditorMobile ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 </Button>
               )}
             </h1>
-            {!isMobile && <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Configuration Engine</p>}
           </div>
           <Button 
             onClick={handleRunOptimization} 
-            disabled={generating || cooldown}
+            disabled={generating || (showJobMatching && !jobDescription.trim())}
             size="sm"
-            className="brand-gradient text-white font-bold shadow-lg shadow-indigo-500/10 h-9"
+            className="brand-gradient text-white font-bold h-9"
           >
             {generating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3 mr-2" />}
-            {generating ? "AI Thinking..." : cooldown ? "Cooldown" : "Optimize"}
+            {generating ? "Thinking..." : "Tailor CV"}
           </Button>
         </div>
 
         <ScrollArea className="flex-1">
           <div className="p-6 space-y-8 pb-20">
-            {/* AI Insights Card */}
+            {/* AI Analysis Breakdown */}
             {optimizedData && (
-              <div className="space-y-4">
-                <Card className="border-accent/30 bg-accent/5 overflow-hidden">
+              <section className="space-y-4">
+                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary">
+                  <BrainCircuit className="h-3.5 w-3.5" /> AI Match Analysis
+                </div>
+                <Card className="border-primary/20 bg-primary/5 overflow-hidden shadow-sm">
                   <CardHeader className="p-4 pb-2">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-accent">ATS Match Score</span>
-                      <span className="text-xl font-black text-accent">{optimizedData.matchScore}%</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">ATS Match Score</span>
+                      <span className="text-xl font-black text-primary">{optimizedData.matchScore}%</span>
                     </div>
-                    <Progress value={optimizedData.matchScore} className="h-1.5 bg-accent/20" />
+                    <Progress value={optimizedData.matchScore} className="h-1.5 bg-primary/10" />
                   </CardHeader>
                   <CardContent className="p-4 pt-4 space-y-6">
                     <div className="space-y-3">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <Monitor className="h-3 w-3" /> Keyword Match
+                        <CheckCircle2 className="h-3 w-3 text-green-500" /> Detected Skills
                       </h4>
                       <div className="flex flex-wrap gap-1.5">
-                        {optimizedData.matchedKeywords?.slice(0, 8).map((kw: string, i: number) => (
-                          <div key={i} className="flex items-center gap-1 bg-green-50 text-green-700 px-2 py-0.5 rounded text-[10px] font-bold border border-green-100">
-                            <CheckCircle2 className="h-2.5 w-2.5" /> {kw}
-                          </div>
+                        {optimizedData.matchedKeywords?.map((kw: string, i: number) => (
+                          <span key={i} className="text-[9px] font-bold px-2 py-0.5 rounded bg-green-50 text-green-700 border border-green-100">{kw}</span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="space-y-3">
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                        <XCircle className="h-3 w-3 text-amber-500" /> Missing Skills
+                      </h4>
+                      <div className="flex flex-wrap gap-1.5">
+                        {optimizedData.missingKeywords?.map((kw: string, i: number) => (
+                          <span key={i} className="text-[9px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-100">{kw}</span>
                         ))}
                       </div>
                     </div>
                   </CardContent>
                 </Card>
-              </div>
+              </section>
             )}
 
-            {/* Target Role Selector */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Target className="h-4 w-4 text-primary" />
-                <Label className="text-xs font-black uppercase tracking-widest">Target Objective</Label>
+            {/* Target Settings */}
+            <div className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Target className="h-4 w-4 text-primary" /> Target Role</Label>
+                </div>
+                <Select value={targetRole} onValueChange={setTargetRole}>
+                  <SelectTrigger className="h-11 bg-slate-50 border-slate-200">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TARGET_ROLES.map(role => (
+                      <SelectItem key={role} value={role}>{role}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <Select value={targetRole} onValueChange={setTargetRole}>
-                <SelectTrigger className="h-11 bg-slate-50 border-slate-200">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {TARGET_ROLES.map(role => (
-                    <SelectItem key={role} value={role}>{role}</SelectItem>
-                  ))}
-                  <SelectItem value="custom">-- Custom Role --</SelectItem>
-                </SelectContent>
-              </Select>
+
+              <div className="space-y-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Zap className="h-4 w-4 text-primary" /> Tailor to JD</Label>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase">Enable job description matching</p>
+                  </div>
+                  <Switch checked={showJobMatching} onCheckedChange={setShowJobMatching} />
+                </div>
+                
+                {showJobMatching && (
+                  <div className="pt-2 space-y-2 animate-in fade-in slide-in-from-top-2">
+                    <Textarea 
+                      placeholder="Paste the job description here to optimize for ATS..." 
+                      className="min-h-[150px] text-xs bg-white border-slate-200"
+                      value={jobDescription}
+                      onChange={(e) => setJobDescription(e.target.value)}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Template Style */}
+            {/* Visual Style */}
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Layout className="h-4 w-4 text-primary" />
-                <Label className="text-xs font-black uppercase tracking-widest">Visual Style</Label>
+                <Label className="text-xs font-black uppercase tracking-widest">Visual Template</Label>
               </div>
               <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="grid grid-cols-2 gap-2">
                 {[
@@ -418,7 +420,7 @@ export default function GeneratorPage() {
                     className={cn(
                       "flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all cursor-pointer gap-2",
                       cvStyle === style.id 
-                        ? "border-primary bg-primary/5 text-primary" 
+                        ? "border-primary bg-primary/5 text-primary shadow-sm" 
                         : "border-slate-100 bg-white hover:border-slate-200 text-slate-400"
                     )}
                   >
@@ -429,11 +431,11 @@ export default function GeneratorPage() {
               </RadioGroup>
             </div>
 
-            {/* Selection Toggles */}
+            {/* Content Filters */}
             <div className="space-y-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                   <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Layers className="h-4 w-4 text-primary" /> Experiences</Label>
+                   <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Layers className="h-4 w-4 text-primary" /> Include Experiences</Label>
                    <span className="text-[10px] text-muted-foreground font-bold">{selectedExperienceIds.length}/{allExperiences.length}</span>
                 </div>
                 <div className="space-y-2">
@@ -455,7 +457,6 @@ export default function GeneratorPage() {
         </ScrollArea>
       </aside>
 
-      {/* RIGHT: PREVIEW WORKSPACE */}
       <main className="flex-1 flex flex-col bg-slate-100 overflow-hidden relative print:bg-white print:overflow-visible">
         <header className="h-14 lg:h-16 bg-white border-b px-4 lg:px-8 flex items-center justify-between z-10 print:hidden shrink-0">
           <div className="flex items-center gap-2 lg:gap-6">
@@ -502,7 +503,7 @@ export default function GeneratorPage() {
            {renderVisualTemplate()}
 
            {generating && (
-              <div className="fixed inset-0 lg:ml-[380px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center transition-opacity duration-300">
+              <div className="fixed inset-0 lg:ml-[400px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center transition-opacity duration-300">
                 <div className="bg-white p-8 lg:p-12 rounded-[2rem] shadow-2xl border flex flex-col items-center gap-6 lg:gap-8 text-center max-w-[280px] lg:max-w-sm mx-4">
                   <div className="relative">
                     <div className={cn(
@@ -515,11 +516,10 @@ export default function GeneratorPage() {
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-lg lg:text-xl font-black tracking-tight uppercase">
-                      {jobStatus === 'pending' && "Job Pending"}
-                      {jobStatus === 'processing' && "AI Thinking..."}
+                      {jobStatus === 'pending' ? "Queuing Job" : "AI Tailoring..."}
                     </h3>
                     <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">
-                      {jobStatus === 'processing' ? "AI is busy. Retrying in a few seconds…" : "Infrastructure Handshake..."}
+                      {jobStatus === 'processing' ? "Analyzing JD requirements and re-ordering your history…" : "Preparing the neural engine…"}
                     </p>
                   </div>
                 </div>
