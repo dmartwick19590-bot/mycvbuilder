@@ -84,7 +84,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
   let jobAnalysis = null;
   if (input.jobDescription && input.jobDescription.trim().length > 10) {
     const analysisResult = await analyzeJob(input.jobDescription);
-    jobAnalysis = analysisResult?.output;
+    jobAnalysis = analysisResult?.output || analysisResult;
   } else {
     // If no JD provided, synthesize a "Role-Standard" analysis
     jobAnalysis = {
@@ -187,10 +187,13 @@ export async function processQueuedJob(jobId: string) {
       .select('*')
       .single();
 
-    if (fetchError || !job) throw new Error("Job not found.");
+    if (fetchError || !job) throw new Error(`Job not found or inaccessible: ${fetchError?.message || 'Empty'}`);
 
     const userId = job.user_id;
-    const minimalPayload = job.payload as any;
+    
+    // Robust payload parsing to prevent destructuring faults
+    const payload = typeof job.payload === 'string' ? JSON.parse(job.payload) : job.payload;
+    const minimalPayload = payload || {};
 
     const [profileRes, experiencesRes, projectsRes, skillsRes, educationRes] = await Promise.all([
       supabase.from('user_profiles').select('*').eq('user_id', userId).maybeSingle(),
@@ -201,7 +204,7 @@ export async function processQueuedJob(jobId: string) {
     ]);
 
     const profile = profileRes.data;
-    if (!profile) throw new Error("Profile missing.");
+    if (!profile) throw new Error("Profile record not found for user.");
 
     const aiInput: AiCvPortfolioGenerationInput = {
       userName: profile.name || "Candidate",
@@ -234,19 +237,33 @@ export async function processQueuedJob(jobId: string) {
 
     const result = await aiCvPortfolioGeneration(aiInput);
 
+    // CRITICAL: Ensure the result is strictly serializable for Next.js Server Actions
+    const serializableResult = JSON.parse(JSON.stringify(result));
+
     await supabase
       .from('ai_jobs')
       .update({ 
         status: 'completed', 
-        result, 
+        result: serializableResult, 
         updated_at: new Date().toISOString() 
       })
       .eq('id', jobId);
 
     return { success: true };
   } catch (error: any) {
-    console.error("Tailoring worker failed:", error.message);
-    await supabase.from('ai_jobs').update({ status: 'failed', error: error.message }).eq('id', jobId);
-    return { success: false, error: error.message };
+    const errorMessage = error?.message || "Unknown internal tailoring fault";
+    console.error("Tailoring worker failed:", errorMessage);
+    
+    try {
+      await supabase.from('ai_jobs').update({ 
+        status: 'failed', 
+        error: errorMessage,
+        updated_at: new Date().toISOString() 
+      }).eq('id', jobId);
+    } catch (dbError) {
+      console.error("Critical: Failed to record failure status in DB:", dbError);
+    }
+
+    return { success: false, error: errorMessage };
   }
 }
