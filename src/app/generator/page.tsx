@@ -132,7 +132,6 @@ export default function GeneratorPage() {
   const [zoom, setZoom] = useState(0.85)
   const { toast } = useToast()
 
-  // Job Queue Management
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
 
@@ -227,8 +226,6 @@ export default function GeneratorPage() {
     setExtracting(true)
     try {
       const result = await extractLinkedInJob(linkedinUrl)
-      
-      // Magic logic: Fill the fields
       setJobDescription(result.description)
       setTargetRole(result.job_title)
       setShowJobMatching(true)
@@ -238,11 +235,7 @@ export default function GeneratorPage() {
         description: `Extracted ${result.job_title} at ${result.company}.` 
       })
     } catch (error: any) {
-      toast({ 
-        title: "Extraction Failed", 
-        variant: "destructive", 
-        description: error.message 
-      })
+      toast({ title: "Extraction Failed", variant: "destructive", description: error.message })
     } finally {
       setExtracting(false)
     }
@@ -264,7 +257,6 @@ export default function GeneratorPage() {
       }
 
       const jobId = await createAIJob('cv_optimization', payload)
-
       processQueuedJob(jobId).catch(err => {
         console.error("Worker trigger failed:", err?.message || err);
       });
@@ -277,18 +269,11 @@ export default function GeneratorPage() {
     } catch (error: any) {
       setGenerating(false)
       setJobStatus(null)
-      toast({ 
-        title: "Submission Failed", 
-        variant: "destructive", 
-        description: error instanceof Error ? error.message : "AI is busy." 
-      })
+      toast({ title: "Submission Failed", variant: "destructive", description: error instanceof Error ? error.message : "AI is busy." })
     }
   }
 
-  const handleDownload = () => {
-    window.print()
-  }
-
+  const handleDownload = () => { window.print() }
   const handleZoomIn = () => setZoom(prev => Math.min(prev + 0.1, 1.5))
   const handleZoomOut = () => setZoom(prev => Math.max(prev - 0.1, 0.2))
 
@@ -345,12 +330,7 @@ export default function GeneratorPage() {
               )}
             </h1>
           </div>
-          <Button 
-            onClick={handleRunOptimization} 
-            disabled={generating || (showJobMatching && !jobDescription.trim())}
-            size="sm"
-            className="brand-gradient text-white font-bold h-9"
-          >
+          <Button onClick={handleRunOptimization} disabled={generating || (showJobMatching && !jobDescription.trim())} size="sm" className="brand-gradient text-white font-bold h-9">
             {generating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3 mr-2" />}
             {generating ? "Thinking..." : "Tailor CV"}
           </Button>
@@ -358,14 +338,12 @@ export default function GeneratorPage() {
 
         <ScrollArea className="flex-1">
           <div className="p-6 space-y-8 pb-20">
-            {/* AI Analysis Breakdown - Match Score breakdown */}
             {optimizedData && (
               <section className="space-y-4 animate-in fade-in slide-in-from-top-4">
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary">
-                  <Activity className="h-3.5 w-3.5" /> Tailoring Intelligence
+                  <Activity className="h-3.5 w-3.5" /> Step 3: Comparison Result
                 </div>
                 
-                {/* Visual Match Score breakdown */}
                 <Card className="border-indigo-200 bg-indigo-50/10 overflow-hidden shadow-sm">
                   <CardHeader className="p-4 pb-2">
                     <div className="flex items-center justify-between mb-4">
@@ -396,47 +374,11 @@ export default function GeneratorPage() {
                   </CardContent>
                 </Card>
 
-                {/* Step 2: Job Skill Map visualization */}
-                {optimizedData.jobAnalysis && (
-                  <Card className="border-indigo-200 bg-indigo-50/20 overflow-hidden shadow-sm">
-                    <CardHeader className="p-4 pb-2">
-                      <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-indigo-400">
-                        <Target className="h-3 w-3" /> Step 2: Job Skill Map
-                      </div>
-                      <CardTitle className="text-lg font-black uppercase tracking-tight text-indigo-900 mt-1">
-                        {optimizedData.jobAnalysis.jobTitle}
-                      </CardTitle>
-                      <p className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest">{optimizedData.jobAnalysis.seniority}</p>
-                    </CardHeader>
-                    <CardContent className="p-4 pt-2 space-y-4">
-                      <div className="space-y-2">
-                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Core Requirements</p>
-                        <div className="flex flex-wrap gap-1">
-                          {optimizedData.jobAnalysis.coreSkills?.map((s: string, i: number) => (
-                            <span key={i} className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 border border-indigo-200">{s}</span>
-                          ))}
-                        </div>
-                      </div>
-                      {optimizedData.jobAnalysis.secondarySkills?.length > 0 && (
-                        <div className="space-y-2">
-                          <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Secondary / Tools</p>
-                          <div className="flex flex-wrap gap-1">
-                            {optimizedData.jobAnalysis.secondarySkills.map((s: string, i: number) => (
-                              <span key={i} className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">{s}</span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Detected Keywords Layer */}
                 <Card className="border-primary/20 bg-primary/5 overflow-hidden shadow-sm">
                   <CardContent className="p-4 space-y-6 pt-4">
                     <div className="space-y-3">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <CheckCircle2 className="h-3 w-3 text-green-500" /> Detected Skills (Match)
+                        <CheckCircle2 className="h-3 w-3 text-green-500" /> Match
                       </h4>
                       <div className="flex flex-wrap gap-1.5">
                         {optimizedData.matchedKeywords?.map((kw: string, i: number) => (
@@ -445,131 +387,77 @@ export default function GeneratorPage() {
                       </div>
                     </div>
 
+                    {optimizedData.partialKeywords && optimizedData.partialKeywords.length > 0 && (
+                      <div className="space-y-3">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                          <History className="h-3 w-3 text-indigo-400" /> Partial
+                        </h4>
+                        <div className="flex flex-wrap gap-1.5">
+                          {optimizedData.partialKeywords.map((kw: string, i: number) => (
+                            <span key={i} className="text-[9px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">{kw}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="space-y-3">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <XCircle className="h-3 w-3 text-amber-500" /> Missing Skills (JD Specific)
+                        <XCircle className="h-3 w-3 text-red-500" /> Missing
                       </h4>
                       <div className="flex flex-wrap gap-1.5">
                         {optimizedData.missingKeywords?.map((kw: string, i: number) => (
-                          <span key={i} className="text-[9px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-100">{kw}</span>
+                          <span key={i} className="text-[9px] font-bold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-100">{kw}</span>
                         ))}
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
-                {/* Strategic Learning Path */}
-                {optimizedData.improvementSuggestions && optimizedData.improvementSuggestions.length > 0 && (
-                  <Card className="border-indigo-900 bg-indigo-900 text-white overflow-hidden shadow-xl ring-4 ring-indigo-500/10">
+                {optimizedData.improvementSuggestions && (
+                  <Card className="border-indigo-900 bg-indigo-900 text-white overflow-hidden shadow-xl">
                     <CardHeader className="p-4 pb-2">
                       <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-indigo-300">
-                        <Lightbulb className="h-3.5 w-3.5" /> Recommended Learning Path
+                        <Lightbulb className="h-3.5 w-3.5" /> Recommended learning path
                       </div>
                     </CardHeader>
-                    <CardContent className="p-4 pt-2 space-y-4">
-                      <div className="space-y-3">
-                        {optimizedData.improvementSuggestions.map((suggestion: string, i: number) => (
-                          <div key={i} className="flex gap-3 items-start group">
-                            <div className="h-5 w-5 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center shrink-0 mt-0.5">
-                              <span className="text-10px font-black text-indigo-300">{i + 1}</span>
-                            </div>
-                            <p className="text-xs font-medium leading-relaxed text-indigo-100 group-hover:text-white transition-colors">
-                              {suggestion}
-                            </p>
+                    <CardContent className="p-4 pt-2 space-y-3">
+                      {optimizedData.improvementSuggestions.map((suggestion: string, i: number) => (
+                        <div key={i} className="flex gap-3 items-start group">
+                          <div className="h-5 w-5 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center shrink-0 mt-0.5">
+                            <span className="text-10px font-black text-indigo-300">{i + 1}</span>
                           </div>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Strategic Project Roadmap */}
-                {optimizedData.suggestedBridgeProjects && optimizedData.suggestedBridgeProjects.length > 0 && (
-                  <Card className="border-emerald-200 bg-emerald-50/10 overflow-hidden shadow-lg border-t-4 border-t-emerald-500">
-                    <CardHeader className="p-4 pb-2">
-                      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-emerald-600">
-                        <Rocket className="h-3.5 w-3.5" /> Strategic Project Roadmap
-                      </div>
-                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Build these to prove missing skills</p>
-                    </CardHeader>
-                    <CardContent className="p-4 pt-2 space-y-4">
-                      <div className="space-y-4">
-                        {optimizedData.suggestedBridgeProjects.map((project: any, i: number) => (
-                          <div key={i} className="p-3 bg-white rounded-xl border border-emerald-100 shadow-sm space-y-2 group hover:border-emerald-300 transition-all">
-                            <div className="flex justify-between items-start">
-                              <h5 className="text-[11px] font-black uppercase text-slate-900 group-hover:text-emerald-600 transition-colors leading-tight pr-2">{project.title}</h5>
-                              <Badge className="text-[8px] h-4 font-black uppercase px-1.5 bg-emerald-100 text-emerald-700 border-none">{project.difficulty}</Badge>
-                            </div>
-                            <p className="text-[10px] text-slate-500 leading-relaxed font-medium italic">
-                              {project.description}
-                            </p>
-                            <div className="pt-1">
-                              <Button variant="link" asChild className="h-auto p-0 text-[9px] font-black uppercase text-emerald-600 tracking-widest gap-1">
-                                <Link href="/logs">
-                                  Log Progress <ArrowRight className="h-2.5 w-2.5" />
-                                </Link>
-                              </Button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="pt-2 border-t border-emerald-100">
-                        <p className="text-[9px] font-bold text-emerald-600/60 uppercase tracking-widest flex items-center gap-2">
-                          <BrainCircuit className="h-3 w-3" /> Career Intelligence Suggestion
-                        </p>
-                      </div>
+                          <p className="text-xs font-medium leading-relaxed text-indigo-100 group-hover:text-white transition-colors">{suggestion}</p>
+                        </div>
+                      ))}
                     </CardContent>
                   </Card>
                 )}
               </section>
             )}
 
-            {/* LinkedIn Magic Link Integration */}
             <div className="space-y-4 p-4 rounded-2xl bg-indigo-900 text-white shadow-lg ring-4 ring-indigo-500/10">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
-                    <Linkedin className="h-4 w-4" /> LinkedIn Magic Link
-                  </Label>
-                  <p className="text-[8px] text-indigo-300 font-bold uppercase tracking-widest">Automatic Extraction</p>
+                  <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Linkedin className="h-4 w-4" /> LinkedIn Magic Link</Label>
+                  <p className="text-[8px] text-indigo-300 font-bold uppercase tracking-widest">Step 1: Scrape & Structure</p>
                 </div>
                 <Badge className="bg-indigo-500/20 text-indigo-300 border-none text-[8px] font-black uppercase">Alpha</Badge>
               </div>
               <div className="flex gap-2">
-                <Input 
-                  placeholder="Paste LinkedIn Job URL..." 
-                  value={linkedinUrl}
-                  onChange={(e) => setLinkedinUrl(e.target.value)}
-                  className="bg-white/10 border-white/20 text-white placeholder:text-white/30 h-10 text-xs focus:ring-indigo-500/20"
-                />
-                <Button 
-                  variant="outline" 
-                  onClick={handleLinkedInExtract} 
-                  disabled={extracting || !linkedinUrl.includes('linkedin.com/jobs')}
-                  className="h-10 border-white/20 hover:bg-white/10 text-white shrink-0"
-                >
+                <Input placeholder="Paste LinkedIn Job URL..." value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} className="bg-white/10 border-white/20 text-white placeholder:text-white/30 h-10 text-xs focus:ring-indigo-500/20" />
+                <Button variant="outline" onClick={handleLinkedInExtract} disabled={extracting || !linkedinUrl.includes('linkedin.com/jobs')} className="h-10 border-white/20 hover:bg-white/10 text-white shrink-0">
                   {extracting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                 </Button>
               </div>
-              <p className="text-[9px] text-indigo-300/60 font-medium italic leading-relaxed">
-                Magic Link automatically parses title, company, and JD requirements into the engine.
-              </p>
             </div>
 
-            {/* Target Settings */}
             <div className="space-y-6">
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Target className="h-4 w-4 text-primary" /> Target Role</Label>
-                </div>
+                <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Target className="h-4 w-4 text-primary" /> Target Role</Label>
                 <Select value={targetRole} onValueChange={setTargetRole}>
-                  <SelectTrigger className="h-11 bg-slate-50 border-slate-200">
-                    <SelectValue />
-                  </SelectTrigger>
+                  <SelectTrigger className="h-11 bg-slate-50 border-slate-200"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {TARGET_ROLES.map(role => (
-                      <SelectItem key={role} value={role}>{role}</SelectItem>
-                    ))}
+                    {TARGET_ROLES.map(role => <SelectItem key={role} value={role}>{role}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -577,31 +465,21 @@ export default function GeneratorPage() {
               <div className="space-y-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Zap className="h-4 w-4 text-primary" /> Tailor to JD</Label>
-                    <p className="text-[9px] text-muted-foreground font-bold uppercase">Enable job description matching</p>
+                    <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Zap className="h-4 w-4 text-primary" /> Step 2: Extract Req</Label>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase">Extract keywords from JD</p>
                   </div>
                   <Switch checked={showJobMatching} onCheckedChange={setShowJobMatching} />
                 </div>
-                
                 {showJobMatching && (
                   <div className="pt-2 space-y-2 animate-in fade-in slide-in-from-top-2">
-                    <Textarea 
-                      placeholder="Paste the job description here to optimize for ATS..." 
-                      className="min-h-[150px] text-xs bg-white border-slate-200"
-                      value={jobDescription}
-                      onChange={(e) => setJobDescription(e.target.value)}
-                    />
+                    <Textarea placeholder="Paste the job description here to optimize..." className="min-h-[150px] text-xs bg-white border-slate-200" value={jobDescription} onChange={(e) => setJobDescription(e.target.value)} />
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Visual Style */}
             <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Layout className="h-4 w-4 text-primary" />
-                <Label className="text-xs font-black uppercase tracking-widest">Visual Template</Label>
-              </div>
+              <div className="flex items-center gap-2"><Layout className="h-4 w-4 text-primary" /><Label className="text-xs font-black uppercase tracking-widest">Visual Template</Label></div>
               <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="grid grid-cols-2 gap-2">
                 {[
                   { id: "Minimal", icon: FileText },
@@ -609,40 +487,21 @@ export default function GeneratorPage() {
                   { id: "Executive", icon: TrendingUp },
                   { id: "Freelancer", icon: Heart }
                 ].map((style) => (
-                  <div 
-                    key={style.id} 
-                    onClick={() => setCvStyle(style.id as CVStyle)}
-                    className={cn(
-                      "flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all cursor-pointer gap-2",
-                      cvStyle === style.id 
-                        ? "border-primary bg-primary/5 text-primary shadow-sm" 
-                        : "border-slate-100 bg-white hover:border-slate-200 text-slate-400"
-                    )}
-                  >
-                    <style.icon className="h-5 w-5" />
-                    <span className="text-[10px] font-black uppercase tracking-tighter">{style.id}</span>
+                  <div key={style.id} onClick={() => setCvStyle(style.id as CVStyle)} className={cn("flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all cursor-pointer gap-2", cvStyle === style.id ? "border-primary bg-primary/5 text-primary shadow-sm" : "border-slate-100 bg-white hover:border-slate-200 text-slate-400")}>
+                    <style.icon className="h-5 w-5" /><span className="text-[10px] font-black uppercase tracking-tighter">{style.id}</span>
                   </div>
                 ))}
               </RadioGroup>
             </div>
 
-            {/* Content Filters */}
             <div className="space-y-6">
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                   <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Layers className="h-4 w-4 text-primary" /> Include Experiences</Label>
-                   <span className="text-[10px] text-muted-foreground font-bold">{selectedExperienceIds.length}/{allExperiences.length}</span>
-                </div>
+                <div className="flex items-center justify-between"><Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Layers className="h-4 w-4 text-primary" /> Include Experiences</Label><span className="text-[10px] text-muted-foreground font-bold">{selectedExperienceIds.length}/{allExperiences.length}</span></div>
                 <div className="space-y-2">
                   {allExperiences.map(exp => (
-                    <div key={exp.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer" onClick={() => {
-                      setSelectedExperienceIds(prev => prev.includes(exp.id) ? prev.filter(p => p !== exp.id) : [...prev, exp.id])
-                    }}>
+                    <div key={exp.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer" onClick={() => { setSelectedExperienceIds(prev => prev.includes(exp.id) ? prev.filter(p => p !== exp.id) : [...prev, exp.id]) }}>
                       <Checkbox checked={selectedExperienceIds.includes(exp.id)} className="mt-1" />
-                      <div className="space-y-0.5">
-                        <p className="text-[11px] font-bold leading-none">{exp.role}</p>
-                        <p className="text-[10px] text-muted-foreground font-medium">{exp.company}</p>
-                      </div>
+                      <div className="space-y-0.5"><p className="text-[11px] font-bold leading-none">{exp.role}</p><p className="text-[10px] text-muted-foreground font-medium">{exp.company}</p></div>
                     </div>
                   ))}
                 </div>
@@ -656,28 +515,13 @@ export default function GeneratorPage() {
         <header className="h-14 lg:h-16 bg-white border-b px-4 lg:px-8 flex items-center justify-between z-10 print:hidden shrink-0">
           <div className="flex items-center gap-2 lg:gap-6">
             <div className="flex bg-slate-100 p-1 rounded-lg">
-              {[
-                { id: "visual", label: "Visual", icon: Monitor },
-                { id: "ats", label: "ATS", icon: ShieldCheck }
-              ].map((mode) => (
-                <button 
-                  key={mode.id}
-                  onClick={() => setViewMode(mode.id as ViewMode)}
-                  className={cn(
-                    "px-2 lg:px-4 py-1 rounded-md text-[10px] lg:text-[11px] font-black uppercase tracking-widest transition-all flex items-center gap-1 lg:gap-2",
-                    viewMode === mode.id 
-                      ? "bg-white text-primary shadow-sm" 
-                      : "text-slate-400 hover:text-slate-600"
-                  )}
-                >
-                  <mode.icon className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
-                  <span className="hidden sm:inline">{mode.label}</span>
+              {[ { id: "visual", label: "Visual", icon: Monitor }, { id: "ats", label: "ATS", icon: ShieldCheck } ].map((mode) => (
+                <button key={mode.id} onClick={() => setViewMode(mode.id as ViewMode)} className={cn("px-2 lg:px-4 py-1 rounded-md text-[10px] lg:text-[11px] font-black uppercase tracking-widest transition-all flex items-center gap-1 lg:gap-2", viewMode === mode.id ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <mode.icon className="h-3 w-3 lg:h-3.5 lg:w-3.5" /><span className="hidden sm:inline">{mode.label}</span>
                 </button>
               ))}
             </div>
-
             <Separator orientation="vertical" className="h-8 hidden md:block" />
-
             {!isMobile && (
               <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
                 <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" onClick={handleZoomOut}><ZoomOut className="h-4 w-4" /></Button>
@@ -686,40 +530,24 @@ export default function GeneratorPage() {
               </div>
             )}
           </div>
-
           <div className="flex items-center gap-2">
-            <Button onClick={handleDownload} className="bg-slate-900 text-white font-black uppercase tracking-widest text-[10px] lg:text-[11px] px-3 lg:px-6 h-9">
-              <Download className="h-3.5 w-3.5 lg:mr-2" /> <span className="hidden lg:inline">Export PDF</span>
-            </Button>
+            <Button onClick={handleDownload} className="bg-slate-900 text-white font-black uppercase tracking-widest text-[10px] lg:text-[11px] px-3 lg:px-6 h-9"><Download className="h-3.5 w-3.5 lg:mr-2" /> <span className="hidden lg:inline">Export PDF</span></Button>
           </div>
         </header>
 
         <DocumentViewer zoom={zoom} viewMode={viewMode}>
            {renderVisualTemplate()}
-
            {(generating || extracting) && (
               <div className="fixed inset-0 lg:ml-[400px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center transition-opacity duration-300">
                 <div className="bg-white p-8 lg:p-12 rounded-[2rem] shadow-2xl border flex flex-col items-center gap-6 lg:gap-8 text-center max-w-[280px] lg:max-w-sm mx-4">
                   <div className="relative">
-                    <div className={cn(
-                      "h-16 w-16 lg:h-20 lg:w-20 rounded-full border-4 border-slate-100 border-t-primary animate-spin",
-                      jobStatus === 'failed' && "border-red-500 border-t-red-500 animate-none",
-                      jobStatus === 'completed' && "border-green-500 border-t-green-500 animate-none"
-                    )} />
+                    <div className={cn("h-16 w-16 lg:h-20 lg:w-20 rounded-full border-4 border-slate-100 border-t-primary animate-spin", jobStatus === 'failed' && "border-red-500 border-t-red-500 animate-none", jobStatus === 'completed' && "border-green-500 border-t-green-500 animate-none")} />
                     {(jobStatus === 'pending' || extracting) && <Clock className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 lg:h-8 w-6 lg:w-8 text-primary animate-pulse" />}
                     {jobStatus === 'processing' && <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 lg:h-8 w-6 lg:w-8 text-primary animate-pulse" />}
                   </div>
                   <div className="space-y-2">
-                    <h3 className="text-lg lg:text-xl font-black tracking-tight uppercase">
-                      {extracting ? "Magic Extraction..." : jobStatus === 'pending' ? "Queuing Pipeline" : "AI Tailoring..."}
-                    </h3>
-                    <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">
-                      {extracting 
-                        ? "Connecting to Talent Intelligence: Reading LinkedIn job requirements…" 
-                        : jobStatus === 'processing' 
-                          ? "Executing Match Architecture: Comparing your profile with the job skill map…" 
-                          : "Preparing the neural engine…"}
-                    </p>
+                    <h3 className="text-lg lg:text-xl font-black tracking-tight uppercase">{extracting ? "Magic Extraction..." : jobStatus === 'pending' ? "Queuing Pipeline" : "Step 3: Skill Matching..."}</h3>
+                    <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">{extracting ? "Scraping Job Requirements…" : "Calculating match score against your profile…"}</p>
                   </div>
                 </div>
               </div>

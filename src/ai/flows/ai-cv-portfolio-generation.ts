@@ -3,7 +3,7 @@
  * @fileOverview Consolidated AI Optimization Engine.
  * Tailors professional data to a specific Job Description and Target Role.
  * Follows a 6-Step Architecture: Keyword Extraction -> Skill Matching -> Emphasized Generation -> Strategic Ranking -> Summary Anchoring -> Project Suggestions.
- * Updated: Enhanced Role-Aware Pivot logic for "Same Data, Different CV" performance.
+ * Updated: Step 3 - Skill Matching (Match vs Missing analysis).
  */
 
 import { ai } from '@/ai/genkit';
@@ -77,7 +77,7 @@ export type AiCvPortfolioGenerationInput = {
 
 /**
  * Tailors the candidate profile to a specific Job Description using a 6-step pipeline.
- * Optimized for "Dynamic Emphasis": highlights different skills for the same data based on role.
+ * Optimized for Step 3: Skill Matching (analytical comparison).
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
@@ -86,7 +86,6 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     const analysisResult = await analyzeJob(input.jobDescription);
     jobAnalysis = analysisResult?.output || analysisResult;
   } else {
-    // If no JD provided, synthesize a "Role-Standard" analysis
     jobAnalysis = {
       jobTitle: input.targetRole || "Technical Professional",
       coreSkills: [],
@@ -112,7 +111,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
         prompt: `You are a Senior Career Architect and high-fidelity CV Tailoring Engine. 
-Your goal is to produce a DIFFERENT CV from the SAME data based on the specific TARGET ROLE.
+Your goal is to perform a rigorous comparison between the Candidate and the Job Description.
 
 TARGET ROLE: ${input.targetRole || jobAnalysis?.jobTitle || "Technical Professional"}
 JOB DESCRIPTION: 
@@ -128,34 +127,30 @@ CANDIDATE DATA:
 FOLLOW THIS 6-STEP PIPELINE ARCHITECTURE:
 
 STEP 1: KEYWORD EXTRACTION
-Identify keywords in the JD that are crucial for a ${input.targetRole}.
+Identify keywords in the JD that are crucial for a ${input.targetRole}. (COMPLETED IN PRE-PROCESS)
 
-STEP 2: SKILL MATCHING & SCORING
-- Compare JD requirements against candidate history.
-- IDENTIFY MATCHES: Direct alignment.
-- IDENTIFY PARTIALS: Related experience.
-- IDENTIFY MISSING: Critical keywords absent.
-- CALCULATE MATCH SCORE (0-100%).
+STEP 2: SKILL MATCHING & SCORING (THE COMPARISON ENGINE)
+- Explicitly compare "User Skills" against "Job Skills".
+- IDENTIFY MATCHES: List specific skills the candidate clearly has.
+- IDENTIFY PARTIALS: List skills where the candidate has related experience (e.g., knows PostgreSQL, JD wants MySQL).
+- IDENTIFY MISSING: List critical JD keywords that are totally absent.
+- CALCULATE MATCH SCORE (0-100%): Be analytical and strict.
 
 STEP 3: EMPHASIZED GENERATION (THE DOMAIN PIVOT)
 - You MUST rewrite all experience and project achievements to highlight the specific domain of the TARGET ROLE.
-- ROLE-SPECIFIC GUIDANCE:
-  - If target is FRONTEND: Emphasize UI interaction, state management, component architecture, and accessibility.
-  - If target is BACKEND: Emphasize data consistency, throughput, security, API design, and performance.
-  - If target is DEVOPS: Emphasize automation, reliability, and cost-reduction.
+- Use domain-specific terminology (e.g., if targeting FRONTEND, focus on interactivity and rendering; if BACKEND, focus on throughput and schemas).
 
 STEP 4: STRATEGIC REORDERING (THE RANKING)
 - Re-order the "optimizedExperiences" and "optimizedProjects" arrays.
 - Place items that demonstrate the HIGHEST RELEVANCE to the ${input.targetRole} first.
 
 STEP 5: SUMMARY ANCHORING (THE MIRROR)
-- Rewrite the professional summary.
-- The FIRST SENTENCE must explicitly position the candidate as a "${input.targetRole}" using core skills from Step 1.
+- Rewrite the professional summary to act as a contextual mirror for the JD.
+- The FIRST SENTENCE must explicitly position the candidate as a "${input.targetRole}" using top keywords.
 
 STEP 6: PROJECT GAP BRIDGING
 - Look at the "missingKeywords".
 - Suggest 3 concrete technical projects the user could build to prove they have mastered those missing skills.
-- Each project must have a clear title and a 1-sentence technical description.
 
 PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.`,
         output: { schema: FullOptimizationOutputSchema },
@@ -194,8 +189,6 @@ export async function processQueuedJob(jobId: string) {
     if (fetchError || !job) throw new Error(`Job not found or inaccessible: ${fetchError?.message || 'Empty'}`);
 
     const userId = job.user_id;
-    
-    // Robust payload parsing to prevent destructuring faults
     const payload = typeof job.payload === 'string' ? JSON.parse(job.payload) : job.payload;
     const minimalPayload = payload || {};
 
@@ -240,8 +233,6 @@ export async function processQueuedJob(jobId: string) {
     };
 
     const result = await aiCvPortfolioGeneration(aiInput);
-
-    // CRITICAL: Ensure the result is strictly serializable for Next.js Server Actions
     const serializableResult = JSON.parse(JSON.stringify(result));
 
     await supabase
