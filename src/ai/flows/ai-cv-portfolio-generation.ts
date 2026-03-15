@@ -176,6 +176,10 @@ PRESERVE IDs: You MUST return the exact "id" for every experience, project, and 
   );
 }
 
+/**
+ * Worker for background tailoring jobs.
+ * Hardened against serialization faults and payload destructuring errors.
+ */
 export async function processQueuedJob(jobId: string) {
   const supabase = await createClient();
   
@@ -257,7 +261,7 @@ export async function processQueuedJob(jobId: string) {
     try {
       await supabase.from('ai_jobs').update({ 
         status: 'failed', 
-        error: errorMessage,
+        error: errorMessage, 
         updated_at: new Date().toISOString() 
       }).eq('id', jobId);
     } catch (dbError) {
