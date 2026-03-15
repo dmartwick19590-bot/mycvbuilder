@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Textarea } from "@/components/ui/textarea"
 import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Label } from "@/components/ui/label"
 import { 
   Sparkles, 
   BrainCircuit, 
@@ -28,14 +30,27 @@ import {
   Code,
   Layers,
   Activity,
-  History
+  History,
+  Rocket
 } from "lucide-react"
 import { processCareerAnalysisJob } from "@/ai/flows/ai-career-analyzer"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 
+const TARGET_CAREERS = [
+  "Frontend Architect",
+  "Fullstack Developer",
+  "Backend Engineer",
+  "DevOps Specialist",
+  "AI Engineer",
+  "Engineering Manager",
+  "Product Designer",
+  "Data Scientist"
+]
+
 export default function CareerAnalyzerPage() {
   const [inputData, setRawData] = useState("")
+  const [targetCareer, setTargetCareer] = useState("Fullstack Developer")
   const [analyzing, setAnalyzing] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [insights, setInsights] = useState<any>(null)
@@ -83,7 +98,10 @@ export default function CareerAnalyzerPage() {
     setAnalyzing(true)
     setJobStatus('pending')
     try {
-      const jobId = await createAIJob('career_analysis', { rawProfileData: inputData })
+      const jobId = await createAIJob('career_analysis', { 
+        rawProfileData: inputData,
+        targetCareer: targetCareer
+      })
       
       processCareerAnalysisJob(jobId).catch(err => {
         console.error("Worker trigger fault:", err?.message || err);
@@ -209,6 +227,23 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                   {syncing ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <Github className="h-5 w-5 text-slate-400 group-hover:text-primary" />}
                   <span className="text-[10px] font-black uppercase tracking-widest">{syncing ? "Syncing..." : "Sync History"}</span>
                 </Button>
+              </div>
+
+              <div className="space-y-3">
+                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                  <Rocket className="h-3 w-3 text-indigo-500" /> Target Career Objective
+                </Label>
+                <Select value={targetCareer} onValueChange={setTargetCareer}>
+                  <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 focus:ring-primary/20">
+                    <SelectValue placeholder="Target Career Path" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TARGET_CAREERS.map(career => (
+                      <SelectItem key={career} value={career}>{career}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest italic">Choosing a target improves skill gap precision.</p>
               </div>
 
               <div className="relative">
@@ -422,21 +457,33 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                 </div>
               </div>
 
-              {/* Intelligence Section: Missing Skills */}
-              <section className="space-y-4">
+              {/* Skill Gap Engine Output */}
+              <section className="space-y-6">
                 <div className="space-y-1">
                   <h3 className="text-xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-2">
-                    Skill Gaps
+                    Missing Skills
                   </h3>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Recommended skills to learn:</p>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 text-[10px] font-black uppercase tracking-widest">
+                    <Target className="h-3 w-3" /> Target: {targetCareer}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {insights.skillGaps.map((gap: string, i: number) => (
-                    <Badge key={i} variant="outline" className="px-4 py-2 rounded-xl border-slate-200 bg-white text-slate-600 font-bold uppercase text-[10px] tracking-widest shadow-sm">
-                      {gap}
-                    </Badge>
-                  ))}
-                </div>
+                
+                <Card className="glass-card border-indigo-200 bg-indigo-50/20 overflow-hidden">
+                  <CardContent className="p-6">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-4">Recommended skills to learn:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {insights.skillGaps.map((gap: string, i: number) => (
+                        <Badge key={i} variant="outline" className="px-4 py-2 rounded-xl border-indigo-200 bg-white text-indigo-700 font-bold uppercase text-[10px] tracking-widest shadow-sm hover:scale-105 transition-transform cursor-default">
+                          {gap}
+                        </Badge>
+                      ))}
+                    </div>
+                    <div className="mt-6 flex items-center gap-2 p-3 rounded-xl bg-white border border-indigo-100">
+                      <Lightbulb className="h-4 w-4 text-amber-500" />
+                      <p className="text-[10px] font-bold text-slate-500 uppercase leading-tight">Mastering these will close the architectural gap for your {targetCareer} objective.</p>
+                    </div>
+                  </CardContent>
+                </Card>
               </section>
 
               {/* Intelligence Section: Career Suggestions */}

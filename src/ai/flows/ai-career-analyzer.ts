@@ -3,6 +3,7 @@
  * @fileOverview AI Career Analyzer Agent.
  * Performs deep analysis of professional data to provide strategic career insights.
  * Includes Structured Profile Extraction, Career Intelligence Layer, and Domain Proficiency Scoring.
+ * Updated with a Skill Gap Engine that targets specific career paths.
  */
 
 import { ai } from '@/ai/genkit';
@@ -12,6 +13,7 @@ import { executeAiTask } from '@/services/ai-gateway';
 
 const CareerAnalyzerInputSchema = z.object({
   rawProfileData: z.string().describe("Text representation of a CV, resume, or profile."),
+  targetCareer: z.string().optional().describe("A specific career path the user wants to analyze gaps for."),
 });
 export type CareerAnalyzerInput = z.infer<typeof CareerAnalyzerInputSchema>;
 
@@ -41,7 +43,7 @@ const CareerAnalyzerOutputSchema = z.object({
   nextCareerStep: z.string().describe("The logical next professional level or role to aim for."),
   strengths: z.array(z.string()).describe("Key professional strengths and unique selling points."),
   weaknesses: z.array(z.string()).describe("Areas where the profile lacks detail or impact."),
-  skillGaps: z.array(z.string()).describe("Recommended skills to learn based on industry trends."),
+  skillGaps: z.array(z.string()).describe("Recommended skills to learn based on industry trends or the target career."),
   careerSuggestions: z.array(z.object({
     title: z.string(),
     reason: z.string()
@@ -79,12 +81,14 @@ LAYER 4: CAREER INTELLIGENCE
 Analyze the Foundation to provide deep strategic insights:
 1. STRENGTHS: Identify 3-5 core professional strengths.
 2. WEAKNESSES: Identify critical areas where the profile lacks detail or evidence of success.
-3. SKILL GAPS: Recommend 3-5 high-priority technical skills to learn.
+3. SKILL GAPS: Recommend 3-5 high-priority technical skills to learn. IF a TARGET CAREER is provided, these skills MUST be the specific technical bridge needed to reach that role from the current baseline.
 4. CAREER SUGGESTIONS: Suggest 3 specific growth roles with justifications.
 
 ADDITIONAL METRICS:
 - Impact Rating (1-10).
 - Recommended CV Style (Minimal, Developer, Executive, or Freelancer).
+
+TARGET CAREER OBJECTIVE: ${input.targetCareer || "General Career Growth"}
 
 RAW PROFILE DATA:
 ${input.rawProfileData}`,
@@ -122,8 +126,8 @@ export async function processCareerAnalysisJob(jobId: string) {
 
     if (fetchError || !job) throw new Error("Job not found.");
 
-    const { rawProfileData } = job.payload as any;
-    const result = await analyzeCareer({ rawProfileData });
+    const { rawProfileData, targetCareer } = job.payload as any;
+    const result = await analyzeCareer({ rawProfileData, targetCareer });
 
     // Persist result to dedicated table
     await supabase.from('career_analysis').insert([{
