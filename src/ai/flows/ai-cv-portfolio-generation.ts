@@ -11,9 +11,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { executeAiTask } from '@/services/ai-gateway';
 import { analyzeJob } from './ai-job-analyzer';
-
-// Ensure long-running AI tasks don't timeout
-const maxDuration = 60;
+import { MAX_AI_DURATION } from '@/ai/config';
 
 const ProjectInputSchema = z.object({
   id: z.string(),

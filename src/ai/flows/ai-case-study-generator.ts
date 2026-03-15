@@ -7,9 +7,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { createClient } from '@/lib/supabase/server';
 import { executeAiTask } from '@/services/ai-gateway';
-
-// Ensure long-running AI tasks don't timeout
-const maxDuration = 60;
+import { MAX_AI_DURATION } from '@/ai/config';
 
 const ProjectSynthesisInputSchema = z.object({
   projectName: z.string().describe("The name of the project."),
