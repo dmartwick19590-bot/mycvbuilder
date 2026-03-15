@@ -2,7 +2,7 @@
 /**
  * @fileOverview Consolidated AI Optimization Engine.
  * Tailors professional data to a specific Job Description.
- * Performs deep matching, re-ordering, and keyword optimization.
+ * Follows a 4-Step Architecture: Keyword Extraction -> Skill Matching -> Experience Ranking -> Emphasized Generation.
  */
 
 import { ai } from '@/ai/genkit';
@@ -41,8 +41,8 @@ const FullOptimizationOutputSchema = z.object({
   optimizedExperiences: z.array(ExperienceInputSchema),
   optimizedProjects: z.array(ProjectInputSchema),
   matchScore: z.number().min(0).max(100),
-  matchedKeywords: z.array(z.string()).describe("Keywords found in both CV and Job Description"),
-  missingKeywords: z.array(z.string()).describe("High-priority keywords from JD missing in CV"),
+  matchedKeywords: z.array(z.string()).describe("Keywords extracted from JD found in both CV and Job Description"),
+  missingKeywords: z.array(z.string()).describe("High-priority keywords extracted from JD missing in CV"),
   improvementSuggestions: z.array(z.string()),
   markdownContent: z.string(),
 });
@@ -62,7 +62,7 @@ export type AiCvPortfolioGenerationInput = {
 };
 
 /**
- * Tailors the candidate profile to a specific Job Description.
+ * Tailors the candidate profile to a specific Job Description using a 4-step pipeline.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   const cacheInput = {
@@ -80,26 +80,38 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Career Architect. Your mission is to tailor this candidate's profile to match the provided Job Description.
+        prompt: `You are a Senior Career Architect and ATS Optimization Engine. 
+Your mission is to perform a deep-match transformation of this candidate's history to match the provided Job Description.
 
 TARGET ROLE: ${input.targetRole || "Technical Professional"}
-JOB DESCRIPTION: ${input.jobDescription || "Generic high-performance role."}
+JOB DESCRIPTION: 
+${input.jobDescription || "Generic high-performance role."}
 
 CANDIDATE DATA:
 - Summary: ${input.summary}
 - Skills: ${input.skills.map(s => s.name).join(', ')}
 - History: ${input.experiences.map(e => `${e.role} at ${e.company}`).join(' | ')}
+- Projects: ${input.projects.map(p => p.name).join(' | ')}
 
-TASKS:
-1. REORDER & PRIORITIZE: Re-order the experiences and projects so the ones most relevant to the Job Description appear first.
-2. TAILOR SUMMARY: Rewrite the professional summary to highlight specific experience requested in the JD.
-3. REWRITE ACHIEVEMENTS: Adjust achievements for the top 3 experiences to use JD-specific terminology and X-Y-Z formula.
-4. ANALYZE MATCH: Identify which required skills are present (matchedKeywords) and which are missing (missingKeywords).
-5. MATCH SCORE: Provide an honest ATS Match Score (0-100%).
+FOLLOW THIS 4-STEP PIPELINE ARCHITECTURE:
 
-RULES:
+STEP 1: KEYWORD EXTRACTION
+Identify the top 15-20 technical and soft skill keywords required by the Job Description.
+
+STEP 2: SKILL MATCHING
+Compare the extracted JD keywords against the candidate's skills and achievements. 
+Populate "matchedKeywords" and "missingKeywords" based on this analytical delta.
+
+STEP 3: EXPERIENCE RANKING
+Re-order the experiences and projects. The items that demonstrate the HIGHEST DENSITY of "matchedKeywords" must appear first. 
+Prioritize recent experience that directly bridges to the target role.
+
+STEP 4: EMPHASIZED GENERATION
+- TAILOR SUMMARY: Rewrite the professional summary to anchor the candidate as the ideal fit, naturally injecting top JD keywords.
+- REWRITE ACHIEVEMENTS: Adjust the top 3 experiences to emphasize results relevant to the JD using the X-Y-Z formula.
 - PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
-- PRUNE: Focus optimization on the provided items.`,
+
+MATCH SCORE: Provide an honest ATS Match Score (0-100%) based on keyword density and seniority alignment.`,
         output: { schema: FullOptimizationOutputSchema },
       });
 

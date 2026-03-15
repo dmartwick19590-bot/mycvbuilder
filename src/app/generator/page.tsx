@@ -41,7 +41,8 @@ import {
   Briefcase,
   Search,
   History,
-  XCircle
+  XCircle,
+  Activity
 } from "lucide-react"
 import { processQueuedJob } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
@@ -321,11 +322,11 @@ export default function GeneratorPage() {
 
         <ScrollArea className="flex-1">
           <div className="p-6 space-y-8 pb-20">
-            {/* AI Analysis Breakdown */}
+            {/* AI Analysis Breakdown - Updated for Pipeline Feedback */}
             {optimizedData && (
-              <section className="space-y-4">
+              <section className="space-y-4 animate-in fade-in slide-in-from-top-4">
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary">
-                  <BrainCircuit className="h-3.5 w-3.5" /> AI Match Analysis
+                  <Activity className="h-3.5 w-3.5" /> Pipeline Analysis
                 </div>
                 <Card className="border-primary/20 bg-primary/5 overflow-hidden shadow-sm">
                   <CardHeader className="p-4 pb-2">
@@ -338,7 +339,7 @@ export default function GeneratorPage() {
                   <CardContent className="p-4 pt-4 space-y-6">
                     <div className="space-y-3">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <CheckCircle2 className="h-3 w-3 text-green-500" /> Detected Skills
+                        <CheckCircle2 className="h-3 w-3 text-green-500" /> Detected Skills (Matched)
                       </h4>
                       <div className="flex flex-wrap gap-1.5">
                         {optimizedData.matchedKeywords?.map((kw: string, i: number) => (
@@ -348,7 +349,7 @@ export default function GeneratorPage() {
                     </div>
                     <div className="space-y-3">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <XCircle className="h-3 w-3 text-amber-500" /> Missing Skills
+                        <XCircle className="h-3 w-3 text-amber-500" /> Missing Skills (JD Specific)
                       </h4>
                       <div className="flex flex-wrap gap-1.5">
                         {optimizedData.missingKeywords?.map((kw: string, i: number) => (
@@ -516,10 +517,10 @@ export default function GeneratorPage() {
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-lg lg:text-xl font-black tracking-tight uppercase">
-                      {jobStatus === 'pending' ? "Queuing Job" : "AI Tailoring..."}
+                      {jobStatus === 'pending' ? "Queuing Pipeline" : "AI Tailoring..."}
                     </h3>
                     <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">
-                      {jobStatus === 'processing' ? "Analyzing JD requirements and re-ordering your history…" : "Preparing the neural engine…"}
+                      {jobStatus === 'processing' ? "Executing Match Architecture: Extracting keywords and ranking experience…" : "Preparing the neural engine…"}
                     </p>
                   </div>
                 </div>
