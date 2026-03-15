@@ -49,7 +49,6 @@ import {
   ArrowRight,
   Linkedin
 } from "lucide-react"
-import { processQueuedJob } from "@/ai/flows/ai-cv-portfolio-generation"
 import { extractLinkedInJob } from "@/ai/flows/ai-linkedin-extractor"
 import { useToast } from "@/hooks/use-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -306,12 +305,13 @@ export default function GeneratorPage() {
 
       const jobId = await createAIJob('cv_optimization', payload)
       
-      // DECOUPLED WORKER TRIGGER WITH DEBUG LOGGING
+      // FORENSIC DEBUG: Trigger worker API and log raw response text
       const res = await fetch("/api/worker", { 
         method: "POST", 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jobId }) 
       })
+      
       const text = await res.text()
       console.log("SERVER RESPONSE:", text)
 
