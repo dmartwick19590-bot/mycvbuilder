@@ -50,8 +50,8 @@ export async function aiProjectFormationAndGrouping(
       return {
         output: output!,
         usage: {
-          promptTokens: response.usage.promptTokens,
-          completionTokens: response.usage.completionTokens
+          promptTokens: response?.usage?.promptTokens || 0,
+          completionTokens: response?.usage?.completionTokens || 0
         }
       };
     },
