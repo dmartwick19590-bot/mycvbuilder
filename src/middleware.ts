@@ -9,6 +9,16 @@ import type { NextRequest } from 'next/server'
  * ensuring that the middleware module is correctly detected by Next.js.
  */
 export async function middleware(req: NextRequest) {
+  // FIX: Skip server actions to prevent "Unexpected response" errors in Next.js 15
+  // This ensures the middleware doesn't intercept the action's internal JSON response
+  const isServerAction =
+    req.method === "POST" &&
+    req.headers.get("next-action") !== null;
+
+  if (isServerAction) {
+    return NextResponse.next();
+  }
+
   const res = NextResponse.next()
   
   // Create a middleware client to refresh the session

@@ -9,6 +9,9 @@ import { z } from 'genkit';
 import { createClient } from '@/lib/supabase/server';
 import { executeAiTask } from '@/services/ai-gateway';
 
+// Ensure long-running AI tasks don't timeout
+export const maxDuration = 60;
+
 const AiProjectFormationAndGroupingInputSchema = z.object({
   workLogs: z.array(z.string()).describe('An array of daily work log entries.'),
 });

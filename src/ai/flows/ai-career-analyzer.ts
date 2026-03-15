@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview AI Career Analyzer Agent.
@@ -11,6 +10,9 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { createClient } from '@/lib/supabase/server';
 import { executeAiTask } from '@/services/ai-gateway';
+
+// Ensure long-running AI tasks don't timeout
+export const maxDuration = 60;
 
 const CareerAnalyzerInputSchema = z.object({
   rawProfileData: z.string().describe("Text representation of a CV, resume, GitHub repo list, or profile."),
@@ -173,7 +175,7 @@ export async function processCareerAnalysisJob(jobId: string) {
       // Attempt to mark the job as failed in the database
       await supabase.from('ai_jobs').update({ 
         status: 'failed', 
-        error: errorMessage,
+        error: errorMessage, 
         updated_at: new Date().toISOString() 
       }).eq('id', jobId);
     } catch (dbError) {
