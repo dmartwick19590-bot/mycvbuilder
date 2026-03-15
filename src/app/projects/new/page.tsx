@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { saveProject } from "@/lib/store"
-import { ProjectType } from "@/lib/types"
+import { ProjectType, ProjectContext } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -26,7 +26,11 @@ import {
   Check,
   Plus,
   UserCircle,
-  Wrench
+  Wrench,
+  Building2,
+  Heart,
+  Code2,
+  Users
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
@@ -42,6 +46,16 @@ const PROJECT_TYPES: ProjectType[] = [
   'Product Management',
   'Event Coordination',
   'Other'
+]
+
+const PROJECT_CONTEXTS: { value: ProjectContext, icon: any }[] = [
+  { value: 'Employment', icon: Building2 },
+  { value: 'Freelance', icon: Briefcase },
+  { value: 'Client Work', icon: Users },
+  { value: 'Personal Project', icon: Heart },
+  { value: 'Open Source', icon: Code2 },
+  { value: 'Volunteer Work', icon: Heart },
+  { value: 'Community Contribution', icon: Users }
 ]
 
 const AVAILABLE_ROLES = [
@@ -78,6 +92,7 @@ export default function NewProjectPage() {
   const [formData, setFormData] = useState({
     name: "",
     type: 'Software Development' as ProjectType,
+    context: 'Employment' as ProjectContext,
     description: "",
     client: "",
     techStack: "",
@@ -157,20 +172,43 @@ export default function NewProjectPage() {
         </CardHeader>
         <CardContent className="pt-8">
           <form onSubmit={handleSubmit} className="space-y-10">
-            <div className="space-y-4">
-              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                <Box className="h-3 w-3" /> Artifact Type
-              </Label>
-              <Select value={formData.type} onValueChange={(v: ProjectType) => setFormData({ ...formData, type: v })}>
-                <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl">
-                  <SelectValue placeholder="Select Type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {PROJECT_TYPES.map(type => (
-                    <SelectItem key={type} value={type}>{type}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid gap-8 md:grid-cols-2">
+              <div className="space-y-4">
+                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                  <Box className="h-3 w-3" /> Artifact Type
+                </Label>
+                <Select value={formData.type} onValueChange={(v: ProjectType) => setFormData({ ...formData, type: v })}>
+                  <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl">
+                    <SelectValue placeholder="Select Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PROJECT_TYPES.map(type => (
+                      <SelectItem key={type} value={type}>{type}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-4">
+                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                  <Briefcase className="h-3 w-3" /> Strategic Context
+                </Label>
+                <Select value={formData.context} onValueChange={(v: ProjectContext) => setFormData({ ...formData, context: v })}>
+                  <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl">
+                    <SelectValue placeholder="Select Context" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PROJECT_CONTEXTS.map(ctx => (
+                      <SelectItem key={ctx.value} value={ctx.value}>
+                        <div className="flex items-center gap-2">
+                          <ctx.icon className="h-3.5 w-3.5 text-muted-foreground" />
+                          {ctx.value}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="grid gap-8 md:grid-cols-2">

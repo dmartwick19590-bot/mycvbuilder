@@ -19,11 +19,21 @@ export type ProjectType =
   | 'Event Coordination' 
   | 'Other';
 
+export type ProjectContext = 
+  | 'Client Work' 
+  | 'Employment' 
+  | 'Freelance' 
+  | 'Personal Project' 
+  | 'Open Source' 
+  | 'Volunteer Work' 
+  | 'Community Contribution';
+
 export interface Project {
   id: string;
   name: string;
   description: string;
   type: ProjectType;
+  context: ProjectContext;
   client?: string;
   problemSolved?: string;
   solution?: string;

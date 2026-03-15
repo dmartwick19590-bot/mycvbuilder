@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { ArrowRight, Github, ExternalLink, Briefcase, Search, History, Loader2, Wrench } from "lucide-react"
+import { ArrowRight, Github, ExternalLink, Briefcase, Search, History, Loader2, Wrench, Building2 } from "lucide-react"
 import Link from "next/link"
 
 export default function ProjectsPage() {
@@ -34,7 +34,8 @@ export default function ProjectsPage() {
 
   const filteredProjects = projects.filter(p => 
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    p.techStack.toLowerCase().includes(searchQuery.toLowerCase())
+    p.techStack.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    p.context.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
   const getLogCount = (projectId: string) => {
@@ -66,7 +67,7 @@ export default function ProjectsPage() {
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input 
-          placeholder="Search by name, tools, or skills..." 
+          placeholder="Search by name, tools, or context..." 
           className="pl-10 bg-white border-slate-200 h-12 rounded-xl focus:ring-primary/50"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -79,9 +80,14 @@ export default function ProjectsPage() {
             <Card className="glass-card flex flex-col h-full overflow-hidden border-slate-200 group-hover:border-primary/40 group-hover:shadow-xl transition-all duration-300">
               <CardHeader className="pb-4">
                 <div className="flex justify-between items-start">
-                  <CardTitle className="font-headline text-2xl group-hover:text-primary transition-colors text-slate-900">
-                    {project.name}
-                  </CardTitle>
+                  <div className="space-y-1">
+                    <CardTitle className="font-headline text-2xl group-hover:text-primary transition-colors text-slate-900">
+                      {project.name}
+                    </CardTitle>
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                      <Building2 className="h-3 w-3" /> {project.context}
+                    </div>
+                  </div>
                   <ArrowRight className="h-5 w-5 text-muted-foreground opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all" />
                 </div>
                 <div className="flex flex-col gap-1 mt-3">

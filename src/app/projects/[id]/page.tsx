@@ -22,7 +22,10 @@ import {
   Clock,
   RotateCcw,
   UserCircle,
-  Wrench
+  Wrench,
+  Building2,
+  Calendar,
+  Layers
 } from "lucide-react"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
@@ -152,7 +155,12 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         <div className="space-y-4 flex-1">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-primary/10 rounded-lg"><Briefcase className="h-6 w-6 text-primary" /></div>
-            <h1 className="font-headline text-4xl font-bold tracking-tight">{project.name}</h1>
+            <div>
+              <h1 className="font-headline text-4xl font-bold tracking-tight">{project.name}</h1>
+              <p className="text-xs font-black uppercase tracking-widest text-slate-400 mt-1 flex items-center gap-2">
+                <Building2 className="h-3 w-3" /> {project.context}
+              </p>
+            </div>
           </div>
           
           <div className="flex flex-wrap gap-3 items-center">
@@ -205,20 +213,56 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       )}
 
       <div className="grid gap-12 lg:grid-cols-5">
-        <section className="lg:col-span-2 space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="font-headline text-xl font-bold flex items-center gap-2"><History className="h-5 w-5 text-muted-foreground" /> Work Logs</h2>
-            <Badge variant="outline" className="text-[10px] uppercase font-bold opacity-50">{projectLogs.length} Entries</Badge>
-          </div>
-          <div className="space-y-4">
-            {projectLogs.map((log) => (
-              <Card key={log.id} className="glass-card bg-transparent border-white/5"><CardContent className="p-4 space-y-2">
-                <p className="text-sm leading-relaxed text-foreground/80">{log.content}</p>
-                <time className="text-[10px] text-muted-foreground font-mono uppercase">{new Date(log.createdAt).toLocaleDateString()}</time>
-              </CardContent></Card>
-            ))}
-          </div>
-        </section>
+        <div className="lg:col-span-2 space-y-8">
+          <section className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="font-headline text-xl font-bold flex items-center gap-2"><History className="h-5 w-5 text-muted-foreground" /> Work Logs</h2>
+              <Badge variant="outline" className="text-[10px] uppercase font-bold opacity-50">{projectLogs.length} Entries</Badge>
+            </div>
+            <div className="space-y-4">
+              {projectLogs.map((log) => (
+                <Card key={log.id} className="glass-card bg-transparent border-white/5"><CardContent className="p-4 space-y-2">
+                  <p className="text-sm leading-relaxed text-foreground/80">{log.content}</p>
+                  <time className="text-[10px] text-muted-foreground font-mono uppercase">{new Date(log.createdAt).toLocaleDateString()}</time>
+                </CardContent></Card>
+              ))}
+            </div>
+          </section>
+
+          <Card className="glass-card border-slate-200 bg-white shadow-sm overflow-hidden">
+            <CardHeader className="pb-4 border-b bg-slate-50/50">
+              <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                <Layers className="h-3.5 w-3.5" /> Artifact Metadata
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              <div className="space-y-1.5">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Engagement Context</p>
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
+                  <Building2 className="h-4 w-4 text-primary" />
+                  {project.context}
+                </div>
+              </div>
+              {project.client && (
+                <div className="space-y-1.5">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Client / Employer</p>
+                  <p className="text-sm font-bold text-slate-700">{project.client}</p>
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Artifact Type</p>
+                <Badge variant="outline" className="font-bold border-slate-200">{project.type}</Badge>
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Archived On</p>
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
+                  <Calendar className="h-4 w-4 text-slate-400" />
+                  {new Date(project.createdAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
         <section className="lg:col-span-3 space-y-10">
           <Card className="glass-card border-white/10 bg-white/5">
