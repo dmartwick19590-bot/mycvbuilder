@@ -132,6 +132,7 @@ export default function CareerAnalyzerPage() {
         targetCareer: targetCareer
       })
       
+      // FORENSIC DEBUGGING: Use absolute URL, headers, and log raw response
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 

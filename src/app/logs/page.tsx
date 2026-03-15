@@ -148,6 +148,7 @@ export default function LogsPage() {
       const jobId = await createAIJob('project_formation', { count: logs.length })
       setAnalysisJobId(jobId)
 
+      // FORENSIC DEBUGGING: Use absolute URL, headers, and log raw response
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 

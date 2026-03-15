@@ -220,6 +220,7 @@ export default function ProfilePage() {
     try {
       const jobId = await createAIJob('achievement_refinement', { experienceId: exp.id, forceRegenerate: force })
       
+      // FORENSIC DEBUGGING: Use absolute URL, headers, and log raw response
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
