@@ -10,9 +10,26 @@ import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Github, Globe, ChevronLeft, Layers, Box, Megaphone, Palette, Search, Briefcase, Calendar, Info } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { 
+  Github, 
+  Globe, 
+  ChevronLeft, 
+  Layers, 
+  Box, 
+  Megaphone, 
+  Palette, 
+  Search, 
+  Briefcase, 
+  Calendar, 
+  Info,
+  Check,
+  Plus,
+  UserCircle
+} from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
+import { cn } from "@/lib/utils"
 
 const PROJECT_TYPES: ProjectType[] = [
   'Software Development',
@@ -24,6 +41,20 @@ const PROJECT_TYPES: ProjectType[] = [
   'Product Management',
   'Event Coordination',
   'Other'
+]
+
+const AVAILABLE_ROLES = [
+  "Lead Developer",
+  "Moderator",
+  "Content Creator",
+  "Designer",
+  "Product Manager",
+  "Community Manager",
+  "Researcher",
+  "Contributor",
+  "Maintainer",
+  "Founder",
+  "Consultant"
 ]
 
 const TYPE_CONFIG: Record<ProjectType, { label: string, stackLabel: string, stackPlaceholder: string, sourceLabel: string, sourceIcon: any }> = {
@@ -41,12 +72,13 @@ const TYPE_CONFIG: Record<ProjectType, { label: string, stackLabel: string, stac
 export default function NewProjectPage() {
   const router = useRouter()
   const { toast } = useToast()
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([])
+  const [customRole, setCustomRole] = useState("")
   const [formData, setFormData] = useState({
     name: "",
     type: 'Software Development' as ProjectType,
     description: "",
     client: "",
-    role: "",
     techStack: "",
     problemSolved: "",
     githubUrl: "",
@@ -55,55 +87,81 @@ export default function NewProjectPage() {
 
   const config = TYPE_CONFIG[formData.type]
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const toggleRole = (role: string) => {
+    setSelectedRoles(prev => 
+      prev.includes(role) 
+        ? prev.filter(r => r !== role) 
+        : [...prev, role]
+    )
+  }
+
+  const handleAddCustomRole = () => {
+    if (customRole.trim() && !selectedRoles.includes(customRole.trim())) {
+      setSelectedRoles(prev => [...prev, customRole.trim()])
+      setCustomRole("")
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!formData.name || !formData.techStack || !formData.role || !formData.description) {
+    if (!formData.name || !formData.techStack || selectedRoles.length === 0 || !formData.description) {
       toast({
         title: "Missing Information",
-        description: "Name, Role, Description, and Stack/Tools are required.",
+        description: "Name, Roles, Description, and Stack/Tools are required.",
         variant: "destructive"
       })
       return
     }
 
-    saveProject({
-      ...formData,
-      achievements: []
-    })
+    try {
+      await saveProject({
+        ...formData,
+        role: selectedRoles.join(", "),
+        achievements: []
+      })
 
-    toast({
-      title: "Artifact Created",
-      description: "Your work unit has been successfully archived."
-    })
-    router.push("/projects")
+      toast({
+        title: "Artifact Created",
+        description: "Your professional work unit has been successfully archived."
+      })
+      router.push("/projects")
+    } catch (error: any) {
+      toast({
+        title: "Creation Failed",
+        description: error.message,
+        variant: "destructive"
+      })
+    }
   }
 
   return (
-    <div className="container mx-auto max-w-3xl p-6 space-y-8">
+    <div className="container mx-auto max-w-3xl p-6 space-y-8 pb-24">
       <Button asChild variant="ghost" className="mb-4">
         <Link href="/projects" className="flex items-center gap-2">
           <ChevronLeft className="h-4 w-4" /> Back to Projects
         </Link>
       </Button>
 
-      <header>
-        <h1 className="font-headline text-4xl font-bold tracking-tight">New Professional Artifact</h1>
-        <p className="text-muted-foreground">Define a major container for your related work logs and achievements.</p>
+      <header className="space-y-2">
+        <h1 className="font-headline text-4xl font-black tracking-tight uppercase">New Professional Artifact</h1>
+        <p className="text-muted-foreground font-medium">Define a container for your related work logs and achievements.</p>
       </header>
 
-      <Card className="glass-card shadow-xl border-slate-200/60">
-        <CardHeader>
-          <CardTitle className="font-headline text-xl flex items-center gap-2">
-            <Layers className="h-5 w-5 text-primary" /> Artifact Details
+      <Card className="glass-card shadow-2xl border-slate-200/60 overflow-hidden">
+        <CardHeader className="bg-slate-50/50 border-b">
+          <CardTitle className="font-headline text-xl flex items-center gap-2 uppercase tracking-tight">
+            <Layers className="h-5 w-5 text-primary" /> Artifact Architecture
           </CardTitle>
           <CardDescription>This context helps the AI synthesize high-impact achievement statements for your CV.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-8">
-            <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Artifact Type</Label>
+        <CardContent className="pt-8">
+          <form onSubmit={handleSubmit} className="space-y-10">
+            <div className="space-y-4">
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                <Box className="h-3 w-3" /> Artifact Type
+              </Label>
               <Select value={formData.type} onValueChange={(v: ProjectType) => setFormData({ ...formData, type: v })}>
-                <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200">
+                <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl">
                   <SelectValue placeholder="Select Type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -114,101 +172,128 @@ export default function NewProjectPage() {
               </Select>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-8 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="name">{config.label} Name *</Label>
+                <Label htmlFor="name" className="text-xs font-bold uppercase text-slate-500">{config.label} Name *</Label>
                 <Input 
                   id="name" 
                   placeholder={`e.g., ${formData.type === 'Software Development' ? 'ATLAS DeFi Dashboard' : 'Global Growth Campaign'}`}
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="bg-background/50 border-slate-200 h-11"
+                  className="bg-background/50 border-slate-200 h-12 rounded-xl focus:ring-primary/20"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="role">Your Professional Role *</Label>
-                <Input 
-                  id="role" 
-                  placeholder="e.g., Campaign Manager" 
-                  value={formData.role}
-                  onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                  className="bg-background/50 border-slate-200 h-11"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="techStack">{config.stackLabel} *</Label>
-                <Input 
-                  id="techStack" 
-                  placeholder={config.stackPlaceholder}
-                  value={formData.techStack}
-                  onChange={(e) => setFormData({ ...formData, techStack: e.target.value })}
-                  className="bg-background/50 border-slate-200 h-11"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="client">Client / Employer (optional)</Label>
+                <Label htmlFor="client" className="text-xs font-bold uppercase text-slate-500">Client / Employer (optional)</Label>
                 <Input 
                   id="client" 
                   placeholder="e.g., Acme Corp" 
                   value={formData.client}
                   onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                  className="bg-background/50 border-slate-200 h-11"
+                  className="bg-background/50 border-slate-200 h-12 rounded-xl focus:ring-primary/20"
                 />
               </div>
             </div>
 
+            <div className="space-y-4">
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                <UserCircle className="h-3 w-3" /> Multi-Role Designation *
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {AVAILABLE_ROLES.map(role => (
+                  <button
+                    key={role}
+                    type="button"
+                    onClick={() => toggleRole(role)}
+                    className={cn(
+                      "px-4 py-2 rounded-xl text-xs font-bold transition-all border",
+                      selectedRoles.includes(role)
+                        ? "bg-primary text-white border-primary shadow-lg shadow-primary/20"
+                        : "bg-white text-slate-500 border-slate-200 hover:border-primary/40"
+                    )}
+                  >
+                    {selectedRoles.includes(role) && <Check className="h-3 w-3 mr-2 inline-block" />}
+                    {role}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2 pt-2">
+                <Input 
+                  placeholder="Custom role..." 
+                  value={customRole}
+                  onChange={(e) => setCustomRole(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddCustomRole())}
+                  className="bg-slate-50 border-slate-200 h-10 rounded-xl text-xs"
+                />
+                <Button type="button" variant="outline" onClick={handleAddCustomRole} className="h-10 px-4 rounded-xl border-slate-200">
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
             <div className="space-y-2">
-              <Label htmlFor="description">Core Description *</Label>
-              <Textarea 
-                id="description" 
-                placeholder="A brief overview of the work unit's scope..." 
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                className="bg-background/50 border-slate-200 min-h-[100px]"
+              <Label htmlFor="techStack" className="text-xs font-bold uppercase text-slate-500">{config.stackLabel} *</Label>
+              <Input 
+                id="techStack" 
+                placeholder={config.stackPlaceholder}
+                value={formData.techStack}
+                onChange={(e) => setFormData({ ...formData, techStack: e.target.value })}
+                className="bg-background/50 border-slate-200 h-12 rounded-xl focus:ring-primary/20"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="problemSolved">The Challenge (Recommended)</Label>
+              <Label htmlFor="description" className="text-xs font-bold uppercase text-slate-500">Core Narrative *</Label>
+              <Textarea 
+                id="description" 
+                placeholder="A brief overview of the work unit's scope and objectives..." 
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                className="bg-background/50 border-slate-200 min-h-[120px] rounded-xl focus:ring-primary/20 text-md leading-relaxed"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="problemSolved" className="text-xs font-bold uppercase text-slate-500">The Strategic Challenge (Recommended)</Label>
               <Textarea 
                 id="problemSolved" 
                 placeholder="What specific problem or objective was this artifact addressing?" 
                 value={formData.problemSolved}
                 onChange={(e) => setFormData({ ...formData, problemSolved: e.target.value })}
-                className="bg-background/50 border-slate-200 min-h-[100px]"
+                className="bg-background/50 border-slate-200 min-h-[100px] rounded-xl focus:ring-primary/20"
               />
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 pt-6 border-t border-slate-100">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-400">
+            <div className="grid gap-8 md:grid-cols-2 pt-8 border-t border-slate-100">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
                   <config.sourceIcon className="h-3 w-3" /> {config.sourceLabel}
                 </div>
                 <Input 
                   placeholder="https://..." 
                   value={formData.githubUrl}
                   onChange={(e) => setFormData({ ...formData, githubUrl: e.target.value })}
-                  className="bg-background/50 border-slate-200 h-11"
+                  className="bg-background/50 border-slate-200 h-12 rounded-xl"
                 />
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-400">
-                  <Globe className="h-3 w-3" /> Public/Live Link
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                  <Globe className="h-3 w-3" /> Public/Live Presence
                 </div>
                 <Input 
                   placeholder="https://..." 
                   value={formData.liveUrl}
                   onChange={(e) => setFormData({ ...formData, liveUrl: e.target.value })}
-                  className="bg-background/50 border-slate-200 h-11"
+                  className="bg-background/50 border-slate-200 h-12 rounded-xl"
                 />
               </div>
             </div>
 
-            <div className="pt-6 flex justify-end gap-4 border-t border-slate-100">
-              <Button type="button" variant="ghost" asChild className="font-bold">
+            <div className="pt-10 flex justify-end gap-4 border-t border-slate-100">
+              <Button type="button" variant="ghost" asChild className="font-bold text-slate-400 hover:text-slate-600">
                 <Link href="/projects">Cancel</Link>
               </Button>
-              <Button type="submit" className="brand-gradient text-white px-10 h-12 font-black uppercase tracking-widest shadow-lg shadow-indigo-500/20">
+              <Button type="submit" className="brand-gradient text-white px-12 h-14 font-black uppercase tracking-widest shadow-2xl shadow-indigo-500/30 rounded-2xl">
                 Create Artifact
               </Button>
             </div>

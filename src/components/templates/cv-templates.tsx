@@ -32,6 +32,21 @@ function ContactItem({ icon: Icon, text, className }: { icon: any, text: string 
   )
 }
 
+function RoleDisplay({ role, className }: { role: string, className?: string }) {
+  if (!role) return null
+  const roles = role.includes(',') ? role.split(',').map(r => r.trim()) : [role]
+  return (
+    <div className={cn("flex flex-wrap gap-2 items-center", className)}>
+      {roles.map((r, i) => (
+        <React.Fragment key={i}>
+          <span className="font-bold">{r}</span>
+          {i < roles.length - 1 && <span className="opacity-30 font-light mx-1">+</span>}
+        </React.Fragment>
+      ))}
+    </div>
+  )
+}
+
 export function MinimalTemplate({ profile, projects, experiences, education, skills }: TemplateProps) {
   return (
     <div className="w-full bg-white text-slate-900 font-sans p-20 space-y-16 min-h-[1123px] overflow-visible">
@@ -52,7 +67,7 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
               <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 group-hover:text-primary transition-colors break-all leading-tight">
                 {profile.email}
               </span>
-              <Mail className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+              <Mail className="h-3.5 w-3.5 shrink-0" />
             </div>
             {profile.phone && <ContactItem icon={Phone} text={profile.phone} />}
             {profile.location && <ContactItem icon={MapPin} text={profile.location} />}
@@ -84,6 +99,34 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
               </div>
               <ul className="list-none space-y-3">
                 {exp.achievements.map((a, i) => (
+                  <li key={i} className="text-md text-slate-600 flex gap-4 leading-relaxed font-medium">
+                    <span className="text-slate-200 mt-1.5 font-black shrink-0">•</span>
+                    <span className="break-words text-sm">{a}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid grid-cols-4 gap-12 cv-section">
+        <h2 className="col-span-1 text-[10px] font-black uppercase tracking-[0.4em] text-slate-300 pt-1">Projects</h2>
+        <div className="col-span-3 space-y-12">
+          {projects.map((p) => (
+            <div key={p.id} className="space-y-4 cv-section-item">
+              <div className="flex justify-between items-baseline border-b border-slate-50 pb-4 min-w-0">
+                <div className="space-y-1">
+                  <h3 className="font-black text-xl text-slate-900 tracking-tighter uppercase break-words">{p.name}</h3>
+                  <div className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">
+                    <RoleDisplay role={p.role} />
+                  </div>
+                </div>
+                <span className="text-[10px] text-slate-300 font-black uppercase tracking-[0.2em] shrink-0">{p.techStack.split(',')[0]}</span>
+              </div>
+              <p className="text-sm text-slate-500 leading-relaxed italic">{p.description}</p>
+              <ul className="list-none space-y-3">
+                {p.achievements.slice(0, 3).map((a, i) => (
                   <li key={i} className="text-md text-slate-600 flex gap-4 leading-relaxed font-medium">
                     <span className="text-slate-200 mt-1.5 font-black shrink-0">•</span>
                     <span className="break-words text-sm">{a}</span>
@@ -217,7 +260,12 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
         <div className="grid gap-8 md:grid-cols-2">
           {projects.slice(0, 4).map((p) => (
             <div key={p.id} className="p-8 bg-[#0F172A]/40 border border-[#0F172A] rounded-2xl space-y-4 hover:border-[#3B82F6]/30 hover:bg-[#0F172A]/60 transition-all group cv-section-item min-w-0">
-              <h3 className="text-lg font-black text-[#3B82F6] group-hover:text-[#22D3EE] transition-colors uppercase tracking-[0.1em] break-words">{p.name}</h3>
+              <div className="space-y-1">
+                <h3 className="text-lg font-black text-[#3B82F6] group-hover:text-[#22D3EE] transition-colors uppercase tracking-[0.1em] break-words">{p.name}</h3>
+                <div className="text-[9px] text-[#64748B] uppercase tracking-[0.2em]">
+                  <RoleDisplay role={p.role} />
+                </div>
+              </div>
               <p className="text-sm text-[#94A3B8] leading-relaxed font-medium italic opacity-85 line-clamp-3 break-words">{p.description}</p>
               <div className="flex flex-wrap gap-2 pt-2">
                 {p.techStack.split(',').slice(0, 3).map(s => (
@@ -295,23 +343,50 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
 
           <section className="space-y-16 cv-section">
             <h2 className="text-[10px] font-black uppercase tracking-[0.5em] border-b-[4px] border-slate-950 pb-3 text-slate-950">Career Trajectory</h2>
-            {experiences.map(exp => (
-              <div key={exp.id} className="space-y-6 cv-section-item min-w-0">
-                <div className="flex justify-between items-baseline min-w-0">
-                  <h3 className="text-3xl font-black text-slate-950 tracking-tighter uppercase leading-none break-words max-w-[75%] pr-4">{exp.role}</h3>
-                  <span className="text-[9px] font-black text-slate-200 uppercase tracking-[0.2em] shrink-0">{exp.startDate} — {exp.endDate || 'PRESENT'}</span>
+            <div className="space-y-16">
+              {experiences.map(exp => (
+                <div key={exp.id} className="space-y-6 cv-section-item min-w-0">
+                  <div className="flex justify-between items-baseline min-w-0">
+                    <h3 className="text-3xl font-black text-slate-950 tracking-tighter uppercase leading-none break-words max-w-[75%] pr-4">{exp.role}</h3>
+                    <span className="text-[9px] font-black text-slate-200 uppercase tracking-[0.2em] shrink-0">{exp.startDate} — {exp.endDate || 'PRESENT'}</span>
+                  </div>
+                  <p className="text-sm font-black text-[#4F46E5] uppercase tracking-[0.4em] break-words">{exp.company}</p>
+                  <ul className="list-none space-y-4">
+                    {exp.achievements.map((a, i) => (
+                      <li key={i} className="text-md text-slate-600 flex gap-6 leading-relaxed font-medium">
+                        <div className="h-2 w-2 bg-slate-950 mt-2 shrink-0 rounded-sm" />
+                        <span className="break-words text-sm">{a}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="text-sm font-black text-[#4F46E5] uppercase tracking-[0.4em] break-words">{exp.company}</p>
-                <ul className="list-none space-y-4">
-                  {exp.achievements.map((a, i) => (
-                    <li key={i} className="text-md text-slate-600 flex gap-6 leading-relaxed font-medium">
-                      <div className="h-2 w-2 bg-slate-950 mt-2 shrink-0 rounded-sm" />
-                      <span className="break-words text-sm">{a}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+              ))}
+            </div>
+          </section>
+
+          <section className="space-y-16 cv-section">
+            <h2 className="text-[10px] font-black uppercase tracking-[0.5em] border-b-[4px] border-slate-950 pb-3 text-slate-950">Key Initiatives</h2>
+            <div className="space-y-12">
+              {projects.slice(0, 3).map(p => (
+                <div key={p.id} className="space-y-4 cv-section-item min-w-0">
+                  <div className="flex justify-between items-baseline min-w-0">
+                    <h3 className="text-2xl font-black text-slate-900 tracking-tighter uppercase break-words">{p.name}</h3>
+                    <span className="text-[9px] font-black text-slate-200 uppercase tracking-[0.2em] shrink-0">{p.techStack.split(',')[0]}</span>
+                  </div>
+                  <div className="text-[10px] font-black text-[#4F46E5] uppercase tracking-[0.3em]">
+                    <RoleDisplay role={p.role} />
+                  </div>
+                  <ul className="list-none space-y-3">
+                    {p.achievements.slice(0, 2).map((a, i) => (
+                      <li key={i} className="text-sm text-slate-600 flex gap-4 leading-relaxed font-medium">
+                        <div className="h-1.5 w-1.5 bg-slate-300 mt-1.5 shrink-0 rounded-sm" />
+                        <span className="break-words">{a}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
           </section>
         </div>
       </div>
@@ -399,7 +474,12 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
               {projects.slice(0, 3).map(p => (
                 <div key={p.id} className="group space-y-8 p-10 bg-white border border-slate-100 rounded-[2.5rem] hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-500 overflow-hidden cv-section-item min-w-0">
                   <div className="flex justify-between items-start min-w-0">
-                    <h3 className="text-4xl font-black group-hover:text-[#4F46E5] transition-colors tracking-tighter leading-none uppercase break-words max-w-[80%] pr-4">{p.name}</h3>
+                    <div className="space-y-2">
+                      <h3 className="text-4xl font-black group-hover:text-[#4F46E5] transition-colors tracking-tighter leading-none uppercase break-words max-w-[80%] pr-4">{p.name}</h3>
+                      <div className="text-[10px] font-black text-indigo-500 uppercase tracking-[0.3em]">
+                        <RoleDisplay role={p.role} />
+                      </div>
+                    </div>
                     {p.liveUrl && <Globe className="h-8 w-8 text-slate-100 group-hover:text-[#4F46E5] transition-all shrink-0" />}
                   </div>
                   <p className="text-lg text-slate-400 leading-relaxed font-medium italic opacity-90 line-clamp-3 break-words">{p.description}</p>

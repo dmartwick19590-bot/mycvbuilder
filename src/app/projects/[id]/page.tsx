@@ -20,7 +20,8 @@ import {
   Sparkles,
   Eye,
   Clock,
-  RotateCcw
+  RotateCcw,
+  UserCircle
 } from "lucide-react"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
@@ -108,7 +109,6 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     try {
       const jobId = await createAIJob('case_study_generation', { projectId: id, forceRegenerate: force })
       
-      // TRIGGER BACKGROUND WORKER
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
@@ -134,6 +134,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   )
 
   const hasSynthesis = project.problemSolved || project.achievements.length > 0
+  const roles = project.role.split(',').map(r => r.trim())
 
   return (
     <div className="container mx-auto max-w-5xl p-6 space-y-8 pb-20">
@@ -152,12 +153,23 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             <div className="p-2 bg-primary/10 rounded-lg"><Briefcase className="h-6 w-6 text-primary" /></div>
             <h1 className="font-headline text-4xl font-bold tracking-tight">{project.name}</h1>
           </div>
-          <div className="flex flex-wrap gap-2 pt-2">
-            {project.techStack.split(',').map(tech => (
-              <Badge key={tech} variant="secondary" className="bg-white/5 border-white/10 text-xs py-1 px-3">
-                <Cpu className="mr-1.5 h-3 w-3 opacity-50" /> {tech.trim()}
-              </Badge>
-            ))}
+          
+          <div className="flex flex-wrap gap-3 items-center">
+            <div className="flex flex-wrap gap-1.5">
+              {roles.map(role => (
+                <Badge key={role} variant="outline" className="border-primary/20 text-primary bg-primary/5 px-3 py-1 font-bold uppercase text-[10px]">
+                  <UserCircle className="mr-1.5 h-3 w-3" /> {role}
+                </Badge>
+              ))}
+            </div>
+            <div className="h-4 w-px bg-slate-200 hidden sm:block mx-2" />
+            <div className="flex flex-wrap gap-2">
+              {project.techStack.split(',').map(tech => (
+                <Badge key={tech} variant="secondary" className="bg-white/5 border-white/10 text-xs py-1 px-3">
+                  <Cpu className="mr-1.5 h-3 w-3 opacity-50" /> {tech.trim()}
+                </Badge>
+              ))}
+            </div>
           </div>
         </div>
 
