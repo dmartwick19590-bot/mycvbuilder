@@ -108,7 +108,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     try {
       const jobId = await createAIJob('case_study_generation', { projectId: id, forceRegenerate: force })
       
-      // FORENSIC DEBUGGING: Use absolute URL, headers, and log raw response
+      // TRIGGER BACKGROUND WORKER
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
@@ -184,7 +184,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           </div>
           <div className="space-y-1">
             <p className="text-xs font-black uppercase tracking-widest text-primary">
-              {jobStatus === 'pending' ? "Queuing Synthesis" : "Synthesizing Professional Legacy"}
+              {jobStatus === 'pending' ? "Queuing Synthesis" : "Generating high-impact achievements..."}
             </p>
             <p className="text-[10px] text-slate-400 font-bold">Consolidating logs into case studies and CV bullets.</p>
           </div>

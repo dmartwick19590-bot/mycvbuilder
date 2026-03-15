@@ -148,7 +148,7 @@ export default function LogsPage() {
       const jobId = await createAIJob('project_formation', { count: logs.length })
       setAnalysisJobId(jobId)
 
-      // FORENSIC DEBUGGING: Use absolute URL, headers, and log raw response
+      // TRIGGER BACKGROUND WORKER
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
@@ -265,7 +265,7 @@ export default function LogsPage() {
           </div>
           <div className="space-y-1">
             <p className="text-xs font-black uppercase tracking-widest text-primary">
-              {jobStatus === 'pending' ? "Queuing Infrastructure" : "Synthesizing Career Patterns"}
+              {jobStatus === 'pending' ? "Queuing Infrastructure" : "Synthesizing career patterns..."}
             </p>
             <p className="text-[10px] text-slate-400 font-bold">This background process organizes logs into cohesive strategic projects.</p>
           </div>

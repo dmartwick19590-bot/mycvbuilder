@@ -135,6 +135,7 @@ export default function ProfilePage() {
   const [newPub, setNewPub] = useState<Partial<Publication>>({ title: "", publisher: "", date: "" })
 
   const [isRefining, setIsRefining] = useState<string | null>(null)
+  const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
 
   const fetchData = async () => {
@@ -188,9 +189,12 @@ export default function ProfilePage() {
       const job = await getAIJob(jobId)
       if (!job) return
 
+      setJobStatus(job.status)
+
       if (job.status === 'completed' && job.result) {
         await updateWorkExperience(expId, { achievements: job.result.achievementStatements, aiGeneratedAt: new Date().toISOString() })
         setIsRefining(null)
+        setJobStatus(null)
         if (pollingInterval.current) {
           clearInterval(pollingInterval.current)
           pollingInterval.current = null
@@ -199,6 +203,7 @@ export default function ProfilePage() {
         toast({ title: "Achievements Refined" })
       } else if (job.status === 'failed') {
         setIsRefining(null)
+        setJobStatus(null)
         if (pollingInterval.current) {
           clearInterval(pollingInterval.current)
           pollingInterval.current = null
@@ -212,15 +217,17 @@ export default function ProfilePage() {
         pollingInterval.current = null
       }
       setIsRefining(null)
+      setJobStatus(null)
     }
   }
 
   const handleRefineExperience = async (exp: WorkExperience, force = false) => {
     setIsRefining(exp.id)
+    setJobStatus('pending')
     try {
       const jobId = await createAIJob('achievement_refinement', { experienceId: exp.id, forceRegenerate: force })
       
-      // FORENSIC DEBUGGING: Use absolute URL, headers, and log raw response
+      // TRIGGER BACKGROUND WORKER
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
@@ -236,6 +243,7 @@ export default function ProfilePage() {
       pollingInterval.current = setInterval(() => pollRefinementStatus(jobId, exp.id), 2000)
     } catch (error: any) {
       setIsRefining(null)
+      setJobStatus(null)
       toast({ title: "Refinement failed", variant: "destructive", description: error.message })
     }
   }
@@ -416,6 +424,7 @@ export default function ProfilePage() {
           <div className="space-y-4">
             {experiences.map(exp => {
               const hasAchievements = exp.achievements.length > 0;
+              const processingThis = isRefining === exp.id;
               return (
                 <Card key={exp.id} className="glass-card border-l-4 border-l-primary">
                   <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 gap-4">
@@ -433,14 +442,24 @@ export default function ProfilePage() {
                         variant="outline" 
                         size="sm" 
                         onClick={() => handleRefineExperience(exp, hasAchievements)} 
-                        disabled={isRefining === exp.id} 
+                        disabled={!!isRefining} 
                         className={cn(
-                          "border-primary/20 text-primary hover:bg-primary/5",
-                          hasAchievements && "bg-primary/5 border-primary/40"
+                          "border-primary/20 text-primary hover:bg-primary/5 min-w-[140px]",
+                          hasAchievements && "bg-primary/5 border-primary/40",
+                          processingThis && "border-indigo-500 animate-pulse"
                         )}
                       >
-                        {isRefining === exp.id ? <Loader2 className="h-4 w-4 animate-spin" /> : (hasAchievements ? <RotateCcw className="h-4 w-4 mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />)}
-                        {hasAchievements ? "Regenerate" : "Refine Bullets"}
+                        {processingThis ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                            {jobStatus === 'pending' ? "Queuing..." : "Generating achievements..."}
+                          </>
+                        ) : (
+                          <>
+                            {hasAchievements ? <RotateCcw className="h-4 w-4 mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
+                            {hasAchievements ? "Regenerate" : "Refine Bullets"}
+                          </>
+                        )}
                       </Button>
                       <Button variant="ghost" size="icon" onClick={() => { deleteWorkExperience(exp.id); setExperiences(experiences.filter(e => e.id !== exp.id)) }} className="text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button>
                     </div>

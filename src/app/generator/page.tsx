@@ -305,7 +305,7 @@ export default function GeneratorPage() {
 
       const jobId = await createAIJob('cv_optimization', payload)
       
-      // FORENSIC DEBUGGING: Use absolute URL, headers, and log raw response
+      // TRIGGER BACKGROUND WORKER
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
@@ -636,8 +636,12 @@ export default function GeneratorPage() {
                     {jobStatus === 'processing' && <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 lg:h-8 w-6 lg:w-8 text-primary animate-pulse" />}
                   </div>
                   <div className="space-y-2">
-                    <h3 className="text-lg lg:text-xl font-black tracking-tight uppercase">{extracting ? "Magic Extraction..." : jobStatus === 'pending' ? "Queuing Pipeline" : "Step 3: Skill Matching..."}</h3>
-                    <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">{extracting ? "Scraping Job Requirements…" : "Calculating match score against your profile…"}</p>
+                    <h3 className="text-lg lg:text-xl font-black tracking-tight uppercase">
+                      {extracting ? "Magic Extraction..." : jobStatus === 'pending' ? "Queuing Pipeline" : "Optimizing CV for job..."}
+                    </h3>
+                    <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">
+                      {extracting ? "Scraping Job Requirements…" : jobStatus === 'pending' ? "Initializing background worker..." : "Tailoring professional summary and achievements…"}
+                    </p>
                   </div>
                 </div>
               </div>

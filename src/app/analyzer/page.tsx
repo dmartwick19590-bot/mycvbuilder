@@ -132,7 +132,7 @@ export default function CareerAnalyzerPage() {
         targetCareer: targetCareer
       })
       
-      // FORENSIC DEBUGGING: Use absolute URL, headers, and log raw response
+      // TRIGGER BACKGROUND WORKER
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
@@ -409,7 +409,7 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
                 className="w-full h-12 brand-gradient text-white font-black uppercase tracking-widest shadow-lg shadow-indigo-500/20"
               >
                 {analyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Zap className="mr-2 h-4 w-4" />}
-                {analyzing ? "Synthesizing Patterns..." : "Analyze Career Intelligence"}
+                {analyzing ? "Analyzing career profile..." : "Analyze Career Intelligence"}
               </Button>
             </CardContent>
           </Card>
@@ -517,7 +517,22 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
         </div>
 
         <div className="lg:col-span-7 space-y-10">
-          {insights ? (
+          {analyzing ? (
+            <div className="h-[600px] rounded-[3rem] border border-primary/20 bg-primary/5 flex flex-col items-center justify-center text-center p-12 space-y-8 animate-in fade-in duration-500">
+              <div className="relative">
+                <div className="h-24 w-24 rounded-full border-4 border-primary/10 border-t-primary animate-spin" />
+                <BrainCircuit className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-10 w-10 text-primary animate-pulse" />
+              </div>
+              <div className="space-y-3">
+                <h3 className="text-2xl font-black uppercase tracking-tight text-slate-900">
+                  {jobStatus === 'pending' ? "Queuing Infrastructure" : "Analyzing career profile..."}
+                </h3>
+                <p className="text-slate-500 font-medium max-w-xs leading-relaxed mx-auto italic">
+                  {jobStatus === 'pending' ? "Connecting to the AI intelligence layer..." : "Synthesizing technical patterns and calculating scores…"}
+                </p>
+              </div>
+            </div>
+          ) : insights ? (
             <div className="space-y-10 animate-in fade-in slide-in-from-right-4 duration-500">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
