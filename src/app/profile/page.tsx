@@ -220,9 +220,15 @@ export default function ProfilePage() {
     setIsRefining(exp.id)
     try {
       const jobId = await createAIJob('achievement_refinement', { experienceId: exp.id, forceRegenerate: force })
-      processAchievementRefinementJob(jobId).catch(err => {
-        console.error("Worker fault:", err?.message || err)
+      
+      // DECOUPLED WORKER TRIGGER WITH DEBUG LOGGING
+      const res = await fetch("/api/worker", { 
+        method: "POST", 
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId }) 
       })
+      const text = await res.text()
+      console.log("SERVER RESPONSE:", text)
       
       if (pollingInterval.current) clearInterval(pollingInterval.current)
       pollingInterval.current = setInterval(() => pollRefinementStatus(jobId, exp.id), 2000)

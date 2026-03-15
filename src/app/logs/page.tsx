@@ -149,9 +149,14 @@ export default function LogsPage() {
       const jobId = await createAIJob('project_formation', { count: logs.length })
       setAnalysisJobId(jobId)
 
-      processProjectFormationJob(jobId).catch(err => {
-        console.error("Analysis worker trigger failed:", err?.message || err);
-      });
+      // DECOUPLED WORKER TRIGGER WITH DEBUG LOGGING
+      const res = await fetch("/api/worker", { 
+        method: "POST", 
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId }) 
+      })
+      const text = await res.text()
+      console.log("SERVER RESPONSE:", text)
 
       if (pollingInterval.current) clearInterval(pollingInterval.current)
       pollingInterval.current = setInterval(() => pollAnalysisStatus(jobId), 2000)

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useMemo } from "react"
 import { createAIJob, getAIJob, getLogs, getProjects, getWorkExperience, getProfile, saveProject, saveSkill } from "@/lib/store"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -133,11 +133,14 @@ export default function CareerAnalyzerPage() {
         targetCareer: targetCareer
       })
       
-      // Trigger the server-side worker via direct server action call
-      processCareerAnalysisJob(jobId).catch(err => {
-        const errorMsg = err instanceof Error ? err.message : String(err);
-        console.error(`[WORKER TRIGGER FAULT] Job ${jobId}:`, errorMsg);
-      });
+      // DECOUPLED WORKER TRIGGER WITH DEBUG LOGGING
+      const res = await fetch("/api/worker", { 
+        method: "POST", 
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId }) 
+      })
+      const text = await res.text()
+      console.log("SERVER RESPONSE:", text)
 
       if (pollingInterval.current) clearInterval(pollingInterval.current)
       pollingInterval.current = setInterval(() => pollJobStatus(jobId), 2000)

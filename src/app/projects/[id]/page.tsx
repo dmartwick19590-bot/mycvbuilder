@@ -108,9 +108,15 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     setJobStatus('pending')
     try {
       const jobId = await createAIJob('case_study_generation', { projectId: id, forceRegenerate: force })
-      processCaseStudyJob(jobId).catch(err => {
-        console.error("Synthesis fault:", err?.message || err)
+      
+      // DECOUPLED WORKER TRIGGER WITH DEBUG LOGGING
+      const res = await fetch("/api/worker", { 
+        method: "POST", 
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId }) 
       })
+      const text = await res.text()
+      console.log("SERVER RESPONSE:", text)
 
       if (pollingInterval.current) clearInterval(pollingInterval.current)
       pollingInterval.current = setInterval(() => pollJobStatus(jobId), 2000)
@@ -159,7 +165,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             disabled={isSynthesizing || projectLogs.length < 2}
             className={cn(
               "brand-gradient text-white font-bold h-10 px-6",
-              hasSynthesis && "bg-white/5 border border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10"
+              hasSynthesis && "bg-white/5 border border-indigo-500/30 text-indigo-400 hover:bg-indigo-50/10"
             )}
           >
             {isSynthesizing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : (hasSynthesis ? <RotateCcw className="h-4 w-4 mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />)}
