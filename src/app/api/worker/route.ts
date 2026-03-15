@@ -44,6 +44,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Job context not found" }, { status: 404 });
     }
 
+    // SAFER: Explicit job type validation
+    if (!job.type) {
+      throw new Error("Job type missing");
+    }
+
     console.log(`[WORKER DISPATCH] Processing job ${jobId} (Type: ${job.type})`);
 
     // 4. Execution Switch
@@ -69,9 +74,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: `Unsupported worker type: ${job.type}` }, { status: 400 });
     }
 
+    // SAFER: Use native NextResponse.json for automatic serialization
     return NextResponse.json({ 
       success: true, 
-      result: result ? JSON.parse(JSON.stringify(result)) : null 
+      result
     });
 
   } catch (error: any) {
