@@ -15,6 +15,7 @@ const ProjectSynthesisInputSchema = z.object({
   rawLogs: z.array(z.string()).describe("Top 3 high-signal work logs."),
   existingProblem: z.string().optional(),
   existingSolution: z.string().optional(),
+  rawImpact: z.string().optional().describe("User-provided measurable results and outcomes."),
 });
 export type ProjectSynthesisInput = z.infer<typeof ProjectSynthesisInputSchema>;
 
@@ -34,18 +35,25 @@ export async function synthesizeProject(input: ProjectSynthesisInput, options: {
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `Synthesize a project for a professional portfolio and CV.
+        prompt: `Synthesize a professional work artifact for a portfolio and CV.
 
 PROJECT: ${input.projectName}
-TECH STACK: ${input.techStack}
+TOOLS/STACK: ${input.techStack}
 
-WORK LOGS (High Signal):
+${input.rawImpact ? `USER-PROVIDED IMPACT/RESULTS:\n${input.rawImpact}` : ''}
+
+WORK LOGS (High Signal Context):
 ${input.rawLogs.map(l => `- ${l}`).join('\n')}
 
 TASK:
-1. Write a 2-sentence Problem statement.
+1. Write a 2-sentence Problem statement (The Strategic Challenge).
 2. Write a 2-sentence Solution statement.
-3. Write 3 high-impact CV achievements using the X-Y-Z formula.`,
+3. Write 3 high-impact CV achievements using the X-Y-Z formula (Accomplished [X] as measured by [Y], by doing [Z]).
+
+RULES:
+- IF Impact/Results are provided, you MUST incorporate those metrics into the achievements.
+- Focus on scale, performance, and measurable value.
+- Use strong action verbs.`,
         output: { schema: ProjectSynthesisOutputSchema },
       });
       
@@ -109,7 +117,8 @@ export async function processCaseStudyJob(jobId: string) {
       techStack: project.tech_stack,
       rawLogs: (logs || []).map(l => l.content.substring(0, 500)),
       existingProblem: project.problem_solved,
-      existingSolution: project.solution
+      existingSolution: project.solution,
+      rawImpact: project.impact_results
     }, { jobId, forceRegenerate, projectId });
 
     // 3. PERSISTENCE

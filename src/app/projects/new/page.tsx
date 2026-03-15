@@ -30,7 +30,9 @@ import {
   Building2,
   Heart,
   Code2,
-  Users
+  Users,
+  TrendingUp,
+  Target
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
@@ -97,6 +99,7 @@ export default function NewProjectPage() {
     client: "",
     techStack: "",
     problemSolved: "",
+    impactResults: "",
     githubUrl: "",
     liveUrl: ""
   })
@@ -292,15 +295,33 @@ export default function NewProjectPage() {
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="problemSolved" className="text-xs font-bold uppercase text-slate-500">The Strategic Challenge (Recommended)</Label>
-              <Textarea 
-                id="problemSolved" 
-                placeholder="What specific problem or objective was this artifact addressing?" 
-                value={formData.problemSolved}
-                onChange={(e) => setFormData({ ...formData, problemSolved: e.target.value })}
-                className="bg-background/50 border-slate-200 min-h-[100px] rounded-xl focus:ring-primary/20"
-              />
+            <div className="space-y-6 pt-4 p-6 rounded-3xl bg-indigo-50/30 border border-indigo-100 shadow-sm">
+              <div className="space-y-2">
+                <Label htmlFor="problemSolved" className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400 flex items-center gap-2">
+                  <Target className="h-3.5 w-3.5" /> The Strategic Challenge
+                </Label>
+                <Textarea 
+                  id="problemSolved" 
+                  placeholder="What specific problem or objective was this artifact addressing?" 
+                  value={formData.problemSolved}
+                  onChange={(e) => setFormData({ ...formData, problemSolved: e.target.value })}
+                  className="bg-white border-slate-200 min-h-[100px] rounded-xl focus:ring-indigo-500/20 text-sm"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="impactResults" className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400 flex items-center gap-2">
+                  <TrendingUp className="h-3.5 w-3.5" /> Impact / Results (Extremely Important)
+                </Label>
+                <Textarea 
+                  id="impactResults" 
+                  placeholder={`e.g.,\n- Moderated 10k members community and reduced spam by 60%\n- Built dashboard used by 2k+ users reducing load time by 40%\n- Onboarded 300+ new community contributors`} 
+                  value={formData.impactResults}
+                  onChange={(e) => setFormData({ ...formData, impactResults: e.target.value })}
+                  className="bg-white border-slate-200 min-h-[120px] rounded-xl focus:ring-indigo-500/20 text-sm font-medium"
+                />
+                <p className="text-[10px] text-slate-400 italic">Measurable results allow the AI to generate world-class XYZ-formula achievements.</p>
+              </div>
             </div>
 
             <div className="grid gap-8 md:grid-cols-2 pt-8 border-t border-slate-100">

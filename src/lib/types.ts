@@ -37,6 +37,7 @@ export interface Project {
   client?: string;
   problemSolved?: string;
   solution?: string;
+  impactResults?: string;
   techStack: string;
   role: string;
   achievements: string[];

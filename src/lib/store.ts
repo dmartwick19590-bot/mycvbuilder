@@ -84,6 +84,7 @@ export const getProjects = async (): Promise<Project[]> => {
     client: p.client,
     problemSolved: p.problem_solved,
     solution: p.solution,
+    impactResults: p.impact_results,
     techStack: p.tech_stack,
     role: p.role,
     achievements: p.achievements || [],
@@ -110,6 +111,7 @@ export const saveProject = async (project: Partial<Project>) => {
       client: project.client,
       problem_solved: project.problemSolved,
       solution: project.solution,
+      impact_results: project.impactResults,
       tech_stack: project.techStack,
       role: project.role,
       achievements: project.achievements || [],
@@ -135,6 +137,7 @@ export const updateProject = async (id: string, updates: Partial<Project>) => {
   if (updates.context !== undefined) mappedUpdates.context = updates.context;
   if (updates.problemSolved !== undefined) mappedUpdates.problem_solved = updates.problemSolved;
   if (updates.solution !== undefined) mappedUpdates.solution = updates.solution;
+  if (updates.impactResults !== undefined) mappedUpdates.impact_results = updates.impactResults;
   if (updates.achievements !== undefined) mappedUpdates.achievements = updates.achievements;
   if (updates.status !== undefined) mappedUpdates.status = updates.status;
   if (updates.aiGeneratedAt !== undefined) mappedUpdates.ai_generated_at = updates.aiGeneratedAt;

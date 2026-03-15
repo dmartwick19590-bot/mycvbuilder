@@ -25,7 +25,9 @@ import {
   Wrench,
   Building2,
   Calendar,
-  Layers
+  Layers,
+  TrendingUp,
+  Target
 } from "lucide-react"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
@@ -146,9 +148,11 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
           <Link href="/projects"><ChevronLeft className="mr-2 h-4 w-4" /> Back to Projects</Link>
         </Button>
-        <Button asChild variant="outline" size="sm" className="border-white/10">
-          <Link href={`/portfolio/projects/${project.id}`}><Eye className="mr-2 h-4 w-4" /> Preview Portfolio</Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline" size="sm" className="border-slate-200">
+            <Link href={`/portfolio/projects/${project.id}`}><Eye className="mr-2 h-4 w-4" /> Preview Portfolio</Link>
+          </Button>
+        </div>
       </div>
 
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-white/5">
@@ -174,7 +178,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             <div className="h-4 w-px bg-slate-200 hidden sm:block mx-2" />
             <div className="flex flex-wrap gap-2">
               {project.techStack.split(',').map(tech => (
-                <Badge key={tech} variant="secondary" className="bg-white/5 border-white/10 text-xs py-1 px-3">
+                <Badge key={tech} variant="secondary" className="bg-slate-50 border-slate-200 text-slate-600 text-xs py-1 px-3">
                   <Wrench className="mr-1.5 h-3 w-3 opacity-50" /> {tech.trim()}
                 </Badge>
               ))}
@@ -214,6 +218,21 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
 
       <div className="grid gap-12 lg:grid-cols-5">
         <div className="lg:col-span-2 space-y-8">
+          {project.impactResults && (
+            <Card className="border-indigo-200 bg-indigo-50/20 overflow-hidden shadow-sm">
+              <CardHeader className="pb-3 border-b border-indigo-100 bg-indigo-50/50">
+                <CardTitle className="text-xs font-black uppercase tracking-widest text-indigo-500 flex items-center gap-2">
+                  <TrendingUp className="h-3.5 w-3.5" /> Raw Impact / Results
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <p className="text-sm font-medium leading-relaxed text-indigo-900 whitespace-pre-wrap">
+                  {project.impactResults}
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
           <section className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-xl font-bold flex items-center gap-2"><History className="h-5 w-5 text-muted-foreground" /> Work Logs</h2>
@@ -221,8 +240,8 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             </div>
             <div className="space-y-4">
               {projectLogs.map((log) => (
-                <Card key={log.id} className="glass-card bg-transparent border-white/5"><CardContent className="p-4 space-y-2">
-                  <p className="text-sm leading-relaxed text-foreground/80">{log.content}</p>
+                <Card key={log.id} className="glass-card bg-transparent border-slate-100"><CardContent className="p-4 space-y-2">
+                  <p className="text-sm leading-relaxed text-slate-700">{log.content}</p>
                   <time className="text-[10px] text-muted-foreground font-mono uppercase">{new Date(log.createdAt).toLocaleDateString()}</time>
                 </CardContent></Card>
               ))}
@@ -265,36 +284,38 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         </div>
 
         <section className="lg:col-span-3 space-y-10">
-          <Card className="glass-card border-white/10 bg-white/5">
+          <Card className="glass-card border-slate-200 bg-white shadow-sm">
             <CardHeader><CardTitle className="text-lg font-headline">Case Study Narrative</CardTitle><CardDescription>Strategic Problem & Solution</CardDescription></CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-2">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary/70">The Problem</h4>
-                <p className="text-sm leading-relaxed text-foreground/90 italic">{project.problemSolved || "Use AI synthesis to define."}</p>
+                <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary/70 flex items-center gap-2"><Target className="h-3 w-3" /> The Strategic Challenge</h4>
+                <p className="text-sm leading-relaxed text-slate-700 italic">{project.problemSolved || "Use AI synthesis to define."}</p>
               </div>
               <div className="space-y-2">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-accent/70">The Solution</h4>
-                <p className="text-sm leading-relaxed text-foreground/90 italic">{project.solution || "Use AI synthesis to define."}</p>
+                <h4 className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 flex items-center gap-2"><CheckCircle2 className="h-3 w-3" /> The Solution</h4>
+                <p className="text-sm leading-relaxed text-slate-700 italic">{project.solution || "Use AI synthesis to define."}</p>
               </div>
             </CardContent>
           </Card>
 
           <div className="space-y-6">
-            <h2 className="font-headline text-xl font-bold flex items-center gap-2"><Wand2 className="h-5 w-5 text-accent" /> CV Achievements</h2>
-            <Card className="glass-card border-accent/20 bg-accent/5 overflow-hidden min-h-[300px]">
+            <h2 className="font-headline text-xl font-bold flex items-center gap-2 text-slate-900"><Wand2 className="h-5 w-5 text-indigo-500" /> CV Achievements</h2>
+            <Card className="glass-card border-indigo-100 bg-indigo-50/5 overflow-hidden min-h-[300px]">
               <CardContent className="p-8">
                 {project.achievements.length > 0 ? (
                   <ul className="space-y-6">
                     {project.achievements.map((achievement, i) => (
                       <li key={i} className="flex gap-4 group">
-                        <CheckCircle2 className="h-5 w-5 text-accent mt-1 shrink-0 opacity-60" />
-                        <p className="text-lg font-medium leading-relaxed text-foreground/90">{achievement}</p>
+                        <div className="h-6 w-6 rounded-full bg-indigo-100 flex items-center justify-center shrink-0 mt-0.5">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-indigo-600" />
+                        </div>
+                        <p className="text-lg font-medium leading-relaxed text-slate-800">{achievement}</p>
                       </li>
                     ))}
                   </ul>
                 ) : (
                   <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-12">
-                    <Wand2 className="h-8 w-8 text-accent/50" /><p className="text-muted-foreground max-w-xs">Run Synthesis to transform logs into bullet points.</p>
+                    <Wand2 className="h-8 w-8 text-indigo-200" /><p className="text-slate-400 max-w-xs font-medium">Run Synthesis to transform results and logs into professional achievements.</p>
                   </div>
                 )}
               </CardContent>
