@@ -14,7 +14,8 @@ import {
   Sparkles,
   ShieldCheck,
   Bug,
-  Activity
+  Activity,
+  BrainCircuit
 } from "lucide-react"
 
 import {
@@ -38,6 +39,7 @@ const navItems = [
   { name: "Work Logs", icon: History, href: "/logs" },
   { name: "Projects", icon: Briefcase, href: "/projects" },
   { name: "Timeline", icon: History, href: "/timeline" },
+  { name: "AI Analyzer", icon: BrainCircuit, href: "/analyzer" },
   { name: "AI Generator", icon: Wand2, href: "/generator" },
   { name: "Public Portfolio", icon: Globe, href: "/portfolio" },
   { name: "Observability", icon: ShieldCheck, href: "/admin/dashboard" },
