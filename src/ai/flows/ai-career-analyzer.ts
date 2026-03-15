@@ -3,7 +3,7 @@
  * @fileOverview AI Career Analyzer Agent.
  * Performs deep analysis of professional data to provide strategic career insights.
  * Includes Structured Profile Extraction, Career Intelligence Layer, and Domain Proficiency Scoring.
- * Updated with a Skill Gap Engine that targets specific career paths.
+ * Updated with GitHub Intelligence synthesis and Skill Gap targeting.
  */
 
 import { ai } from '@/ai/genkit';
@@ -12,7 +12,7 @@ import { createClient } from '@/lib/supabase/server';
 import { executeAiTask } from '@/services/ai-gateway';
 
 const CareerAnalyzerInputSchema = z.object({
-  rawProfileData: z.string().describe("Text representation of a CV, resume, or profile."),
+  rawProfileData: z.string().describe("Text representation of a CV, resume, GitHub repo list, or profile."),
   targetCareer: z.string().optional().describe("A specific career path the user wants to analyze gaps for."),
 });
 export type CareerAnalyzerInput = z.infer<typeof CareerAnalyzerInputSchema>;
@@ -27,7 +27,11 @@ const CareerAnalyzerOutputSchema = z.object({
       company: z.string().optional(),
       years: z.number().optional()
     })),
-    projects: z.array(z.string()),
+    projects: z.array(z.object({
+      name: z.string(),
+      description: z.string(),
+      techStack: z.string()
+    })),
     education: z.array(z.string()),
     tools: z.array(z.string())
   }).describe("The structured foundational data extracted from the input."),
@@ -57,6 +61,7 @@ export type CareerAnalyzerOutput = z.infer<typeof CareerAnalyzerOutputSchema>;
 /**
  * Analyzes a career profile using the AI Gateway.
  * Employs a Career Intelligence Layer to generate strategic insights from raw data.
+ * Optimized to handle GitHub Metadata (repos, languages, frameworks).
  */
 export async function analyzeCareer(input: CareerAnalyzerInput): Promise<CareerAnalyzerOutput> {
   return executeAiTask(
@@ -68,6 +73,7 @@ export async function analyzeCareer(input: CareerAnalyzerInput): Promise<CareerA
 
 LAYER 1: FOUNDATION EXTRACTION
 - Parse the input into structured entities: Name, Email, Skills, Experience, Projects, Education, and Tools.
+- IF GITHUB DATA IS PROVIDED: Synthesize repository names and descriptions into professional project definitions. Extract frameworks and languages as "Skills".
 
 LAYER 2: DOMAIN SCORING
 - Evaluate the candidate's proficiency (0-100) in these 5 categories: Frontend, Backend, DevOps, AI, and UI/UX.

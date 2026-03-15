@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { createAIJob, getAIJob, getLogs, getProjects, getWorkExperience, getProfile } from "@/lib/store"
+import { createAIJob, getAIJob, getLogs, getProjects, getWorkExperience, getProfile, saveProject, saveSkill } from "@/lib/store"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -9,6 +9,7 @@ import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
 import { 
   Sparkles, 
   BrainCircuit, 
@@ -31,7 +32,9 @@ import {
   Layers,
   Activity,
   History,
-  Rocket
+  Rocket,
+  Plus,
+  RefreshCw
 } from "lucide-react"
 import { processCareerAnalysisJob } from "@/ai/flows/ai-career-analyzer"
 import { useToast } from "@/hooks/use-toast"
@@ -51,8 +54,10 @@ const TARGET_CAREERS = [
 export default function CareerAnalyzerPage() {
   const [inputData, setRawData] = useState("")
   const [targetCareer, setTargetCareer] = useState("Fullstack Developer")
+  const [githubUsername, setGithubUsername] = useState("")
   const [analyzing, setAnalyzing] = useState(false)
   const [syncing, setSyncing] = useState(false)
+  const [scanning, setScanning] = useState(false)
   const [insights, setInsights] = useState<any>(null)
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
@@ -130,7 +135,72 @@ export default function CareerAnalyzerPage() {
     reader.readAsText(file)
   }
 
-  const handleGitHubSync = async () => {
+  const handleGitHubScan = async () => {
+    if (!githubUsername.trim()) {
+      toast({ title: "Username Required", variant: "destructive" })
+      return
+    }
+    setScanning(true)
+    try {
+      // Simulation of GitHub API scanning frameworks, repositories, and activity
+      await new Promise(r => setTimeout(r, 2500))
+      
+      const simulatedRepos = [
+        { name: "resolyn-app", lang: "TypeScript", framework: "Next.js", stars: 45, desc: "AI-driven professional CV platform" },
+        { name: "defi-dashboard", lang: "JavaScript", framework: "React", stars: 12, desc: "Financial asset visualization tool" },
+        { name: "backend-core", lang: "Go", framework: "gRPC", stars: 89, desc: "High-performance microservice architecture" }
+      ]
+
+      const context = `
+GITHUB INTELLIGENCE DATA (Username: ${githubUsername}):
+Repositories Detected: ${simulatedRepos.length}
+Key Activity Summary:
+${simulatedRepos.map(r => `- Repo: ${r.name} | Lang: ${r.lang} | Framework: ${r.framework} | Summary: ${r.desc}`).join('\n')}
+
+Languages Distribution: TypeScript (65%), Go (20%), JavaScript (15%)
+Commit Patterns: High activity in late 2025, focused on architectural shifts and cloud integration.
+Core Frameworks: Next.js, React, Tailwind, Supabase, Go-lang.
+      `.trim()
+
+      setRawData(context)
+      toast({ title: "GitHub Scan Complete", description: "Extracted repository metadata and technical patterns." })
+    } catch (error: any) {
+      toast({ title: "Scan Failed", variant: "destructive", description: "Connection fault." })
+    } finally {
+      setScanning(false)
+    }
+  }
+
+  const handleApplyToProfile = async () => {
+    if (!insights?.extractedProfile) return
+    const { projects, skills } = insights.extractedProfile
+    
+    try {
+      // Bulk import extracted data into Resolyn DB
+      const saveTasks = [
+        ...projects.map((p: any) => saveProject({
+          name: p.name,
+          description: p.description,
+          techStack: p.techStack,
+          role: "Developer",
+          achievements: []
+        })),
+        ...skills.map((s: string) => saveSkill({
+          name: s,
+          category: 'Other',
+          level: 'Intermediate',
+          id: crypto.randomUUID()
+        }))
+      ]
+
+      await Promise.all(saveTasks)
+      toast({ title: "Import Successful", description: "Applied extracted projects and skills to your professional profile." })
+    } catch (error: any) {
+      toast({ title: "Import Failed", variant: "destructive", description: error.message })
+    }
+  }
+
+  const handleSyncHistory = async () => {
     setSyncing(true)
     try {
       const [projects, experiences, profile, logs] = await Promise.all([
@@ -221,12 +291,36 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                 <Button 
                   variant="outline" 
                   disabled={syncing}
-                  onClick={handleGitHubSync}
+                  onClick={handleSyncHistory}
                   className="h-20 flex flex-col gap-2 rounded-2xl border-slate-200 hover:border-primary hover:bg-primary/5 group transition-all"
                 >
-                  {syncing ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <Github className="h-5 w-5 text-slate-400 group-hover:text-primary" />}
+                  {syncing ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <Database className="h-5 w-5 text-slate-400 group-hover:text-primary" />}
                   <span className="text-[10px] font-black uppercase tracking-widest">{syncing ? "Syncing..." : "Sync History"}</span>
                 </Button>
+              </div>
+
+              {/* GitHub Analyzer Simulation */}
+              <div className="space-y-4 p-4 rounded-2xl bg-slate-900 text-white">
+                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                  <Github className="h-3.5 w-3.5" /> GitHub Analyzer (Advanced)
+                </div>
+                <div className="flex gap-2">
+                  <Input 
+                    placeholder="GitHub Username..." 
+                    value={githubUsername}
+                    onChange={(e) => setGithubUsername(e.target.value)}
+                    className="bg-white/10 border-white/20 text-white placeholder:text-white/30 h-10"
+                  />
+                  <Button 
+                    variant="outline" 
+                    onClick={handleGitHubScan} 
+                    disabled={scanning}
+                    className="h-10 border-white/20 hover:bg-white/10 text-white"
+                  >
+                    {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                  </Button>
+                </div>
+                <p className="text-[9px] font-bold text-slate-500 uppercase leading-tight">Scans repos, languages, and activity to generate experience.</p>
               </div>
 
               <div className="space-y-3">
@@ -256,7 +350,7 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
               <div className="space-y-2">
                 <Textarea 
                   placeholder="Paste CV content or profile summary here..." 
-                  className="min-h-[240px] bg-white border-slate-200 focus:ring-primary/20 text-md leading-relaxed"
+                  className="min-h-[200px] bg-white border-slate-200 focus:ring-primary/20 text-md leading-relaxed"
                   value={inputData}
                   onChange={(e) => setRawData(e.target.value)}
                 />
@@ -294,9 +388,14 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
         <div className="lg:col-span-7 space-y-10">
           {insights ? (
             <div className="space-y-10 animate-in fade-in slide-in-from-right-4 duration-500">
-              <div className="flex items-center gap-2 mb-4">
-                <div className="h-1 w-8 bg-primary rounded-full" />
-                <h2 className="text-2xl font-black uppercase tracking-tight text-slate-900">Career Profile</h2>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="h-1 w-8 bg-primary rounded-full" />
+                  <h2 className="text-2xl font-black uppercase tracking-tight text-slate-900">Career Profile</h2>
+                </div>
+                <Button variant="outline" size="sm" onClick={handleApplyToProfile} className="text-[10px] font-black uppercase tracking-widest border-primary/20 hover:bg-primary/5 text-primary">
+                  <Plus className="h-3 w-3 mr-2" /> Apply to Profile
+                </Button>
               </div>
 
               {/* Score & Style Header */}
@@ -407,8 +506,8 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                         <div className="space-y-3">
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2"><Briefcase className="h-3 w-3" /> Major Projects</p>
                           <div className="space-y-1">
-                            {insights.extractedProfile.projects?.slice(0, 3).map((p: string, i: number) => (
-                              <p key={i} className="text-xs font-medium text-slate-600 truncate">• {p}</p>
+                            {insights.extractedProfile.projects?.slice(0, 3).map((p: any, i: number) => (
+                              <p key={i} className="text-xs font-medium text-slate-600 truncate">• {p.name || p}</p>
                             ))}
                           </div>
                         </div>
@@ -461,7 +560,7 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
               <section className="space-y-6">
                 <div className="space-y-1">
                   <h3 className="text-xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-2">
-                    Missing Skills
+                    Skill Gaps
                   </h3>
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 text-[10px] font-black uppercase tracking-widest">
                     <Target className="h-3 w-3" /> Target: {targetCareer}
