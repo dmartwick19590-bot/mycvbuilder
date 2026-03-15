@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -75,7 +76,7 @@ export default function CareerAnalyzerPage() {
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'assistant', text: string, suggestions?: string[] }[]>([])
   const [currentQuestion, setCurrentQuestion] = useState("")
   const [coaching, setCoaching] = useState(false)
-  const chatEndRef = useRef<HTMLDivElement>(null)
+  chatEndRef = useRef<HTMLDivElement>(null)
 
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -133,8 +134,14 @@ export default function CareerAnalyzerPage() {
         targetCareer: targetCareer
       })
       
+      // Trigger the server-side worker via direct server action call
       processCareerAnalysisJob(jobId).catch(err => {
-        console.error("Worker trigger fault:", err?.message || err);
+        const errorMsg = err instanceof Error ? err.message : String(err);
+        console.error(`[WORKER TRIGGER FAULT] Job ${jobId}:`, errorMsg);
+        
+        // Note: Even if the trigger response fails (e.g., timeout), 
+        // the background worker might still be running on the server.
+        // Polling will confirm the actual job status.
       });
 
       if (pollingInterval.current) clearInterval(pollingInterval.current)

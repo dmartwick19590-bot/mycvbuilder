@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview AI Career Analyzer Agent.
@@ -121,6 +122,7 @@ ${input.rawProfileData}`,
 
 /**
  * Server-side worker for background career analysis jobs.
+ * Hardened to ensure serializable responses and robust error tracking.
  */
 export async function processCareerAnalysisJob(jobId: string) {
   const supabase = await createClient();
@@ -133,24 +135,52 @@ export async function processCareerAnalysisJob(jobId: string) {
       .select('*')
       .single();
 
-    if (fetchError || !job) throw new Error("Job not found.");
+    if (fetchError || !job) throw new Error(`Job not found or inaccessible: ${fetchError?.message || 'Empty'}`);
 
-    const { rawProfileData, targetCareer } = job.payload as any;
+    // Robust payload parsing to prevent destructuring faults
+    const payload = typeof job.payload === 'string' ? JSON.parse(job.payload) : job.payload;
+    const { rawProfileData, targetCareer } = payload || {};
+    
+    if (!rawProfileData) throw new Error("Missing raw profile data in job payload.");
+
     const result = await analyzeCareer({ rawProfileData, targetCareer });
+
+    // CRITICAL: Ensure the result is strictly serializable for Next.js Server Actions
+    const serializableResult = JSON.parse(JSON.stringify(result));
 
     // Persist result to dedicated table
     await supabase.from('career_analysis').insert([{
       user_id: job.user_id,
       raw_input: rawProfileData.substring(0, 2000),
-      insights: result
+      insights: serializableResult
     }]);
 
-    await supabase.from('ai_jobs').update({ status: 'completed', result }).eq('id', jobId);
+    await supabase
+      .from('ai_jobs')
+      .update({ 
+        status: 'completed', 
+        result: serializableResult,
+        updated_at: new Date().toISOString() 
+      })
+      .eq('id', jobId);
 
     return { success: true };
   } catch (error: any) {
-    console.error("Career analysis worker failed:", error?.message || error);
-    await supabase.from('ai_jobs').update({ status: 'failed', error: error.message }).eq('id', jobId);
-    return { success: false, error: error.message };
+    const errorMessage = error?.message || "Unknown internal fault during analysis";
+    console.error("Career analysis worker failed:", errorMessage);
+    
+    try {
+      // Attempt to mark the job as failed in the database
+      await supabase.from('ai_jobs').update({ 
+        status: 'failed', 
+        error: errorMessage,
+        updated_at: new Date().toISOString() 
+      }).eq('id', jobId);
+    } catch (dbError) {
+      console.error("Critical: Failed to record failure status in DB:", dbError);
+    }
+
+    // Return a clean serializable object to prevent "Unexpected response" faults
+    return { success: false, error: errorMessage };
   }
 }
