@@ -25,7 +25,8 @@ import {
   Layout,
   Briefcase,
   Database,
-  Code
+  Code,
+  Layers
 } from "lucide-react"
 import { processCareerAnalysisJob } from "@/ai/flows/ai-career-analyzer"
 import { useToast } from "@/hooks/use-toast"
@@ -315,7 +316,16 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
                 </section>
               )}
 
-              {/* Strengths & Weaknesses */}
+              {/* Intelligence Layer Header */}
+              <div className="flex items-center gap-4 py-4">
+                <div className="h-px flex-1 bg-slate-100" />
+                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400">
+                  <Layers className="h-3 w-3" /> Career Intelligence Layer
+                </div>
+                <div className="h-px flex-1 bg-slate-100" />
+              </div>
+
+              {/* Intelligence Section: Strengths & Weaknesses */}
               <div className="grid gap-8 md:grid-cols-2">
                 <div className="space-y-4">
                   <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
@@ -345,10 +355,10 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
                 </div>
               </div>
 
-              {/* Skill Gaps */}
+              {/* Intelligence Section: Missing Skills */}
               <section className="space-y-4">
                 <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                  <Target className="h-4 w-4 text-primary" /> Industry Skill Gaps
+                  <Target className="h-4 w-4 text-primary" /> Missing Skills (Gaps)
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {insights.skillGaps.map((gap: string, i: number) => (
@@ -359,10 +369,10 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
                 </div>
               </section>
 
-              {/* Career Suggestions */}
+              {/* Intelligence Section: Career Suggestions */}
               <section className="space-y-6">
                 <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                  <Lightbulb className="h-4 w-4 text-indigo-500" /> Career Opportunities
+                  <Lightbulb className="h-4 w-4 text-indigo-500" /> Career Growth Path
                 </h3>
                 <div className="grid gap-4">
                   {insights.careerSuggestions.map((path: any, i: number) => (

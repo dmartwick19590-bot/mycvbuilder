@@ -2,7 +2,7 @@
 /**
  * @fileOverview AI Career Analyzer Agent.
  * Performs deep analysis of professional data to provide strategic career insights.
- * Updated to include structured profile extraction (Resume Parsing).
+ * Includes Structured Profile Extraction and a Career Intelligence Layer.
  */
 
 import { ai } from '@/ai/genkit';
@@ -44,6 +44,7 @@ export type CareerAnalyzerOutput = z.infer<typeof CareerAnalyzerOutputSchema>;
 
 /**
  * Analyzes a career profile using the AI Gateway.
+ * Employs a Career Intelligence Layer to generate strategic insights from raw data.
  */
 export async function analyzeCareer(input: CareerAnalyzerInput): Promise<CareerAnalyzerOutput> {
   return executeAiTask(
@@ -51,19 +52,24 @@ export async function analyzeCareer(input: CareerAnalyzerInput): Promise<CareerA
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Executive Talent Architect. Analyze the provided professional profile data and provide deep strategic insights.
+        prompt: `You are a Senior Executive Talent Architect. Your task is to process raw professional data through two distinct layers:
 
-PROFILE DATA:
-${input.rawProfileData}
+LAYER 1: FOUNDATION EXTRACTION
+- Parse the input into structured entities: Name, Email, Skills, Experience, Projects, Education, and Tools.
 
-TASK:
-1. Extract a structured foundation (Name, Email, Skills, Experience details, Projects, Education, Tools).
-2. Identify 3-5 core professional strengths.
-3. Identify 3 critical weaknesses or areas of amnesia in the profile.
-4. Highlight 3-5 high-demand skill gaps based on the candidate's current trajectory.
-5. Suggest 3 specific career growth paths with justifications.
-6. Provide an overall Impact Rating (1-10) for the current profile presentation.
-7. Recommend the most effective CV template style (Options: Minimal, Developer, Executive, Freelancer).`,
+LAYER 2: CAREER INTELLIGENCE
+Analyze the Foundation extracted in Layer 1 to provide deep strategic insights:
+1. STRENGTHS: Identify 3-5 core professional strengths and unique competitive advantages.
+2. WEAKNESSES: Identify 3 critical areas where the profile lacks detail, impact, or evidence of success ("Professional Amnesia").
+3. MISSING SKILLS: Highlight 3-5 high-demand skill gaps based on industry trends for the candidate's current trajectory.
+4. CAREER SUGGESTIONS: Suggest 3 specific growth paths or pivot opportunities with justifications.
+
+ADDITIONAL METRICS:
+- Impact Rating (1-10) for current presentation.
+- Recommended CV Style (Minimal, Developer, Executive, or Freelancer) with justification.
+
+RAW PROFILE DATA:
+${input.rawProfileData}`,
         output: { schema: CareerAnalyzerOutputSchema },
       });
       
