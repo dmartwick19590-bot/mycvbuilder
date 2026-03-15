@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -76,7 +75,7 @@ export default function CareerAnalyzerPage() {
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'assistant', text: string, suggestions?: string[] }[]>([])
   const [currentQuestion, setCurrentQuestion] = useState("")
   const [coaching, setCoaching] = useState(false)
-  chatEndRef = useRef<HTMLDivElement>(null)
+  const chatEndRef = useRef<HTMLDivElement>(null)
 
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -138,10 +137,6 @@ export default function CareerAnalyzerPage() {
       processCareerAnalysisJob(jobId).catch(err => {
         const errorMsg = err instanceof Error ? err.message : String(err);
         console.error(`[WORKER TRIGGER FAULT] Job ${jobId}:`, errorMsg);
-        
-        // Note: Even if the trigger response fails (e.g., timeout), 
-        // the background worker might still be running on the server.
-        // Polling will confirm the actual job status.
       });
 
       if (pollingInterval.current) clearInterval(pollingInterval.current)
@@ -316,7 +311,7 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
         </div>
         <h1 className="text-4xl font-black tracking-tight text-slate-900 uppercase">AI Career Analyzer</h1>
         <p className="text-slate-500 font-medium max-w-2xl leading-relaxed">
-          Sync your history to synthesize work logs into projects and reveal strategic growth paths.
+          Sync your history to synthesize work logs into projects and reveal your Developer Score.
         </p>
       </header>
 
