@@ -132,12 +132,12 @@ export default function CareerAnalyzerPage() {
         targetCareer: targetCareer
       })
       
-      // PROXY-SAFE FETCH: Absolute URL and Content-Type header
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
           "Content-Type": "application/json" 
         },
+        credentials: "include",
         body: JSON.stringify({ jobId }) 
       })
       const text = await res.text()

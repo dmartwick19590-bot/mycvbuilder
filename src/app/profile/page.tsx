@@ -220,12 +220,12 @@ export default function ProfilePage() {
     try {
       const jobId = await createAIJob('achievement_refinement', { experienceId: exp.id, forceRegenerate: force })
       
-      // PROXY-SAFE FETCH: Absolute URL and Content-Type header
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
           "Content-Type": "application/json" 
         },
+        credentials: "include",
         body: JSON.stringify({ jobId }) 
       })
       const text = await res.text()

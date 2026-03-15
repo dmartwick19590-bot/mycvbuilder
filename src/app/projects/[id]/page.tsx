@@ -108,12 +108,12 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     try {
       const jobId = await createAIJob('case_study_generation', { projectId: id, forceRegenerate: force })
       
-      // PROXY-SAFE FETCH: Absolute URL and Content-Type header
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
           "Content-Type": "application/json" 
         },
+        credentials: "include",
         body: JSON.stringify({ jobId }) 
       })
       const text = await res.text()

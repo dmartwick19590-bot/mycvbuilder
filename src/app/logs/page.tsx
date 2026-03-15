@@ -148,12 +148,12 @@ export default function LogsPage() {
       const jobId = await createAIJob('project_formation', { count: logs.length })
       setAnalysisJobId(jobId)
 
-      // PROXY-SAFE FETCH: Absolute URL and Content-Type header
       const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
           "Content-Type": "application/json" 
         },
+        credentials: "include",
         body: JSON.stringify({ jobId }) 
       })
       const text = await res.text()
