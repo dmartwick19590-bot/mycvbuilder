@@ -47,7 +47,8 @@ import {
   Lightbulb,
   Rocket,
   ArrowRight,
-  Linkedin
+  Linkedin,
+  Info
 } from "lucide-react"
 import { extractLinkedInJob } from "@/ai/flows/ai-linkedin-extractor"
 import { useToast } from "@/hooks/use-toast"
@@ -60,6 +61,7 @@ import { cn } from "@/lib/utils"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 type CVStyle = "Minimal" | "Developer" | "Executive" | "Freelancer"
 type ViewMode = "visual" | "markdown" | "ats"
@@ -387,10 +389,17 @@ export default function GeneratorPage() {
               )}
             </h1>
           </div>
-          <Button onClick={handleRunOptimization} disabled={generating || (showJobMatching && !jobDescription.trim())} size="sm" className="brand-gradient text-white font-bold h-9">
-            {generating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3 mr-2" />}
-            {generating ? "Thinking..." : "Tailor CV"}
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button onClick={handleRunOptimization} disabled={generating || (showJobMatching && !jobDescription.trim())} size="sm" className="brand-gradient text-white font-bold h-9">
+                {generating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3 mr-2" />}
+                {generating ? "Thinking..." : "Tailor CV"}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Execute the 6-Step Tailoring Pipeline to match your profile to the job requirements.</p>
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         <ScrollArea className="flex-1">
@@ -487,7 +496,17 @@ export default function GeneratorPage() {
             <div className="space-y-4 p-4 rounded-2xl bg-indigo-900 text-white shadow-lg ring-4 ring-indigo-500/10">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Linkedin className="h-4 w-4" /> LinkedIn Magic Link</Label>
+                  <div className="flex items-center gap-2">
+                    <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Linkedin className="h-4 w-4" /> LinkedIn Magic Link</Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info className="h-3 w-3 text-indigo-300 cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Paste any job URL to automatically scrape the description and extract ATS keywords.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
                   <p className="text-[8px] text-indigo-300 font-bold uppercase tracking-widest">Step 1: Scrape & Structure</p>
                 </div>
                 <Badge className="bg-indigo-500/20 text-indigo-300 border-none text-[8px] font-black uppercase">Alpha</Badge>
@@ -502,9 +521,19 @@ export default function GeneratorPage() {
 
             <div className="space-y-6">
               <div className="space-y-4">
-                <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
-                  <Target className="h-4 w-4 text-primary" /> Target Role
-                </Label>
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
+                    <Target className="h-4 w-4 text-primary" /> Target Role
+                  </Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3.5 w-3.5 text-slate-300 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Tell the AI exactly what position you're aiming for to anchor the Summary and Career Narrative.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
                 <div className="space-y-3">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
@@ -555,7 +584,17 @@ export default function GeneratorPage() {
               <div className="space-y-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Zap className="h-4 w-4 text-primary" /> Step 2: Extract Req</Label>
+                    <div className="flex items-center gap-2">
+                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Zap className="h-4 w-4 text-primary" /> Step 2: Extract Req</Label>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-3 w-3 text-slate-300 cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Manual mode: Paste any text JD here to optimize your CV for its specific keywords.</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
                     <p className="text-[9px] text-muted-foreground font-bold uppercase">Extract keywords from JD</p>
                   </div>
                   <Switch checked={showJobMatching} onCheckedChange={setShowJobMatching} />
@@ -572,14 +611,21 @@ export default function GeneratorPage() {
               <div className="flex items-center gap-2"><Layout className="h-4 w-4 text-primary" /><Label className="text-xs font-black uppercase tracking-widest">Visual Template</Label></div>
               <RadioGroup value={cvStyle} onValueChange={(v: CVStyle) => setCvStyle(v)} className="grid grid-cols-2 gap-2">
                 {[
-                  { id: "Minimal", icon: FileText },
-                  { id: "Developer", icon: Cpu },
-                  { id: "Executive", icon: TrendingUp },
-                  { id: "Freelancer", icon: Heart }
+                  { id: "Minimal", icon: FileText, desc: "Sleek, black & white layout for corporate roles." },
+                  { id: "Developer", icon: Cpu, desc: "Monospace font and grid layout for tech engineers." },
+                  { id: "Executive", icon: TrendingUp, desc: "High-contrast, bold design for leadership positions." },
+                  { id: "Freelancer", icon: Heart, desc: "Modern, cyan-cyan gradient accents for creatives." }
                 ].map((style) => (
-                  <div key={style.id} onClick={() => setCvStyle(style.id as CVStyle)} className={cn("flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all cursor-pointer gap-2", cvStyle === style.id ? "border-primary bg-primary/5 text-primary shadow-sm" : "border-slate-100 bg-white hover:border-slate-200 text-slate-400")}>
-                    <style.icon className="h-5 w-5" /><span className="text-[10px] font-black uppercase tracking-tighter">{style.id}</span>
-                  </div>
+                  <Tooltip key={style.id}>
+                    <TooltipTrigger asChild>
+                      <div onClick={() => setCvStyle(style.id as CVStyle)} className={cn("flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all cursor-pointer gap-2", cvStyle === style.id ? "border-primary bg-primary/5 text-primary shadow-sm" : "border-slate-100 bg-white hover:border-slate-200 text-slate-400")}>
+                        <style.icon className="h-5 w-5" /><span className="text-[10px] font-black uppercase tracking-tighter">{style.id}</span>
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{style.desc}</p>
+                    </TooltipContent>
+                  </Tooltip>
                 ))}
               </RadioGroup>
             </div>
@@ -605,10 +651,20 @@ export default function GeneratorPage() {
         <header className="h-14 lg:h-16 bg-white border-b px-4 lg:px-8 flex items-center justify-between z-10 print:hidden shrink-0">
           <div className="flex items-center gap-2 lg:gap-6">
             <div className="flex bg-slate-100 p-1 rounded-lg">
-              {[ { id: "visual", label: "Visual", icon: Monitor }, { id: "ats", label: "ATS", icon: ShieldCheck } ].map((mode) => (
-                <button key={mode.id} onClick={() => setViewMode(mode.id as ViewMode)} className={cn("px-2 lg:px-4 py-1 rounded-md text-[10px] lg:text-[11px] font-black uppercase tracking-widest transition-all flex items-center gap-1 lg:gap-2", viewMode === mode.id ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600")}>
-                  <mode.icon className="h-3 w-3 lg:h-3.5 lg:w-3.5" /><span className="hidden sm:inline">{mode.label}</span>
-                </button>
+              {[ 
+                { id: "visual", label: "Visual", icon: Monitor, tip: "High-fidelity template for human recruiters." }, 
+                { id: "ats", label: "ATS", icon: ShieldCheck, tip: "Machine-readable single-column for recruitment algorithms." } 
+              ].map((mode) => (
+                <Tooltip key={mode.id}>
+                  <TooltipTrigger asChild>
+                    <button onClick={() => setViewMode(mode.id as ViewMode)} className={cn("px-2 lg:px-4 py-1 rounded-md text-[10px] lg:text-[11px] font-black uppercase tracking-widest transition-all flex items-center gap-1 lg:gap-2", viewMode === mode.id ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                      <mode.icon className="h-3 w-3 lg:h-3.5 lg:w-3.5" /><span className="hidden sm:inline">{mode.label}</span>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{mode.tip}</p>
+                  </TooltipContent>
+                </Tooltip>
               ))}
             </div>
             <Separator orientation="vertical" className="h-8 hidden md:block" />

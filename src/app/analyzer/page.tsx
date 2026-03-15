@@ -36,11 +36,13 @@ import {
   Send,
   User as UserIcon,
   Bot,
-  BarChart3
+  BarChart3,
+  Info
 } from "lucide-react"
 import { askCareerCoach, type CareerCoachOutput } from "@/ai/flows/ai-career-coach"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 const TARGET_CAREERS = [
   "Frontend Architect",
@@ -337,28 +339,51 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
                   accept=".txt,.md" 
                   onChange={handleFileImport} 
                 />
-                <Button 
-                  variant="outline" 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="h-20 flex flex-col gap-2 rounded-2xl border-slate-200 hover:border-primary hover:bg-primary/5 group transition-all"
-                >
-                  <FileUp className="h-5 w-5 text-slate-400 group-hover:text-primary" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Import CV</span>
-                </Button>
-                <Button 
-                  variant="outline" 
-                  disabled={syncing}
-                  onClick={handleSyncHistory}
-                  className="h-20 flex flex-col gap-2 rounded-2xl border-slate-200 hover:border-primary hover:bg-primary/5 group transition-all"
-                >
-                  {syncing ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <Database className="h-5 w-5 text-slate-400 group-hover:text-primary" />}
-                  <span className="text-[10px] font-black uppercase tracking-widest">{syncing ? "Syncing..." : "Sync History"}</span>
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button 
+                      variant="outline" 
+                      onClick={() => fileInputRef.current?.click()}
+                      className="h-20 flex flex-col gap-2 rounded-2xl border-slate-200 hover:border-primary hover:bg-primary/5 group transition-all"
+                    >
+                      <FileUp className="h-5 w-5 text-slate-400 group-hover:text-primary" />
+                      <span className="text-[10px] font-black uppercase tracking-widest">Import CV</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Load an existing resume or markdown file to bootstrap your profile.</p>
+                  </TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button 
+                      variant="outline" 
+                      disabled={syncing}
+                      onClick={handleSyncHistory}
+                      className="h-20 flex flex-col gap-2 rounded-2xl border-slate-200 hover:border-primary hover:bg-primary/5 group transition-all"
+                    >
+                      {syncing ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <Database className="h-5 w-5 text-slate-400 group-hover:text-primary" />}
+                      <span className="text-[10px] font-black uppercase tracking-widest">{syncing ? "Syncing..." : "Sync History"}</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Aggregates all your work logs and projects into one text block for the AI to analyze.</p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
 
               <div className="space-y-4 p-4 rounded-2xl bg-slate-900 text-white">
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
                   <Github className="h-3.5 w-3.5" /> GitHub Analyzer
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3 w-3 text-slate-600 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>The AI will scan your repository metadata to extract frameworks, languages, and project narratives.</p>
+                    </TooltipContent>
+                  </Tooltip>
                 </div>
                 <div className="flex gap-2">
                   <Input 
@@ -379,9 +404,19 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
               </div>
 
               <div className="space-y-3">
-                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                  <Rocket className="h-3 w-3 text-indigo-500" /> Target Career Objective
-                </Label>
+                <div className="flex items-center gap-2">
+                  <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                    <Rocket className="h-3 w-3 text-indigo-500" /> Target Career Objective
+                  </Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3 w-3 text-slate-300 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Used to calculate "Skill Gaps" and logical "Next Target" roles.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
                 <Select value={targetCareer} onValueChange={setTargetCareer}>
                   <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200">
                     <SelectValue placeholder="Target Career Path" />
@@ -539,18 +574,35 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
                   <div className="h-1 w-8 bg-primary rounded-full" />
                   <h2 className="text-2xl font-black uppercase tracking-tight text-slate-900">Career Intelligence</h2>
                 </div>
-                <Button variant="outline" size="sm" onClick={handleApplyToProfile} className="text-[10px] font-black uppercase tracking-widest border-primary/20 hover:bg-primary/5 text-primary">
-                  <Plus className="h-3 w-3 mr-2" /> Apply to Profile
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="sm" onClick={handleApplyToProfile} className="text-[10px] font-black uppercase tracking-widest border-primary/20 hover:bg-primary/5 text-primary">
+                      <Plus className="h-3 w-3 mr-2" /> Apply to Profile
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Save the extracted projects and skills to your Resolyn professional records.</p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
 
               {/* Developer Score Card */}
               <div className="grid grid-cols-2 gap-6">
                 <Card className="glass-card border-indigo-200 bg-indigo-50/10">
                   <CardContent className="pt-6">
-                    <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2 flex items-center gap-2">
-                      <BarChart3 className="h-3 w-3" /> Developer Score
-                    </p>
+                    <div className="flex items-center gap-2 mb-2">
+                      <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest flex items-center gap-2">
+                        <BarChart3 className="h-3 w-3" /> Developer Score
+                      </p>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-3 w-3 text-indigo-300 cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>A multi-domain assessment of your technical depth based on the provided history and GitHub patterns.</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
                     <div className="flex items-end gap-2">
                       <span className="text-6xl font-black tracking-tighter text-indigo-600 leading-none">{insights.overallRating}</span>
                       <span className="text-xl font-black text-slate-300 mb-1">/ 100</span>

@@ -3,10 +3,11 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, Briefcase, History, Wand2, ChevronRight, Loader2, Sparkles } from "lucide-react"
+import { Plus, Briefcase, History, Wand2, ChevronRight, Loader2, Sparkles, Info } from "lucide-react"
 import Link from "next/link"
 import { getLogs, getProjects } from "@/lib/store"
 import { WorkLog, Project } from "@/lib/types"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 export default function Dashboard() {
   const [logs, setLogs] = useState<WorkLog[]>([])
@@ -39,16 +40,31 @@ export default function Dashboard() {
           <p className="text-slate-500 text-sm italic">Capture the small updates that build a professional legacy.</p>
         </div>
         <div className="flex flex-wrap gap-2 md:gap-3">
-          <Button asChild variant="outline" className="flex-1 md:flex-none border-slate-200 hover:bg-slate-50">
-            <Link href="/logs">
-              <Plus className="mr-2 h-4 w-4 text-indigo-500" /> Add Log
-            </Link>
-          </Button>
-          <Button asChild className="flex-1 md:flex-none brand-gradient hover:opacity-90 text-white font-bold shadow-lg shadow-indigo-500/20">
-            <Link href="/generator">
-              <Wand2 className="mr-2 h-4 w-4" /> Generate CV
-            </Link>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button asChild variant="outline" className="flex-1 md:flex-none border-slate-200 hover:bg-slate-50">
+                <Link href="/logs">
+                  <Plus className="mr-2 h-4 w-4 text-indigo-500" /> Add Log
+                </Link>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Capture a small update or daily win to prevent "Professional Amnesia".</p>
+            </TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button asChild className="flex-1 md:flex-none brand-gradient hover:opacity-90 text-white font-bold shadow-lg shadow-indigo-500/20">
+                <Link href="/generator">
+                  <Wand2 className="mr-2 h-4 w-4" /> Generate CV
+                </Link>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Turn your history into a tailored resume for a specific job description.</p>
+            </TooltipContent>
+          </Tooltip>
         </div>
       </header>
 
@@ -60,10 +76,20 @@ export default function Dashboard() {
         <div className="grid gap-8 md:gap-12">
           <section className="space-y-6">
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-xl md:text-2xl font-black tracking-tight flex items-center gap-2">
-                <History className="h-5 w-5 text-slate-400" />
-                Recent Work Logs
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-headline text-xl md:text-2xl font-black tracking-tight flex items-center gap-2">
+                  <History className="h-5 w-5 text-slate-400" />
+                  Recent Work Logs
+                </h2>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-4 w-4 text-slate-300 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    <p>Your professional journal. Tiny daily updates here provide the "high-signal" context AI needs to build your CV.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <Button asChild variant="link" className="text-indigo-600 font-bold hover:text-indigo-500">
                 <Link href="/logs" className="flex items-center gap-1 text-sm">
                   View All <ChevronRight className="h-3 w-3" />
@@ -104,10 +130,20 @@ export default function Dashboard() {
 
           <section className="space-y-8">
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-xl md:text-2xl font-black tracking-tight flex items-center gap-2">
-                <Briefcase className="h-5 w-5 text-slate-400" />
-                Strategic Projects
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-headline text-xl md:text-2xl font-black tracking-tight flex items-center gap-2">
+                  <Briefcase className="h-5 w-5 text-slate-400" />
+                  Strategic Projects
+                </h2>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-4 w-4 text-slate-300 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    <p>Cohesive professional work units. The AI helps group your scattered logs into these high-fidelity "Artifacts".</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <Button asChild variant="link" className="text-indigo-600 font-bold hover:text-indigo-500">
                 <Link href="/projects" className="flex items-center gap-1 text-sm">
                   Manage <ChevronRight className="h-3 w-3" />
@@ -154,7 +190,7 @@ export default function Dashboard() {
                   <div className="h-10 w-10 rounded-full bg-slate-100 flex items-center justify-center mb-3 group-hover:brand-gradient transition-all">
                     <Plus className="h-6 w-6 text-slate-400 group-hover:text-white transition-colors" />
                   </div>
-                  <span className="text-xs md:text-sm font-bold text-slate-400 group-hover:text-slate-600">New Project</span>
+                  <span className="text-xs md:sm font-bold text-slate-400 group-hover:text-slate-600">New Project</span>
                 </Card>
               </Link>
             </div>

@@ -12,9 +12,10 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { getLogs, saveLog, getProjects, createAIJob, getAIJob } from "@/lib/store"
 import { WorkLog, Project } from "@/lib/types"
-import { History, Wand2, Loader2, Sparkles, Plus, X, Clock } from "lucide-react"
+import { History, Wand2, Loader2, Sparkles, Plus, X, Clock, Info } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 export default function LogsPage() {
   const supabase = useSupabaseClient()
@@ -185,7 +186,17 @@ export default function LogsPage() {
       <Card className="glass-card bg-primary/5 overflow-hidden border-primary/10">
         <CardContent className="pt-8 space-y-8">
           <div className="space-y-3">
-            <Label htmlFor="content" className="text-sm font-black uppercase tracking-widest text-slate-400">What did you work on today?</Label>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="content" className="text-sm font-black uppercase tracking-widest text-slate-400">What did you work on today?</Label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-3.5 w-3.5 text-slate-300 cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Be specific. "Fixed bug" is weak. "Optimized API response time by 40% using Redis" is world-class.</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
             <Textarea 
               id="content"
               placeholder="e.g., Improved the AI job queue stability by reducing payload sizes..."
@@ -197,7 +208,17 @@ export default function LogsPage() {
 
           <div className="grid gap-8 md:grid-cols-2">
             <div className="space-y-3">
-              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Strategic Project (optional)</Label>
+              <div className="flex items-center gap-2">
+                <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Strategic Project (optional)</Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3 w-3 text-slate-300 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Link this log to an existing Artifact to build its narrative automatically.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <Select value={projectId} onValueChange={setProjectId}>
                 <SelectTrigger className="bg-white h-12 border-slate-200">
                   <SelectValue placeholder="Select Project" />
@@ -239,15 +260,22 @@ export default function LogsPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t border-primary/10">
-            <Button 
-              variant="ghost" 
-              onClick={handleAnalyze} 
-              disabled={analyzing || logs.length === 0} 
-              className="text-primary font-black uppercase tracking-widest text-[10px] hover:bg-primary/5 w-full sm:w-auto"
-            >
-              {analyzing ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-2 h-3.5 w-3.5" />}
-              {analyzing ? "AI Analyzing..." : "Analyze Patterns"}
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  onClick={handleAnalyze} 
+                  disabled={analyzing || logs.length === 0} 
+                  className="text-primary font-black uppercase tracking-widest text-[10px] hover:bg-primary/5 w-full sm:w-auto"
+                >
+                  {analyzing ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-2 h-3.5 w-3.5" />}
+                  {analyzing ? "AI Analyzing..." : "Analyze Patterns"}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>The AI will scan your history to suggest cohesive projects and groupings.</p>
+              </TooltipContent>
+            </Tooltip>
             <Button onClick={handleSave} size="lg" className="brand-gradient hover:opacity-90 min-w-[180px] font-black uppercase tracking-widest text-xs text-white shadow-xl shadow-indigo-500/20 w-full sm:w-auto">
               Save Log
             </Button>

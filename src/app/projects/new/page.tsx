@@ -44,6 +44,7 @@ import {
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 const PROJECT_TYPES: ProjectType[] = [
   'Software Development',
@@ -238,9 +239,19 @@ export default function NewProjectPage() {
           <form onSubmit={handleSubmit} className="space-y-10">
             <div className="grid gap-8 md:grid-cols-2">
               <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                  <Box className="h-3 w-3" /> Artifact Type
-                </Label>
+                <div className="flex items-center gap-2">
+                  <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                    <Box className="h-3 w-3" /> Artifact Type
+                  </Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3 w-3 text-slate-300 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Evolving from "Project" to "Artifact" allows Resolyn to support any professional work unit, not just code.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
                 <Select value={formData.type} onValueChange={(v: ProjectType) => setFormData({ ...formData, type: v })}>
                   <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl">
                     <SelectValue placeholder="Select Type" />
@@ -254,9 +265,19 @@ export default function NewProjectPage() {
               </div>
 
               <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                  <Briefcase className="h-3 w-3" /> Strategic Context
-                </Label>
+                <div className="flex items-center gap-2">
+                  <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                    <Briefcase className="h-3 w-3" /> Strategic Context
+                  </Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3 w-3 text-slate-300 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Helps the AI understand the level of responsibility and ownership (e.g. Freelance vs Employment).</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
                 <Select value={formData.context} onValueChange={(v: ProjectContext) => setFormData({ ...formData, context: v })}>
                   <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl">
                     <SelectValue placeholder="Select Context" />
@@ -326,9 +347,19 @@ export default function NewProjectPage() {
             </div>
 
             <div className="space-y-4">
-              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                <UserCircle className="h-3 w-3" /> Professional Roles *
-              </Label>
+              <div className="flex items-center gap-2">
+                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                  <UserCircle className="h-3 w-3" /> Professional Roles *
+                </Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3 w-3 text-slate-300 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Select multiple roles if you multi-tasked (e.g. Lead Developer + UI Designer).</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {AVAILABLE_ROLES.map(role => (
                   <button
@@ -398,9 +429,19 @@ export default function NewProjectPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="impactResults" className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400 flex items-center gap-2">
-                  <TrendingUp className="h-3.5 w-3.5" /> Impact / Outcome (Critical)
-                </Label>
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="impactResults" className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400 flex items-center gap-2">
+                    <TrendingUp className="h-3.5 w-3.5" /> Impact / Outcome (Critical)
+                  </Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3 w-3 text-indigo-300 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Quantifiable results (e.g. "Saved 20% time") enable the AI to generate world-class CV achievements.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
                 <Textarea 
                   id="impactResults" 
                   placeholder={`e.g.,\n- Moderated 10k members community and reduced spam by 60%\n- Built dashboard used by 2k+ users reducing load time by 40%\n- Onboarded 300+ new community contributors`} 
@@ -408,7 +449,6 @@ export default function NewProjectPage() {
                   onChange={(e) => setFormData({ ...formData, impactResults: e.target.value })}
                   className="bg-white border-slate-200 min-h-[120px] rounded-xl focus:ring-indigo-500/20 text-sm font-medium"
                 />
-                <p className="text-[10px] text-slate-400 italic">Quantifiable results enable the AI to generate world-class CV achievements.</p>
               </div>
             </div>
 

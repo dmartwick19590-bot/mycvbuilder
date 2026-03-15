@@ -67,9 +67,11 @@ import {
   LayoutGrid,
   MapPin,
   Clock,
-  RotateCcw
+  RotateCcw,
+  Info
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 const SKILL_CATEGORIES: SkillCategory[] = [
   'Frontend', 'Backend', 'Mobile', 'Database', 'DevOps', 'Tools', 'Soft Skills', 'Other'
@@ -387,7 +389,20 @@ export default function ProfilePage() {
                 <div className="space-y-2"><Label className="flex items-center gap-2"><Github className="h-3 w-3" /> GitHub</Label><Input value={profile.github || ""} onChange={e => setProfile({...profile, github: e.target.value})} className="bg-background/50" /></div>
                 <div className="space-y-2"><Label className="flex items-center gap-2"><Globe className="h-3 w-3" /> Website</Label><Input value={profile.website || ""} onChange={e => setProfile({...profile, website: e.target.value})} className="bg-background/50" /></div>
               </div>
-              <div className="space-y-2"><Label>Professional Summary (AI will refine if left blank)</Label><Textarea value={profile.summary || ""} onChange={e => setProfile({...profile, summary: e.target.value})} className="min-h-[120px] bg-background/50" placeholder="A short 2-3 sentence introduction..." /></div>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Label>Professional Summary (AI will refine if left blank)</Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3.5 w-3.5 text-slate-300 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>The first sentence should position you as your "Target Role." Keep it punchy.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <Textarea value={profile.summary || ""} onChange={e => setProfile({...profile, summary: e.target.value})} className="min-h-[120px] bg-background/50" placeholder="A short 2-3 sentence introduction..." />
+              </div>
               <div className="pt-6 flex justify-end"><Button onClick={handleSaveProfile} className="bg-primary"><Save className="mr-2 h-4 w-4" /> Save Profile</Button></div>
             </CardContent>
           </Card>
@@ -438,29 +453,36 @@ export default function ProfilePage() {
                       </CardDescription>
                     </div>
                     <div className="flex gap-2">
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        onClick={() => handleRefineExperience(exp, hasAchievements)} 
-                        disabled={!!isRefining} 
-                        className={cn(
-                          "border-primary/20 text-primary hover:bg-primary/5 min-w-[140px]",
-                          hasAchievements && "bg-primary/5 border-primary/40",
-                          processingThis && "border-indigo-500 animate-pulse"
-                        )}
-                      >
-                        {processingThis ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                            {jobStatus === 'pending' ? "Queuing..." : "Generating achievements..."}
-                          </>
-                        ) : (
-                          <>
-                            {hasAchievements ? <RotateCcw className="h-4 w-4 mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
-                            {hasAchievements ? "Regenerate" : "Refine Bullets"}
-                          </>
-                        )}
-                      </Button>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => handleRefineExperience(exp, hasAchievements)} 
+                            disabled={!!isRefining} 
+                            className={cn(
+                              "border-primary/20 text-primary hover:bg-primary/5 min-w-[140px]",
+                              hasAchievements && "bg-primary/5 border-primary/40",
+                              processingThis && "border-indigo-500 animate-pulse"
+                            )}
+                          >
+                            {processingThis ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                {jobStatus === 'pending' ? "Queuing..." : "Generating achievements..."}
+                              </>
+                            ) : (
+                              <>
+                                {hasAchievements ? <RotateCcw className="h-4 w-4 mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
+                                {hasAchievements ? "Regenerate" : "Refine Bullets"}
+                              </>
+                            )}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Uses AI to transform your description into 3 high-impact achievement statements.</p>
+                        </TooltipContent>
+                      </Tooltip>
                       <Button variant="ghost" size="icon" onClick={() => { deleteWorkExperience(exp.id); setExperiences(experiences.filter(e => e.id !== exp.id)) }} className="text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   </CardHeader>
