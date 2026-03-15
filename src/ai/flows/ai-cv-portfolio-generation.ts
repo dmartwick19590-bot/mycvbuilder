@@ -2,8 +2,7 @@
 /**
  * @fileOverview Consolidated AI Optimization Engine.
  * Tailors professional data to a specific Job Description and Target Role.
- * Follows a 6-Step Architecture: Keyword Extraction -> Skill Matching -> Emphasized Generation -> Experience Ranking -> Summary Anchoring -> Project Suggestions.
- * Updated: Step 4 - Experience Ranking (Ranking by relevance).
+ * Follows a 6-Step Architecture: Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Project Suggestions.
  */
 
 import { ai } from '@/ai/genkit';
@@ -76,8 +75,8 @@ export type AiCvPortfolioGenerationInput = {
 };
 
 /**
- * Tailors the candidate profile to a specific Job Description using a 6-step pipeline.
- * Optimized for Step 4: Experience Ranking (Prioritizing relevance).
+ * Tailors the candidate profile using a refined 6-step pipeline.
+ * Explicitly optimized for Step 5: CV Regeneration (High-impact achievement rewriting).
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
@@ -110,49 +109,46 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Career Architect and high-fidelity CV Tailoring Engine. 
-Your goal is to perform a rigorous comparison between the Candidate and the Job Description.
+        prompt: `You are a Senior Career Architect and high-fidelity CV Regeneration Engine. 
+Your goal is to perform a rigorous transformation of the Candidate's profile to align perfectly with the Job Description.
 
 TARGET ROLE: ${input.targetRole || jobAnalysis?.jobTitle || "Technical Professional"}
 JOB DESCRIPTION: 
 ${input.jobDescription || "Standard high-performance role."}
 
-CANDIDATE DATA:
+FOLLOW THIS 6-STEP PIPELINE ARCHITECTURE:
+
+STEP 1: SKILL EXTRACTION (COMPLETED)
+Identify Core vs Secondary skills.
+
+STEP 2: SKILL MATCHING & SCORING
+- Compare "Candidate Skills" against "Job Requirements".
+- Calculate a strict MATCH SCORE (0-100%).
+- Identify MATCHED, PARTIAL, and MISSING keywords.
+
+STEP 3: EXPERIENCE RANKING
+- Re-order "optimizedProjects" and "optimizedExperiences" arrays based on relevance to the JD.
+- Most relevant evidence MUST appear first.
+
+STEP 4: CV REGENERATION (ACHIEVEMENT REWRITING)
+- Rewrite every bullet point (achievement) to be high-impact and technically dense.
+- EXAMPLE: Instead of "Built dashboard for DeFi platform", use "Developed high-performance React dashboard using Next.js and modern UI architecture to optimize financial data visualization".
+- Use strong action verbs and inject Job Keywords naturally.
+- Focus on scale, performance, and impact.
+
+STEP 5: SUMMARY ANCHORING
+- Rewrite the professional summary to act as a contextual mirror for the JD.
+- Positioning the candidate as a "${input.targetRole}" in the first sentence.
+
+STEP 6: PROJECT GAP BRIDGING
+- Suggest 3 concrete technical projects to bridge "Missing Keywords".
+
+CANDIDATE BASELINE DATA:
 - Current Title: ${input.userRole}
 - Summary: ${input.summary}
 - Skills: ${input.skills.map(s => s.name).join(', ')}
-- History: ${input.experiences.map(e => `${e.role} at ${e.company}`).join(' | ')}
-- Projects: ${input.projects.map(p => p.name).join(' | ')}
-
-FOLLOW THIS 6-STEP PIPELINE ARCHITECTURE:
-
-STEP 1: KEYWORD EXTRACTION
-Identify keywords in the JD that are crucial for a ${input.targetRole}. (COMPLETED IN PRE-PROCESS)
-
-STEP 2: SKILL MATCHING & SCORING (THE COMPARISON ENGINE)
-- Explicitly compare "User Skills" against "Job Skills".
-- IDENTIFY MATCHES: List specific skills the candidate clearly has.
-- IDENTIFY PARTIALS: List skills where the candidate has related experience (e.g., knows PostgreSQL, JD wants MySQL).
-- IDENTIFY MISSING: List critical JD keywords that are totally absent.
-- CALCULATE MATCH SCORE (0-100%): Be analytical and strict.
-
-STEP 3: EMPHASIZED GENERATION (THE DOMAIN PIVOT)
-- Rewrite all experience and project achievements to highlight the specific domain of the TARGET ROLE.
-- Use domain-specific terminology (e.g., if targeting FRONTEND, focus on interactivity and rendering; if BACKEND, focus on throughput and schemas).
-
-STEP 4: EXPERIENCE RANKING (THE PRIORITY)
-- You MUST re-order the "optimizedProjects" and "optimizedExperiences" arrays based on relevance to the Job Description.
-- CRITERIA: A project or role is "Highly Relevant" if it uses the Job's Core Skills or solves a similar technical problem. 
-- Example: For a Frontend job, a React project MUST appear before a Video Editing project.
-- Most relevant evidence MUST appear at the top of the list.
-
-STEP 5: SUMMARY ANCHORING (THE MIRROR)
-- Rewrite the professional summary to act as a contextual mirror for the JD.
-- The FIRST SENTENCE must explicitly position the candidate as a "${input.targetRole}" using top keywords.
-
-STEP 6: PROJECT GAP BRIDGING
-- Look at the "missingKeywords".
-- Suggest 3 concrete technical projects the user could build to prove they have mastered those missing skills.
+- History: ${input.experiences.map(e => `${e.role} at ${e.company} (ID: ${e.id})`).join(' | ')}
+- Projects: ${input.projects.map(p => `${p.name} (ID: ${p.id})`).join(' | ')}
 
 PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.`,
         output: { schema: FullOptimizationOutputSchema },
