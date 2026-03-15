@@ -1,4 +1,4 @@
-["use client"
+"use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
 import { 
@@ -638,4 +638,3 @@ export default function GeneratorPage() {
     </div>
   )
 }
-"]
