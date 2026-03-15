@@ -322,11 +322,11 @@ export default function GeneratorPage() {
 
         <ScrollArea className="flex-1">
           <div className="p-6 space-y-8 pb-20">
-            {/* AI Analysis Breakdown - Updated for Pipeline Feedback */}
+            {/* AI Analysis Breakdown - Updated for Step 2 Comparison */}
             {optimizedData && (
               <section className="space-y-4 animate-in fade-in slide-in-from-top-4">
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary">
-                  <Activity className="h-3.5 w-3.5" /> Pipeline Analysis
+                  <Activity className="h-3.5 w-3.5" /> Tailoring Intelligence
                 </div>
                 
                 {/* Step 1: Job Skill Map visualization */}
@@ -350,22 +350,15 @@ export default function GeneratorPage() {
                           ))}
                         </div>
                       </div>
-                      <div className="space-y-2">
-                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Secondary / Tools</p>
-                        <div className="flex flex-wrap gap-1">
-                          {optimizedData.jobAnalysis.secondarySkills.map((s: string, i: number) => (
-                            <span key={i} className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">{s}</span>
-                          ))}
-                        </div>
-                      </div>
                     </CardContent>
                   </Card>
                 )}
 
+                {/* Step 2: Comparison Dashboard */}
                 <Card className="border-primary/20 bg-primary/5 overflow-hidden shadow-sm">
                   <CardHeader className="p-4 pb-2">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">ATS Match Score</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Step 2: ATS Match Score</span>
                       <span className="text-xl font-black text-primary">{optimizedData.matchScore}%</span>
                     </div>
                     <Progress value={optimizedData.matchScore} className="h-1.5 bg-primary/10" />
@@ -373,7 +366,7 @@ export default function GeneratorPage() {
                   <CardContent className="p-4 pt-4 space-y-6">
                     <div className="space-y-3">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <CheckCircle2 className="h-3 w-3 text-green-500" /> Detected Skills (Matched)
+                        <CheckCircle2 className="h-3 w-3 text-green-500" /> Detected Skills (Match)
                       </h4>
                       <div className="flex flex-wrap gap-1.5">
                         {optimizedData.matchedKeywords?.map((kw: string, i: number) => (
@@ -381,6 +374,20 @@ export default function GeneratorPage() {
                         ))}
                       </div>
                     </div>
+
+                    {optimizedData.partialKeywords && optimizedData.partialKeywords.length > 0 && (
+                      <div className="space-y-3">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                          <Sparkles className="h-3 w-3 text-indigo-500" /> Partial Matches
+                        </h4>
+                        <div className="flex flex-wrap gap-1.5">
+                          {optimizedData.partialKeywords.map((kw: string, i: number) => (
+                            <span key={i} className="text-[9px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">{kw}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="space-y-3">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
                         <XCircle className="h-3 w-3 text-amber-500" /> Missing Skills (JD Specific)
@@ -554,7 +561,7 @@ export default function GeneratorPage() {
                       {jobStatus === 'pending' ? "Queuing Pipeline" : "AI Tailoring..."}
                     </h3>
                     <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">
-                      {jobStatus === 'processing' ? "Executing Match Architecture: Extracting keywords and ranking experience…" : "Preparing the neural engine…"}
+                      {jobStatus === 'processing' ? "Executing Match Architecture: Comparing your profile with the job skill map…" : "Preparing the neural engine…"}
                     </p>
                   </div>
                 </div>

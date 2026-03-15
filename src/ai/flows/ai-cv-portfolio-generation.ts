@@ -44,6 +44,7 @@ const FullOptimizationOutputSchema = z.object({
   matchScore: z.number().min(0).max(100),
   matchedKeywords: z.array(z.string()).describe("Keywords extracted from JD found in both CV and Job Description"),
   missingKeywords: z.array(z.string()).describe("High-priority keywords extracted from JD missing in CV"),
+  partialKeywords: z.array(z.string()).optional().describe("Keywords where the candidate has related experience but not a direct match"),
   improvementSuggestions: z.array(z.string()),
   markdownContent: z.string(),
   jobAnalysis: z.any().optional().describe("Step 1 results: Job Skill Map"),
@@ -110,9 +111,12 @@ FOLLOW THIS 4-STEP PIPELINE ARCHITECTURE:
 STEP 1: KEYWORD EXTRACTION (Complete)
 Refer to the Job Skill Map above.
 
-STEP 2: SKILL MATCHING
-Compare the extracted JD keywords against the candidate's skills and achievements. 
-Populate "matchedKeywords" and "missingKeywords" based on this analytical delta.
+STEP 2: SKILL MATCHING (COMPARISON LAYER)
+- Compare the "Job Skill Map" requirements against the candidate's entire professional history (Skills, Experience, and Projects).
+- IDENTIFY MATCHES: Direct alignment between profile and JD keywords.
+- IDENTIFY PARTIALS: Candidate has related experience (e.g., they know "React" which is a partial for a role asking for "Frontend Architecture", or they know "PostgreSQL" which matches "Database design").
+- IDENTIFY MISSING: Required keywords from JD that are explicitly absent from the profile.
+- CALCULATE MATCH SCORE: Provide an honest ATS Match Score (0-100%) based on this analytical delta. Be strict.
 
 STEP 3: EXPERIENCE RANKING
 Re-order the experiences and projects. The items that demonstrate the HIGHEST DENSITY of "matchedKeywords" and "coreSkills" must appear first. 
