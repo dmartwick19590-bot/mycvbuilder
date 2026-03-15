@@ -36,6 +36,9 @@ const CareerAnalyzerOutputSchema = z.object({
     ai: z.number().min(0).max(100),
     uiux: z.number().min(0).max(100)
   }).describe("Weighted proficiency scores (0-100) for core domains."),
+  careerLevel: z.string().describe("Estimated seniority level (e.g., Junior, Mid-Level, Senior, Lead)."),
+  estimatedYearsOfExperience: z.string().describe("Estimated total years of professional experience."),
+  nextCareerStep: z.string().describe("The logical next professional level or role to aim for."),
   strengths: z.array(z.string()).describe("Key professional strengths and unique selling points."),
   weaknesses: z.array(z.string()).describe("Areas where the profile lacks detail or impact."),
   skillGaps: z.array(z.string()).describe("Recommended skills to learn based on industry trends."),
@@ -59,20 +62,20 @@ export async function analyzeCareer(input: CareerAnalyzerInput): Promise<CareerA
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Executive Talent Architect. Your task is to process raw professional data through three distinct layers:
+        prompt: `You are a Senior Executive Talent Architect. Your task is to process raw professional data through four distinct layers:
 
 LAYER 1: FOUNDATION EXTRACTION
 - Parse the input into structured entities: Name, Email, Skills, Experience, Projects, Education, and Tools.
 
 LAYER 2: DOMAIN SCORING
-- Evaluate the candidate's proficiency (0-100) in these 5 categories based on their projects and history:
-  1. Frontend (React, Next.js, CSS, etc.)
-  2. Backend (Node, DBs, APIs, Auth, etc.)
-  3. DevOps (Docker, CI/CD, Cloud, Scaling)
-  4. AI (GenAI, LLMs, Vector DBs, Prompting)
-  5. UI/UX (Design systems, Accessibility, Visual polish)
+- Evaluate the candidate's proficiency (0-100) in these 5 categories: Frontend, Backend, DevOps, AI, and UI/UX.
 
-LAYER 3: CAREER INTELLIGENCE
+LAYER 3: LEVEL DETECTION
+- Estimate total Years of Experience.
+- Determine Current Career Level (Junior, Mid-Level, Senior, Staff, Lead).
+- Identify the logical Next Career Step.
+
+LAYER 4: CAREER INTELLIGENCE
 Analyze the Foundation to provide deep strategic insights:
 1. STRENGTHS: Identify 3-5 core professional strengths.
 2. WEAKNESSES: Identify critical areas where the profile lacks detail or evidence of success.

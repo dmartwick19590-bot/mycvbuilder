@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { createAIJob, getAIJob, getProjects, getWorkExperience, getProfile } from "@/lib/store"
+import { createAIJob, getAIJob, getLogs, getProjects, getWorkExperience, getProfile } from "@/lib/store"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -27,7 +27,8 @@ import {
   Database,
   Code,
   Layers,
-  Activity
+  Activity,
+  History
 } from "lucide-react"
 import { processCareerAnalysisJob } from "@/ai/flows/ai-career-analyzer"
 import { useToast } from "@/hooks/use-toast"
@@ -114,13 +115,14 @@ export default function CareerAnalyzerPage() {
   const handleGitHubSync = async () => {
     setSyncing(true)
     try {
-      const [projects, experiences, profile] = await Promise.all([
+      const [projects, experiences, profile, logs] = await Promise.all([
         getProjects(),
         getWorkExperience(),
-        getProfile()
+        getProfile(),
+        getLogs()
       ])
 
-      if (projects.length === 0 && experiences.length === 0) {
+      if (projects.length === 0 && experiences.length === 0 && logs.length === 0) {
         toast({ 
           title: "No Data Found", 
           description: "Capture some logs or projects first to sync professional context.",
@@ -140,6 +142,9 @@ ${experiences.map(e => `- ${e.role} at ${e.company} (${e.startDate} - ${e.endDat
 
 PROJECTS & ACHIEVEMENTS:
 ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  Role: ${p.role}`).join('\n')}
+
+RECENT WORK LOGS:
+${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
       `.trim()
 
       setRawData(context)
@@ -281,6 +286,29 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
                   </CardContent>
                 </Card>
               </div>
+
+              {/* Career Level Detection Card */}
+              <Card className="glass-card border-primary/20 bg-primary/5 overflow-hidden">
+                <CardContent className="p-6">
+                  <div className="grid gap-6 md:grid-cols-3">
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Career Level</p>
+                      <p className="text-lg font-black text-primary uppercase tracking-tight">{insights.careerLevel || "Detecting..."}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Experience</p>
+                      <p className="text-lg font-black text-slate-900 tracking-tight">{insights.estimatedYearsOfExperience || "N/A"}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Next Target Level</p>
+                      <div className="flex items-center gap-2">
+                        <TrendingUp className="h-4 w-4 text-green-500" />
+                        <p className="text-lg font-black text-slate-900 tracking-tight">{insights.nextCareerStep || "Senior Level"}</p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
 
               {/* Domain Proficiency Visualization */}
               {insights.domainProficiency && (
