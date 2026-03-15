@@ -41,7 +41,8 @@ const CareerAnalyzerOutputSchema = z.object({
     backend: z.number().min(0).max(100),
     devops: z.number().min(0).max(100),
     ai: z.number().min(0).max(100),
-    uiux: z.number().min(0).max(100)
+    uiux: z.number().min(0).max(100),
+    systemDesign: z.number().min(0).max(100)
   }).describe("Weighted proficiency scores (0-100) for core domains."),
   careerLevel: z.string().describe("Estimated seniority level (e.g., Junior, Mid-Level, Senior, Lead)."),
   estimatedYearsOfExperience: z.string().describe("Estimated total years of professional experience."),
@@ -53,7 +54,7 @@ const CareerAnalyzerOutputSchema = z.object({
     title: z.string(),
     reason: z.string()
   })).describe("Potential career pivot or growth path suggestions."),
-  overallRating: z.number().min(1).max(10).describe("Professional impact score out of 10."),
+  overallRating: z.number().min(1).max(100).describe("Overall Developer Score out of 100."),
   recommendedCvStyle: z.enum(["Minimal", "Developer", "Executive", "Freelancer"]).describe("The optimal template style for this candidate."),
   styleJustification: z.string().describe("Why this CV style is recommended.")
 });
@@ -78,7 +79,7 @@ LAYER 1: FOUNDATION EXTRACTION
 - IF WORK LOGS ARE PROVIDED: Group individual log entries into coherent, named "Projects". For each project, generate 3 high-impact CV achievements using the X-Y-Z formula.
 
 LAYER 2: DOMAIN SCORING
-- Evaluate the candidate's proficiency (0-100) in these 5 categories: Frontend, Backend, DevOps, AI, and UI/UX.
+- Evaluate the candidate's proficiency (0-100) in these 6 categories: Frontend, Backend, DevOps, AI, UI/UX, and System Design.
 
 LAYER 3: LEVEL DETECTION
 - Estimate total Years of Experience.
@@ -93,7 +94,7 @@ Analyze the Foundation to provide deep strategic insights:
 4. CAREER SUGGESTIONS: Suggest 3 specific growth roles with justifications.
 
 ADDITIONAL METRICS:
-- Impact Rating (1-10).
+- Overall Developer Score (1-100). Be objective and strict. 100 is reserved for world-class technical leaders.
 - Recommended CV Style (Minimal, Developer, Executive, or Freelancer).
 
 TARGET CAREER OBJECTIVE: ${input.targetCareer || "General Career Growth"}

@@ -35,7 +35,8 @@ import {
   MessageSquare,
   Send,
   User as UserIcon,
-  Bot
+  Bot,
+  BarChart3
 } from "lucide-react"
 import { processCareerAnalysisJob } from "@/ai/flows/ai-career-analyzer"
 import { askCareerCoach, type CareerCoachOutput } from "@/ai/flows/ai-career-coach"
@@ -521,15 +522,19 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
                 </Button>
               </div>
 
+              {/* Developer Score Card */}
               <div className="grid grid-cols-2 gap-6">
-                <Card className="glass-card border-slate-200">
+                <Card className="glass-card border-indigo-200 bg-indigo-50/10">
                   <CardContent className="pt-6">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Impact Rating</p>
+                    <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                      <BarChart3 className="h-3 w-3" /> Developer Score
+                    </p>
                     <div className="flex items-end gap-2">
-                      <span className="text-5xl font-black tracking-tighter text-indigo-600">{insights.overallRating}</span>
-                      <span className="text-xl font-black text-slate-300 mb-1">/ 10</span>
+                      <span className="text-6xl font-black tracking-tighter text-indigo-600 leading-none">{insights.overallRating}</span>
+                      <span className="text-xl font-black text-slate-300 mb-1">/ 100</span>
                     </div>
-                    <Progress value={insights.overallRating * 10} className="h-1.5 mt-4 bg-indigo-50" />
+                    <Progress value={insights.overallRating} className="h-2 mt-4 bg-indigo-100" />
+                    <p className="text-[9px] font-bold text-slate-400 uppercase mt-2 italic">Based on multi-domain technical assessment</p>
                   </CardContent>
                 </Card>
                 <Card className="glass-card border-slate-200 bg-indigo-900 text-white">
@@ -538,6 +543,9 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
                     <div className="flex items-center gap-2 font-black uppercase tracking-tight text-xl">
                       <Layout className="h-5 w-5 text-primary" /> {insights.recommendedCvStyle || "Developer"}
                     </div>
+                    <p className="text-[10px] text-indigo-200/60 mt-4 leading-relaxed font-medium line-clamp-2">
+                      {insights.styleJustification}
+                    </p>
                   </CardContent>
                 </Card>
               </div>
@@ -567,7 +575,7 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
               {insights.domainProficiency && (
                 <section className="space-y-6">
                   <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                    <Activity className="h-4 w-4 text-indigo-500" /> Domain Proficiency
+                    <Activity className="h-4 w-4 text-indigo-500" /> Score Breakdown
                   </h3>
                   <Card className="glass-card border-slate-200">
                     <CardContent className="p-6 space-y-6">
@@ -575,13 +583,14 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
                         { label: 'Frontend', value: insights.domainProficiency.frontend, color: 'bg-blue-500' },
                         { label: 'Backend', value: insights.domainProficiency.backend, color: 'bg-indigo-500' },
                         { label: 'DevOps', value: insights.domainProficiency.devops, color: 'bg-cyan-500' },
-                        { label: 'AI', value: insights.domainProficiency.ai, color: 'bg-purple-500' },
-                        { label: 'UI/UX', value: insights.domainProficiency.uiux, color: 'bg-pink-500' }
+                        { label: 'AI & Data', value: insights.domainProficiency.ai, color: 'bg-purple-500' },
+                        { label: 'UI/UX Design', value: insights.domainProficiency.uiux, color: 'bg-pink-500' },
+                        { label: 'System Design', value: insights.domainProficiency.systemDesign, color: 'bg-emerald-500' }
                       ].map((domain) => (
                         <div key={domain.label} className="space-y-2">
                           <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-slate-500">
                             <span>{domain.label}</span>
-                            <span className="font-mono">{domain.value}%</span>
+                            <span className="font-mono">{domain.value}</span>
                           </div>
                           <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
                             <div className="h-full transition-all duration-1000" style={{ width: `${domain.value}%`, backgroundColor: domain.color }} />
@@ -699,7 +708,7 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
               <div className="space-y-2">
                 <h3 className="text-xl font-black uppercase tracking-tight text-slate-400">Intelligence Pending</h3>
                 <p className="text-sm text-slate-400 font-medium max-w-xs leading-relaxed italic">
-                  "Sync your professional journal to synthesize work logs into projects automatically."
+                  "Sync your professional journal to synthesize work logs into projects and reveal your Developer Score."
                 </p>
               </div>
             </div>
