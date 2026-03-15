@@ -26,7 +26,8 @@ import {
   Briefcase,
   Database,
   Code,
-  Layers
+  Layers,
+  Activity
 } from "lucide-react"
 import { processCareerAnalysisJob } from "@/ai/flows/ai-career-analyzer"
 import { useToast } from "@/hooks/use-toast"
@@ -258,7 +259,7 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
                 <h2 className="text-2xl font-black uppercase tracking-tight text-slate-900">Career Profile</h2>
               </div>
 
-              {/* Score Header */}
+              {/* Score & Style Header */}
               <div className="grid grid-cols-2 gap-6">
                 <Card className="glass-card border-slate-200">
                   <CardContent className="pt-6">
@@ -280,6 +281,39 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
                   </CardContent>
                 </Card>
               </div>
+
+              {/* Domain Proficiency Visualization */}
+              {insights.domainProficiency && (
+                <section className="space-y-6">
+                  <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-indigo-500" /> Domain Proficiency
+                  </h3>
+                  <Card className="glass-card border-slate-200">
+                    <CardContent className="p-6 space-y-6">
+                      {[
+                        { label: 'Frontend', value: insights.domainProficiency.frontend, color: 'bg-blue-500' },
+                        { label: 'Backend', value: insights.domainProficiency.backend, color: 'bg-indigo-500' },
+                        { label: 'DevOps', value: insights.domainProficiency.devops, color: 'bg-cyan-500' },
+                        { label: 'AI', value: insights.domainProficiency.ai, color: 'bg-purple-500' },
+                        { label: 'UI/UX', value: insights.domainProficiency.uiux, color: 'bg-pink-500' }
+                      ].map((domain) => (
+                        <div key={domain.label} className="space-y-2">
+                          <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-slate-500">
+                            <span>{domain.label}</span>
+                            <span className="font-mono">{domain.value}%</span>
+                          </div>
+                          <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                            <div 
+                              className={cn("h-full transition-all duration-1000", domain.color)} 
+                              style={{ width: `${domain.value}%` }} 
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                </section>
+              )}
 
               {/* Extraction Foundation */}
               {insights.extractedProfile && (

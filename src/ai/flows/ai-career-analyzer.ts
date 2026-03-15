@@ -2,7 +2,7 @@
 /**
  * @fileOverview AI Career Analyzer Agent.
  * Performs deep analysis of professional data to provide strategic career insights.
- * Includes Structured Profile Extraction and a Career Intelligence Layer.
+ * Includes Structured Profile Extraction, Career Intelligence Layer, and Domain Proficiency Scoring.
  */
 
 import { ai } from '@/ai/genkit';
@@ -29,6 +29,13 @@ const CareerAnalyzerOutputSchema = z.object({
     education: z.array(z.string()),
     tools: z.array(z.string())
   }).describe("The structured foundational data extracted from the input."),
+  domainProficiency: z.object({
+    frontend: z.number().min(0).max(100),
+    backend: z.number().min(0).max(100),
+    devops: z.number().min(0).max(100),
+    ai: z.number().min(0).max(100),
+    uiux: z.number().min(0).max(100)
+  }).describe("Weighted proficiency scores (0-100) for core domains."),
   strengths: z.array(z.string()).describe("Key professional strengths and unique selling points."),
   weaknesses: z.array(z.string()).describe("Areas where the profile lacks detail or impact."),
   skillGaps: z.array(z.string()).describe("Recommended skills to learn based on industry trends."),
@@ -52,21 +59,29 @@ export async function analyzeCareer(input: CareerAnalyzerInput): Promise<CareerA
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Executive Talent Architect. Your task is to process raw professional data through two distinct layers:
+        prompt: `You are a Senior Executive Talent Architect. Your task is to process raw professional data through three distinct layers:
 
 LAYER 1: FOUNDATION EXTRACTION
 - Parse the input into structured entities: Name, Email, Skills, Experience, Projects, Education, and Tools.
 
-LAYER 2: CAREER INTELLIGENCE
-Analyze the Foundation extracted in Layer 1 to provide deep strategic insights:
-1. STRENGTHS: Identify 3-5 core professional strengths and unique competitive advantages.
-2. WEAKNESSES: Identify critical areas where the profile lacks detail, impact, or evidence of success ("Professional Amnesia").
-3. SKILL GAPS: Recommend 3-5 high-demand skills to learn relative to current industry trends for the candidate's trajectory.
-4. CAREER SUGGESTIONS: Suggest 3 specific growth roles or career paths with brief justifications.
+LAYER 2: DOMAIN SCORING
+- Evaluate the candidate's proficiency (0-100) in these 5 categories based on their projects and history:
+  1. Frontend (React, Next.js, CSS, etc.)
+  2. Backend (Node, DBs, APIs, Auth, etc.)
+  3. DevOps (Docker, CI/CD, Cloud, Scaling)
+  4. AI (GenAI, LLMs, Vector DBs, Prompting)
+  5. UI/UX (Design systems, Accessibility, Visual polish)
+
+LAYER 3: CAREER INTELLIGENCE
+Analyze the Foundation to provide deep strategic insights:
+1. STRENGTHS: Identify 3-5 core professional strengths.
+2. WEAKNESSES: Identify critical areas where the profile lacks detail or evidence of success.
+3. SKILL GAPS: Recommend 3-5 high-priority technical skills to learn.
+4. CAREER SUGGESTIONS: Suggest 3 specific growth roles with justifications.
 
 ADDITIONAL METRICS:
-- Impact Rating (1-10) for current presentation.
-- Recommended CV Style (Minimal, Developer, Executive, or Freelancer) with justification.
+- Impact Rating (1-10).
+- Recommended CV Style (Minimal, Developer, Executive, or Freelancer).
 
 RAW PROFILE DATA:
 ${input.rawProfileData}`,
