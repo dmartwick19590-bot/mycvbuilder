@@ -87,8 +87,14 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         }
         toast({ title: "Synthesis failed", variant: "destructive", description: job.error || "AI is busy." })
       }
-    } catch (error) {
-      console.error("Polling error:", error)
+    } catch (error: any) {
+      console.error("Polling error:", error?.message || error)
+      if (pollingInterval.current) {
+        clearInterval(pollingInterval.current)
+        pollingInterval.current = null
+      }
+      setIsSynthesizing(false)
+      setJobStatus(null)
     }
   }
 
@@ -102,7 +108,9 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     setJobStatus('pending')
     try {
       const jobId = await createAIJob('case_study_generation', { projectId: id, forceRegenerate: force })
-      processCaseStudyJob(jobId).catch(err => console.error(err))
+      processCaseStudyJob(jobId).catch(err => {
+        console.error("Synthesis fault:", err?.message || err)
+      })
 
       if (pollingInterval.current) clearInterval(pollingInterval.current)
       pollingInterval.current = setInterval(() => pollJobStatus(jobId), 2000)

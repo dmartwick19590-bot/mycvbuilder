@@ -195,8 +195,14 @@ export default function GeneratorPage() {
         }
         toast({ title: "Optimization failed", variant: "destructive", description: job.error || "AI is busy." })
       }
-    } catch (error) {
-      console.error("Polling error:", error)
+    } catch (error: any) {
+      console.error("Polling error:", error?.message || error)
+      if (pollingInterval.current) {
+        clearInterval(pollingInterval.current)
+        pollingInterval.current = null
+      }
+      setGenerating(false)
+      setJobStatus(null)
     }
   }
 
@@ -221,7 +227,7 @@ export default function GeneratorPage() {
       setJobIdInProgress(jobId)
 
       processQueuedJob(jobId).catch(err => {
-        console.error("Worker trigger failed:", err);
+        console.error("Worker trigger failed:", err?.message || err);
       });
 
       if (pollingInterval.current) clearInterval(pollingInterval.current)

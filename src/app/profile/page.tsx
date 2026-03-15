@@ -192,16 +192,27 @@ export default function ProfilePage() {
       if (job.status === 'completed' && job.result) {
         await updateWorkExperience(expId, { achievements: job.result.achievementStatements, aiGeneratedAt: new Date().toISOString() })
         setIsRefining(null)
-        if (pollingInterval.current) clearInterval(pollingInterval.current)
+        if (pollingInterval.current) {
+          clearInterval(pollingInterval.current)
+          pollingInterval.current = null
+        }
         fetchData()
         toast({ title: "Achievements Refined" })
       } else if (job.status === 'failed') {
         setIsRefining(null)
-        if (pollingInterval.current) clearInterval(pollingInterval.current)
+        if (pollingInterval.current) {
+          clearInterval(pollingInterval.current)
+          pollingInterval.current = null
+        }
         toast({ title: "Refinement failed", variant: "destructive", description: job.error })
       }
-    } catch (error) {
-      console.error("Polling error:", error)
+    } catch (error: any) {
+      console.error("Polling error:", error?.message || error)
+      if (pollingInterval.current) {
+        clearInterval(pollingInterval.current)
+        pollingInterval.current = null
+      }
+      setIsRefining(null)
     }
   }
 
@@ -209,7 +220,9 @@ export default function ProfilePage() {
     setIsRefining(exp.id)
     try {
       const jobId = await createAIJob('achievement_refinement', { experienceId: exp.id, forceRegenerate: force })
-      processAchievementRefinementJob(jobId).catch(err => console.error(err))
+      processAchievementRefinementJob(jobId).catch(err => {
+        console.error("Worker fault:", err?.message || err)
+      })
       
       if (pollingInterval.current) clearInterval(pollingInterval.current)
       pollingInterval.current = setInterval(() => pollRefinementStatus(jobId, exp.id), 2000)

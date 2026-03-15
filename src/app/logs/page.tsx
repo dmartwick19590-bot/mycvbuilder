@@ -88,8 +88,14 @@ export default function LogsPage() {
         }
         toast({ title: "Analysis failed", variant: "destructive", description: job.error || "Could not analyze logs." })
       }
-    } catch (error) {
-      console.error("Polling error:", error)
+    } catch (error: any) {
+      console.error("Polling error:", error?.message || error)
+      if (pollingInterval.current) {
+        clearInterval(pollingInterval.current)
+        pollingInterval.current = null
+      }
+      setAnalyzing(false)
+      setJobStatus(null)
     }
   }
 
@@ -144,7 +150,7 @@ export default function LogsPage() {
       setAnalysisJobId(jobId)
 
       processProjectFormationJob(jobId).catch(err => {
-        console.error("Analysis worker trigger failed:", err);
+        console.error("Analysis worker trigger failed:", err?.message || err);
       });
 
       if (pollingInterval.current) clearInterval(pollingInterval.current)
