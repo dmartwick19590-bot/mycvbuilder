@@ -396,12 +396,12 @@ export default function GeneratorPage() {
                   </CardContent>
                 </Card>
 
-                {/* Step 1: Job Skill Map visualization */}
+                {/* Step 2: Job Skill Map visualization */}
                 {optimizedData.jobAnalysis && (
                   <Card className="border-indigo-200 bg-indigo-50/20 overflow-hidden shadow-sm">
                     <CardHeader className="p-4 pb-2">
                       <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-indigo-400">
-                        <Target className="h-3 w-3" /> Step 1: Job Skill Map
+                        <Target className="h-3 w-3" /> Step 2: Job Skill Map
                       </div>
                       <CardTitle className="text-lg font-black uppercase tracking-tight text-indigo-900 mt-1">
                         {optimizedData.jobAnalysis.jobTitle}
@@ -412,11 +412,21 @@ export default function GeneratorPage() {
                       <div className="space-y-2">
                         <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Core Requirements</p>
                         <div className="flex flex-wrap gap-1">
-                          {optimizedData.jobAnalysis.coreSkills.map((s: string, i: number) => (
+                          {optimizedData.jobAnalysis.coreSkills?.map((s: string, i: number) => (
                             <span key={i} className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 border border-indigo-200">{s}</span>
                           ))}
                         </div>
                       </div>
+                      {optimizedData.jobAnalysis.secondarySkills?.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">Secondary / Tools</p>
+                          <div className="flex flex-wrap gap-1">
+                            {optimizedData.jobAnalysis.secondarySkills.map((s: string, i: number) => (
+                              <span key={i} className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">{s}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 )}

@@ -3,8 +3,8 @@ import { z } from 'genkit';
 
 export const JobAnalysisOutputSchema = z.object({
   jobTitle: z.string().describe('Extracted role name.'),
-  coreSkills: z.array(z.string()).describe('Must-have technical requirements.'),
-  secondarySkills: z.array(z.string()).describe('Preferred or supporting skills (Testing, SEO, soft skills).'),
+  coreSkills: z.array(z.string()).describe('Must-have technical requirements (Hard Skills).'),
+  secondarySkills: z.array(z.string()).describe('Preferred or supporting skills (Tools, Processes, Soft Skills).'),
   seniority: z.string().describe('Expected experience level.'),
   keywords: z.array(z.string()).describe('Top 15 ATS keywords.'),
 });
@@ -21,14 +21,15 @@ export const jobAnalysisPrompt = ai.definePrompt({
     temperature: 0.4,
   },
   prompt: `You are an expert ATS (Applicant Tracking System) intelligence engine. 
-Analyze the job description below and extract a structured "Job Skill Map" (Step 1 of the tailoring pipeline).
+Analyze the job description below and extract a structured "Job Skill Map" (Step 2 of the tailoring pipeline).
 
 GOALS:
 1. Extract the Job Title.
-2. Identify Core Skills (Primary technical requirements like React, Next.js, etc.).
-3. Identify Secondary Skills (Supporting tools, processes like Performance optimization, Testing, SEO, and soft skills).
-4. Identify required Seniority level.
-5. Extract top ATS Keywords.
+2. Scan sections like Responsibilities, Requirements, Preferred Skills, and Tools.
+3. Identify Core Skills: Primary technical requirements, must-have hard skills (e.g., React, Next.js, Go).
+4. Identify Secondary Skills: Supporting tools, preferred skills, methodologies, or soft skills (e.g., Testing, performance, SEO, AWS).
+5. Identify required Seniority level.
+6. Extract top ATS Keywords.
 
 JOB DESCRIPTION:
 {{{jobDescription}}}
