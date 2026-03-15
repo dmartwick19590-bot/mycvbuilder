@@ -3,6 +3,7 @@
  * @fileOverview Consolidated AI Optimization Engine.
  * Tailors professional data to a specific Job Description and Target Role.
  * Follows a 6-Step Architecture: Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Project Suggestions.
+ * Updated with Step 2 Score Breakdown for the Job Match Dashboard.
  */
 
 import { ai } from '@/ai/genkit';
@@ -76,7 +77,7 @@ export type AiCvPortfolioGenerationInput = {
 
 /**
  * Tailors the candidate profile using a refined 6-step pipeline.
- * Explicitly optimized for Step 5: CV Regeneration (High-impact achievement rewriting).
+ * Explicitly optimized for Step 2: Scoring and Step 5: Summary Anchoring.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
@@ -123,12 +124,16 @@ Identify Core vs Secondary skills.
 
 STEP 2: SKILL MATCHING & SCORING
 - Compare "Candidate Skills" against "Job Requirements".
-- Calculate a strict MATCH SCORE (0-100%).
+- Calculate a strict overall MATCH SCORE (0-100%).
+- Breakdown the score into three distinct metrics:
+  1. Skills Match: Alignment of primary technical keywords.
+  2. Experience Match: Alignment of role history, seniority, and scale.
+  3. Tools Match: Alignment of secondary tools, software, and processes.
 - Identify MATCHED, PARTIAL, and MISSING keywords.
 
 STEP 3: EXPERIENCE RANKING
 - Re-order "optimizedProjects" and "optimizedExperiences" arrays based on relevance to the JD.
-- Most relevant evidence MUST appear first.
+- The most relevant evidence MUST appear first in the array.
 
 STEP 4: CV REGENERATION (ACHIEVEMENT REWRITING)
 - Rewrite every bullet point (achievement) to be high-impact and technically dense.
@@ -138,7 +143,7 @@ STEP 4: CV REGENERATION (ACHIEVEMENT REWRITING)
 
 STEP 5: SUMMARY ANCHORING
 - Rewrite the professional summary to act as a contextual mirror for the JD.
-- Positioning the candidate as a "${input.targetRole}" in the first sentence.
+- Position the candidate as a "${input.targetRole}" in the first sentence.
 
 STEP 6: PROJECT GAP BRIDGING
 - Suggest 3 concrete technical projects to bridge "Missing Keywords".

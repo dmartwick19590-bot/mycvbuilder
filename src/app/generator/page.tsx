@@ -339,29 +339,29 @@ export default function GeneratorPage() {
         <ScrollArea className="flex-1">
           <div className="p-6 space-y-8 pb-20">
             {optimizedData && (
-              <section className="space-y-4 animate-in fade-in slide-in-from-top-4">
+              <section className="space-y-6 animate-in fade-in slide-in-from-top-4">
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary">
-                  <Activity className="h-3.5 w-3.5" /> Step 3: Comparison Result
+                  <BarChart3 className="h-3.5 w-3.5" /> Job Match Dashboard
                 </div>
                 
                 <Card className="border-indigo-200 bg-indigo-50/10 overflow-hidden shadow-sm">
                   <CardHeader className="p-4 pb-2">
                     <div className="flex items-center justify-between mb-4">
                       <div>
-                        <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">Job Match Score</p>
+                        <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">Match Score</p>
                         <span className="text-4xl font-black text-indigo-600">{optimizedData.matchScore}%</span>
                       </div>
                       <div className="p-2 bg-white rounded-xl shadow-sm border border-indigo-100">
-                        <BarChart3 className="h-6 w-6 text-indigo-500" />
+                        <Zap className="h-6 w-6 text-indigo-500" />
                       </div>
                     </div>
                     <Progress value={optimizedData.matchScore} className="h-2 bg-indigo-100" />
                   </CardHeader>
                   <CardContent className="p-4 pt-4 space-y-4">
                     {[
-                      { label: 'Skills match', value: optimizedData.scoreBreakdown?.skills || 0 },
-                      { label: 'Experience match', value: optimizedData.scoreBreakdown?.experience || 0 },
-                      { label: 'Tools match', value: optimizedData.scoreBreakdown?.tools || 0 }
+                      { label: 'Skills Match', value: optimizedData.scoreBreakdown?.skills || 0 },
+                      { label: 'Experience Match', value: optimizedData.scoreBreakdown?.experience || 0 },
+                      { label: 'Tools Match', value: optimizedData.scoreBreakdown?.tools || 0 }
                     ].map((item) => (
                       <div key={item.label} className="space-y-1.5">
                         <div className="flex justify-between items-center text-[10px] font-bold uppercase text-slate-500 tracking-tighter">
@@ -378,7 +378,7 @@ export default function GeneratorPage() {
                   <CardContent className="p-4 space-y-6 pt-4">
                     <div className="space-y-3">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <CheckCircle2 className="h-3 w-3 text-green-500" /> Match
+                        <CheckCircle2 className="h-3 w-3 text-green-500" /> Matched Skills
                       </h4>
                       <div className="flex flex-wrap gap-1.5">
                         {optimizedData.matchedKeywords?.map((kw: string, i: number) => (
@@ -387,29 +387,21 @@ export default function GeneratorPage() {
                       </div>
                     </div>
 
-                    {optimizedData.partialKeywords && optimizedData.partialKeywords.length > 0 && (
+                    {optimizedData.missingKeywords && optimizedData.missingKeywords.length > 0 && (
                       <div className="space-y-3">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                          <History className="h-3 w-3 text-indigo-400" /> Partial
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-red-500 flex items-center gap-2">
+                          <XCircle className="h-3 w-3" /> Missing Skills
                         </h4>
-                        <div className="flex flex-wrap gap-1.5">
-                          {optimizedData.partialKeywords.map((kw: string, i: number) => (
-                            <span key={i} className="text-[9px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">{kw}</span>
+                        <div className="space-y-1.5">
+                          {optimizedData.missingKeywords.slice(0, 6).map((kw: string, i: number) => (
+                            <div key={i} className="flex items-center gap-2 text-[11px] font-bold text-slate-600">
+                              <div className="h-1 w-1 rounded-full bg-red-400" />
+                              {kw}
+                            </div>
                           ))}
                         </div>
                       </div>
                     )}
-
-                    <div className="space-y-3">
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <XCircle className="h-3 w-3 text-red-500" /> Missing
-                      </h4>
-                      <div className="flex flex-wrap gap-1.5">
-                        {optimizedData.missingKeywords?.map((kw: string, i: number) => (
-                          <span key={i} className="text-[9px] font-bold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-100">{kw}</span>
-                        ))}
-                      </div>
-                    </div>
                   </CardContent>
                 </Card>
 
