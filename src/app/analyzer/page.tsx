@@ -31,9 +31,14 @@ import {
   Activity,
   Rocket,
   Plus,
-  RefreshCw
+  RefreshCw,
+  MessageSquare,
+  Send,
+  User as UserIcon,
+  Bot
 } from "lucide-react"
 import { processCareerAnalysisJob } from "@/ai/flows/ai-career-analyzer"
+import { askCareerCoach, type CareerCoachOutput } from "@/ai/flows/ai-career-coach"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 
@@ -48,6 +53,13 @@ const TARGET_CAREERS = [
   "Data Scientist"
 ]
 
+const SUGGESTED_QUESTIONS = [
+  "What skills should I learn next?",
+  "How can I become a senior developer?",
+  "What projects should I build to show seniority?",
+  "How does my profile compare to industry standards?"
+]
+
 export default function CareerAnalyzerPage() {
   const [inputData, setRawData] = useState("")
   const [targetCareer, setTargetCareer] = useState("Fullstack Developer")
@@ -57,9 +69,24 @@ export default function CareerAnalyzerPage() {
   const [scanning, setScanning] = useState(false)
   const [insights, setInsights] = useState<any>(null)
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
+  
+  // Coach Chat State
+  const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'assistant', text: string, suggestions?: string[] }[]>([])
+  const [currentQuestion, setCurrentQuestion] = useState("")
+  const [coaching, setCoaching] = useState(false)
+  const chatEndRef = useRef<HTMLDivElement>(null)
+
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { toast } = useToast()
+
+  const scrollToBottom = () => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" })
+  }
+
+  useEffect(() => {
+    scrollToBottom()
+  }, [chatMessages])
 
   const pollJobStatus = async (id: string) => {
     try {
@@ -116,6 +143,34 @@ export default function CareerAnalyzerPage() {
     } catch (error: any) {
       setAnalyzing(false)
       toast({ title: "Submission Failed", variant: "destructive", description: error?.message || "Internal error" })
+    }
+  }
+
+  const handleAskCoach = async (question?: string) => {
+    const query = question || currentQuestion
+    if (!query.trim() || coaching) return
+
+    const newMessage = { role: 'user' as const, text: query }
+    setChatMessages(prev => [...prev, newMessage])
+    setCurrentQuestion("")
+    setCoaching(true)
+
+    try {
+      const result = await askCareerCoach({
+        message: query,
+        professionalContext: inputData || "User has not provided a profile yet.",
+        targetCareer: targetCareer
+      })
+
+      setChatMessages(prev => [...prev, { 
+        role: 'assistant', 
+        text: result.response,
+        suggestions: result.suggestedFollowUps
+      }])
+    } catch (error: any) {
+      toast({ title: "Coach Busy", variant: "destructive", description: error.message })
+    } finally {
+      setCoaching(false)
     }
   }
 
@@ -351,20 +406,106 @@ ${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
             </CardContent>
           </Card>
 
-          {analyzing && (
-            <div className="p-6 rounded-3xl border border-primary/20 bg-primary/5 flex flex-col items-center gap-4 text-center animate-in fade-in zoom-in-95">
-              <div className="relative">
-                <div className="h-16 w-16 rounded-full border-4 border-slate-100 border-t-primary animate-spin" />
-                <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 w-6 text-primary animate-pulse" />
+          {/* Ask Career AI Coach Section */}
+          <section className="space-y-4">
+            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+              <MessageSquare className="h-4 w-4 text-primary" /> Ask Career AI
+            </h3>
+            <Card className="glass-card border-slate-200 shadow-xl overflow-hidden flex flex-col h-[500px]">
+              <div className="flex-1 p-4 overflow-y-auto space-y-4 custom-scrollbar">
+                {chatMessages.length === 0 && (
+                  <div className="h-full flex flex-col items-center justify-center text-center space-y-4 px-6">
+                    <div className="p-4 bg-primary/10 rounded-full">
+                      <Bot className="h-8 w-8 text-primary" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-bold text-slate-900">Career Coach Active</p>
+                      <p className="text-xs text-slate-500 italic">"I can help you plan your next move based on the context provided above."</p>
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-2 pt-4">
+                      {SUGGESTED_QUESTIONS.map((q, i) => (
+                        <button 
+                          key={i} 
+                          onClick={() => handleAskCoach(q)}
+                          className="text-[10px] font-bold px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-slate-600 hover:border-primary hover:text-primary transition-all"
+                        >
+                          {q}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {chatMessages.map((msg, i) => (
+                  <div key={i} className={cn(
+                    "flex gap-3 max-w-[85%]",
+                    msg.role === 'user' ? "ml-auto flex-row-reverse" : ""
+                  )}>
+                    <div className={cn(
+                      "h-8 w-8 rounded-lg shrink-0 flex items-center justify-center border",
+                      msg.role === 'user' ? "bg-white border-slate-200" : "brand-gradient text-white border-none shadow-sm"
+                    )}>
+                      {msg.role === 'user' ? <UserIcon className="h-4 w-4 text-slate-400" /> : <Bot className="h-4 w-4" />}
+                    </div>
+                    <div className="space-y-3">
+                      <div className={cn(
+                        "p-3 rounded-2xl text-sm font-medium leading-relaxed",
+                        msg.role === 'user' ? "bg-slate-100 text-slate-700 rounded-tr-none" : "bg-white border border-slate-100 text-slate-800 shadow-sm rounded-tl-none"
+                      )}>
+                        {msg.text}
+                      </div>
+                      {msg.suggestions && (
+                        <div className="flex flex-wrap gap-2">
+                          {msg.suggestions.map((s, j) => (
+                            <button 
+                              key={j} 
+                              onClick={() => handleAskCoach(s)}
+                              className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg border border-slate-100 text-slate-400 hover:border-primary/30 hover:text-primary transition-all"
+                            >
+                              {s}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {coaching && (
+                  <div className="flex gap-3">
+                    <div className="h-8 w-8 rounded-lg brand-gradient flex items-center justify-center shrink-0">
+                      <Bot className="h-4 w-4 text-white" />
+                    </div>
+                    <div className="bg-white border border-slate-100 p-3 rounded-2xl rounded-tl-none shadow-sm">
+                      <div className="flex gap-1">
+                        <div className="h-1.5 w-1.5 bg-slate-300 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                        <div className="h-1.5 w-1.5 bg-slate-300 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                        <div className="h-1.5 w-1.5 bg-slate-300 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div ref={chatEndRef} />
               </div>
-              <div className="space-y-1">
-                <p className="text-xs font-black uppercase tracking-widest text-primary">
-                  {jobStatus === 'pending' ? "Queuing Logic" : "Grouping Logs & Synthesis"}
-                </p>
-                <p className="text-[10px] text-slate-400 font-bold">Identifying strategic project groups from your professional journal.</p>
+              <div className="p-4 border-t bg-slate-50/50">
+                <form onSubmit={(e) => { e.preventDefault(); handleAskCoach() }} className="relative">
+                  <Input 
+                    placeholder="Ask coaching question..." 
+                    value={currentQuestion}
+                    onChange={(e) => setCurrentQuestion(e.target.value)}
+                    className="h-12 pr-12 bg-white border-slate-200 rounded-xl shadow-sm focus:ring-primary/20"
+                  />
+                  <Button 
+                    type="submit"
+                    disabled={!currentQuestion.trim() || coaching}
+                    size="icon" 
+                    className="absolute right-1.5 top-1.5 h-9 w-9 brand-gradient text-white"
+                  >
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </form>
               </div>
-            </div>
-          )}
+            </Card>
+          </section>
         </div>
 
         <div className="lg:col-span-7 space-y-10">
