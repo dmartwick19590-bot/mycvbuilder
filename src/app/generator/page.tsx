@@ -43,7 +43,8 @@ import {
   History,
   XCircle,
   Activity,
-  BarChart3
+  BarChart3,
+  Lightbulb
 } from "lucide-react"
 import { processQueuedJob } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
@@ -412,6 +413,36 @@ export default function GeneratorPage() {
                     </div>
                   </CardContent>
                 </Card>
+
+                {/* Strategic Learning Path - NEW COACHING FEATURE */}
+                {optimizedData.improvementSuggestions && optimizedData.improvementSuggestions.length > 0 && (
+                  <Card className="border-indigo-900 bg-indigo-900 text-white overflow-hidden shadow-xl ring-4 ring-indigo-500/10">
+                    <CardHeader className="p-4 pb-2">
+                      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-indigo-300">
+                        <Lightbulb className="h-3.5 w-3.5" /> Recommended Learning Path
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-2 space-y-4">
+                      <div className="space-y-3">
+                        {optimizedData.improvementSuggestions.map((suggestion: string, i: number) => (
+                          <div key={i} className="flex gap-3 items-start group">
+                            <div className="h-5 w-5 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center shrink-0 mt-0.5">
+                              <span className="text-[10px] font-black text-indigo-300">{i + 1}</span>
+                            </div>
+                            <p className="text-xs font-medium leading-relaxed text-indigo-100 group-hover:text-white transition-colors">
+                              {suggestion}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="pt-2 border-t border-white/10">
+                        <p className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
+                          <BrainCircuit className="h-3 w-3" /> Career Coach Insight
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
               </section>
             )}
 

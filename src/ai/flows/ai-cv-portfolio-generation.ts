@@ -3,7 +3,7 @@
  * @fileOverview Consolidated AI Optimization Engine.
  * Tailors professional data to a specific Job Description.
  * Follows a 5-Step Architecture: Keyword Extraction -> Skill Matching -> Emphasized Generation -> Strategic Ranking -> Summary Anchoring.
- * Updated: Includes Granular Match Score Breakdown (Skills, Experience, Tools).
+ * Updated: Includes Granular Match Score Breakdown and Strategic Learning Paths.
  */
 
 import { ai } from '@/ai/genkit';
@@ -51,7 +51,7 @@ const FullOptimizationOutputSchema = z.object({
   matchedKeywords: z.array(z.string()).describe("Keywords extracted from JD found in both CV and Job Description"),
   missingKeywords: z.array(z.string()).describe("High-priority keywords extracted from JD missing in CV"),
   partialKeywords: z.array(z.string()).optional().describe("Keywords where the candidate has related experience but not a direct match"),
-  improvementSuggestions: z.array(z.string()),
+  improvementSuggestions: z.array(z.string()).describe("3-step Strategic Learning Path based on missing keywords."),
   markdownContent: z.string(),
   jobAnalysis: z.any().optional().describe("Step 1 results: Job Skill Map"),
 });
@@ -127,6 +127,7 @@ STEP 2: SKILL MATCHING & SCORING
   1. SKILLS: How many core technical keywords match?
   2. EXPERIENCE: How well does the roles/years/seniority align?
   3. TOOLS: How well do secondary software and frameworks align?
+- CAREER GUIDANCE: Create a 3-step 'Recommended Learning Path' in the improvementSuggestions field. Focus on bridging the gap for the most critical missingKeywords.
 
 STEP 3: EMPHASIZED GENERATION (THE REWRITE)
 - HIGHLIGHT RELEVANT EXPERIENCE: Pivot experience and project achievements to mirror the JD requirements.
