@@ -14,7 +14,6 @@ import { getLogs, saveLog, getProjects, createAIJob, getAIJob } from "@/lib/stor
 import { WorkLog, Project } from "@/lib/types"
 import { History, Wand2, Loader2, Sparkles, Plus, X, Clock } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
-import { processProjectFormationJob } from "@/ai/flows/ai-project-formation-and-grouping"
 import { cn } from "@/lib/utils"
 
 export default function LogsPage() {
@@ -149,8 +148,8 @@ export default function LogsPage() {
       const jobId = await createAIJob('project_formation', { count: logs.length })
       setAnalysisJobId(jobId)
 
-      // DECOUPLED WORKER TRIGGER WITH PROXY-SAFE JSON HEADERS
-      const res = await fetch("/api/worker", { 
+      // PROXY-SAFE FETCH: Absolute URL and Content-Type header
+      const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
           "Content-Type": "application/json" 

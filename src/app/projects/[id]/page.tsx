@@ -23,7 +23,6 @@ import {
   RotateCcw
 } from "lucide-react"
 import Link from "next/link"
-import { processCaseStudyJob } from "@/ai/flows/ai-case-study-generator"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 
@@ -109,8 +108,8 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     try {
       const jobId = await createAIJob('case_study_generation', { projectId: id, forceRegenerate: force })
       
-      // DECOUPLED WORKER TRIGGER WITH PROXY-SAFE JSON HEADERS
-      const res = await fetch("/api/worker", { 
+      // PROXY-SAFE FETCH: Absolute URL and Content-Type header
+      const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
           "Content-Type": "application/json" 

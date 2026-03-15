@@ -38,7 +38,6 @@ import {
   Bot,
   BarChart3
 } from "lucide-react"
-import { processCareerAnalysisJob } from "@/ai/flows/ai-career-analyzer"
 import { askCareerCoach, type CareerCoachOutput } from "@/ai/flows/ai-career-coach"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -133,8 +132,8 @@ export default function CareerAnalyzerPage() {
         targetCareer: targetCareer
       })
       
-      // DECOUPLED WORKER TRIGGER WITH PROXY-SAFE HEADERS
-      const res = await fetch("/api/worker", { 
+      // PROXY-SAFE FETCH: Absolute URL and Content-Type header
+      const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
           "Content-Type": "application/json" 

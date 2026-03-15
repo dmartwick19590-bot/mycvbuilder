@@ -305,8 +305,8 @@ export default function GeneratorPage() {
 
       const jobId = await createAIJob('cv_optimization', payload)
       
-      // FORENSIC DEBUG: Trigger worker API with Proxy-Safe JSON headers
-      const res = await fetch("/api/worker", { 
+      // PROXY-SAFE FETCH: Absolute URL and Content-Type header
+      const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
           "Content-Type": "application/json" 
@@ -492,7 +492,7 @@ export default function GeneratorPage() {
                 <Badge className="bg-indigo-500/20 text-indigo-300 border-none text-[8px] font-black uppercase">Alpha</Badge>
               </div>
               <div className="flex gap-2">
-                <Input placeholder="Paste LinkedIn Job URL..." value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} className="bg-white/10 border-white/20 text-white placeholder:text-white/30 h-10 text-xs focus:ring-indigo-500/20" />
+                <input type="text" placeholder="Paste LinkedIn Job URL..." value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} className="bg-white/10 border-white/20 text-white placeholder:text-white/30 h-10 text-xs focus:ring-indigo-500/20 rounded-md w-full px-3" />
                 <Button variant="outline" onClick={handleLinkedInExtract} disabled={extracting || !linkedinUrl.includes('linkedin.com/jobs')} className="h-10 border-white/20 hover:bg-white/10 text-white shrink-0">
                   {extracting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                 </Button>

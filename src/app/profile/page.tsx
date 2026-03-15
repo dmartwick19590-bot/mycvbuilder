@@ -69,7 +69,6 @@ import {
   Clock,
   RotateCcw
 } from "lucide-react"
-import { processAchievementRefinementJob } from "@/ai/flows/ai-achievement-builder"
 import { cn } from "@/lib/utils"
 
 const SKILL_CATEGORIES: SkillCategory[] = [
@@ -221,8 +220,8 @@ export default function ProfilePage() {
     try {
       const jobId = await createAIJob('achievement_refinement', { experienceId: exp.id, forceRegenerate: force })
       
-      // DECOUPLED WORKER TRIGGER WITH PROXY-SAFE HEADERS
-      const res = await fetch("/api/worker", { 
+      // PROXY-SAFE FETCH: Absolute URL and Content-Type header
+      const res = await fetch(`${window.location.origin}/api/worker`, { 
         method: "POST", 
         headers: { 
           "Content-Type": "application/json" 
