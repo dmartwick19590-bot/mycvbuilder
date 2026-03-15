@@ -3,6 +3,7 @@
  * @fileOverview Consolidated AI Optimization Engine.
  * Tailors professional data to a specific Job Description.
  * Follows a 4-Step Architecture: Keyword Extraction -> Skill Matching -> Experience Ranking -> Emphasized Generation.
+ * Updated: Step 3 & 4 focus on "Highlighting Relevant Experience" by pivoting achievement wording.
  */
 
 import { ai } from '@/ai/genkit';
@@ -112,19 +113,22 @@ STEP 1: KEYWORD EXTRACTION (Complete)
 Refer to the Job Skill Map above.
 
 STEP 2: SKILL MATCHING (COMPARISON LAYER)
-- Compare the "Job Skill Map" requirements against the candidate's entire professional history (Skills, Experience, and Projects).
+- Compare the "Job Skill Map" requirements against the candidate's entire professional history.
 - IDENTIFY MATCHES: Direct alignment between profile and JD keywords.
-- IDENTIFY PARTIALS: Candidate has related experience (e.g., they know "React" which is a partial for a role asking for "Frontend Architecture", or they know "PostgreSQL" which matches "Database design").
+- IDENTIFY PARTIALS: Candidate has related experience (e.g., they know "React" which is a partial for a role asking for "Performance optimization").
 - IDENTIFY MISSING: Required keywords from JD that are explicitly absent from the profile.
-- CALCULATE MATCH SCORE: Provide an honest ATS Match Score (0-100%) based on this analytical delta. Be strict.
+- CALCULATE MATCH SCORE: Provide an honest ATS Match Score (0-100%).
 
-STEP 3: EXPERIENCE RANKING
-Re-order the experiences and projects. The items that demonstrate the HIGHEST DENSITY of "matchedKeywords" and "coreSkills" must appear first. 
-Prioritize recent experience that directly bridges to the target role.
+STEP 3: EXPERIENCE RANKING (HIGHLIGHTING RELEVANCE)
+- Re-order the experiences and projects. 
+- The items that demonstrate the HIGHEST DENSITY of "matchedKeywords" and "coreSkills" must appear first. 
 
-STEP 4: EMPHASIZED GENERATION
-- TAILOR SUMMARY: Rewrite the professional summary to anchor the candidate as the ideal fit, naturally injecting top JD keywords and core skills.
-- REWRITE ACHIEVEMENTS: Adjust the top 3 experiences to emphasize results relevant to the JD using the X-Y-Z formula.
+STEP 4: EMPHASIZED GENERATION (THE REWRITE)
+- TAILOR SUMMARY: Rewrite the summary to anchor the candidate as the ideal fit, injecting core skills.
+- HIGHLIGHT RELEVANT EXPERIENCE: This is the most critical step. Rewrite experience and project achievements to explicitly pivot toward the JD requirements.
+  - RULE: Use the matched keywords naturally in the rewritten bullets.
+  - EXAMPLE: Instead of "Built auth system", use "Developed high-performance React auth system using Next.js, optimizing for the performance metrics identified in the JD requirements."
+  - Ensure the content remains truthful but shifts the "Highlight" to what the recruiter wants to see.
 - PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
 
 MATCH SCORE: Provide an honest ATS Match Score (0-100%) based on keyword density and seniority alignment.`,
