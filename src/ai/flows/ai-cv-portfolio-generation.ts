@@ -9,6 +9,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { executeAiTask } from '@/services/ai-gateway';
+import { analyzeJob } from './ai-job-analyzer';
 
 const ProjectInputSchema = z.object({
   id: z.string(),
@@ -45,6 +46,7 @@ const FullOptimizationOutputSchema = z.object({
   missingKeywords: z.array(z.string()).describe("High-priority keywords extracted from JD missing in CV"),
   improvementSuggestions: z.array(z.string()),
   markdownContent: z.string(),
+  jobAnalysis: z.any().optional().describe("Step 1 results: Job Skill Map"),
 });
 
 export type AiCvPortfolioGenerationInput = {
@@ -65,6 +67,10 @@ export type AiCvPortfolioGenerationInput = {
  * Tailors the candidate profile to a specific Job Description using a 4-step pipeline.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
+  // Step 1: Extraction (Smarter Analysis)
+  const analysisResult = await analyzeJob(input.jobDescription || "");
+  const jobAnalysis = analysisResult?.output;
+
   const cacheInput = {
     targetRole: input.targetRole,
     jobContent: input.jobDescription?.trim().substring(0, 1000),
@@ -81,9 +87,15 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
         prompt: `You are a Senior Career Architect and ATS Optimization Engine. 
-Your mission is to perform a deep-match transformation of this candidate's history to match the provided Job Description.
+Use the following STEP 1 ANALYSIS to perform Steps 2-4:
 
-TARGET ROLE: ${input.targetRole || "Technical Professional"}
+STEP 1 ANALYSIS (Job Skill Map):
+- Extracted Title: ${jobAnalysis?.jobTitle}
+- Core Skills: ${jobAnalysis?.coreSkills.join(', ')}
+- Secondary Skills: ${jobAnalysis?.secondarySkills.join(', ')}
+- Seniority: ${jobAnalysis?.seniority}
+
+TARGET ROLE: ${input.targetRole || jobAnalysis?.jobTitle || "Technical Professional"}
 JOB DESCRIPTION: 
 ${input.jobDescription || "Generic high-performance role."}
 
@@ -95,19 +107,19 @@ CANDIDATE DATA:
 
 FOLLOW THIS 4-STEP PIPELINE ARCHITECTURE:
 
-STEP 1: KEYWORD EXTRACTION
-Identify the top 15-20 technical and soft skill keywords required by the Job Description.
+STEP 1: KEYWORD EXTRACTION (Complete)
+Refer to the Job Skill Map above.
 
 STEP 2: SKILL MATCHING
 Compare the extracted JD keywords against the candidate's skills and achievements. 
 Populate "matchedKeywords" and "missingKeywords" based on this analytical delta.
 
 STEP 3: EXPERIENCE RANKING
-Re-order the experiences and projects. The items that demonstrate the HIGHEST DENSITY of "matchedKeywords" must appear first. 
+Re-order the experiences and projects. The items that demonstrate the HIGHEST DENSITY of "matchedKeywords" and "coreSkills" must appear first. 
 Prioritize recent experience that directly bridges to the target role.
 
 STEP 4: EMPHASIZED GENERATION
-- TAILOR SUMMARY: Rewrite the professional summary to anchor the candidate as the ideal fit, naturally injecting top JD keywords.
+- TAILOR SUMMARY: Rewrite the professional summary to anchor the candidate as the ideal fit, naturally injecting top JD keywords and core skills.
 - REWRITE ACHIEVEMENTS: Adjust the top 3 experiences to emphasize results relevant to the JD using the X-Y-Z formula.
 - PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
 
@@ -116,10 +128,10 @@ MATCH SCORE: Provide an honest ATS Match Score (0-100%) based on keyword density
       });
 
       return {
-        output: output!,
+        output: { ...output!, jobAnalysis },
         usage: {
-          promptTokens: response?.usage?.promptTokens || 0,
-          completionTokens: response?.usage?.completionTokens || 0
+          promptTokens: (response?.usage?.promptTokens || 0) + (analysisResult?.usage?.promptTokens || 0),
+          completionTokens: (response?.usage?.completionTokens || 0) + (analysisResult?.usage?.completionTokens || 0)
         }
       };
     },
