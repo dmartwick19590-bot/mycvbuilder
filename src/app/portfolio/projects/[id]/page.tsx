@@ -18,7 +18,9 @@ import {
   PlayCircle,
   FileText,
   Monitor,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Building2,
+  Calendar
 } from "lucide-react"
 import Link from "next/link"
 
@@ -92,6 +94,9 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
         <header className="space-y-8">
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
+              <Badge variant="outline" className="border-primary/20 text-primary bg-primary/5 px-3 py-1 font-bold uppercase text-[10px]">
+                {project.context}
+              </Badge>
               {project.techStack.split(',').map(tech => (
                 <Badge key={tech} variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold uppercase tracking-widest py-0.5 px-3">
                   {tech.trim()}
@@ -101,9 +106,15 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
             <h1 className="text-5xl md:text-7xl font-headline font-black tracking-tighter text-slate-900">
               {project.name}
             </h1>
-            <p className="text-xl text-slate-500 font-medium">
-              Role: {project.role}
-            </p>
+            <div className="flex flex-col gap-1">
+              <p className="text-xl text-slate-500 font-medium">
+                Roles: {project.role}
+              </p>
+              <div className="flex items-center gap-4 text-xs font-black uppercase text-slate-400 tracking-widest mt-2">
+                <div className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" /> {project.startDate} — {project.endDate || 'Present'}</div>
+                {project.client && <div className="flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5" /> {project.client}</div>}
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-4">
@@ -201,13 +212,13 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
 
                 {project.client && (
                   <div className="space-y-2">
-                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Client/Employer</h4>
+                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Employer / Client</h4>
                     <p className="text-sm font-semibold text-slate-900">{project.client}</p>
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Timeline</h4>
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Archived On</h4>
                   <p className="text-sm font-semibold text-slate-900">
                     {new Date(project.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
                   </p>

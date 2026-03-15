@@ -22,22 +22,27 @@ CREATE TABLE public.user_profiles (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
--- PROJECTS
+-- PROJECTS (Flexible Artifact Model)
 CREATE TABLE public.projects (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) NOT NULL,
   name TEXT NOT NULL,
   description TEXT NOT NULL,
+  type TEXT, -- e.g., 'Software Development', 'Community Management'
+  context TEXT, -- e.g., 'Freelance', 'Employment'
   client TEXT,
   problem_solved TEXT,
   solution TEXT,
-  tech_stack TEXT,
-  role TEXT,
+  impact_results TEXT, -- Measurable outcomes
+  tech_stack TEXT, -- Tools / Skills used
+  role TEXT, -- Roles (stored as string or comma-separated)
   achievements TEXT[] DEFAULT '{}',
-  github_url TEXT,
+  github_url TEXT, -- Flexible Links (Serialized JSON)
   live_url TEXT,
-  image_url TEXT,
+  image_url TEXT, -- Media Gallery (Serialized JSON)
   status TEXT DEFAULT 'draft',
+  start_date TEXT, -- Professional Timeline
+  end_date TEXT, -- Professional Timeline
   ai_generated_at TIMESTAMP WITH TIME ZONE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
@@ -80,7 +85,7 @@ CREATE TABLE public.skills (
 -- WORK EXPERIENCE
 CREATE TABLE public.work_experience (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES auth.users(id) NOT NULL,
+  user_id REFERENCES auth.users(id) NOT NULL,
   company TEXT NOT NULL,
   role TEXT NOT NULL,
   employment_type TEXT,

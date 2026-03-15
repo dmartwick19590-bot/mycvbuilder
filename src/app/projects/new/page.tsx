@@ -38,7 +38,8 @@ import {
   Link as LinkIcon,
   Image as ImageIcon,
   Video,
-  FileText
+  FileText,
+  Clock
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
@@ -126,7 +127,9 @@ export default function NewProjectPage() {
     client: "",
     techStack: "",
     problemSolved: "",
-    impactResults: ""
+    impactResults: "",
+    startDate: "",
+    endDate: ""
   })
 
   const config = TYPE_CONFIG[formData.type]
@@ -221,7 +224,7 @@ export default function NewProjectPage() {
 
       <header className="space-y-2">
         <h1 className="font-headline text-4xl font-black tracking-tight uppercase">New Professional Artifact</h1>
-        <p className="text-muted-foreground font-medium">Define a container for your related work logs and achievements.</p>
+        <p className="text-muted-foreground font-medium">Define a strategic container for your professional legacy.</p>
       </header>
 
       <Card className="glass-card shadow-2xl border-slate-200/60 overflow-hidden">
@@ -229,7 +232,7 @@ export default function NewProjectPage() {
           <CardTitle className="font-headline text-xl flex items-center gap-2 uppercase tracking-tight">
             <Layers className="h-5 w-5 text-primary" /> Artifact Architecture
           </CardTitle>
-          <CardDescription>This context helps the AI synthesize high-impact achievement statements for your CV.</CardDescription>
+          <CardDescription>Comprehensive details help the AI synthesize high-impact achievements.</CardDescription>
         </CardHeader>
         <CardContent className="pt-8">
           <form onSubmit={handleSubmit} className="space-y-10">
@@ -295,9 +298,36 @@ export default function NewProjectPage() {
               </div>
             </div>
 
+            <div className="grid gap-8 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                  <Calendar className="h-3 w-3" /> Start Date
+                </Label>
+                <Input 
+                  type="text" 
+                  placeholder="Jan 2025" 
+                  value={formData.startDate}
+                  onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                  className="bg-background/50 border-slate-200 h-12 rounded-xl"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                  <Clock className="h-3 w-3" /> End Date
+                </Label>
+                <Input 
+                  type="text" 
+                  placeholder="Present / Mar 2025" 
+                  value={formData.endDate}
+                  onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                  className="bg-background/50 border-slate-200 h-12 rounded-xl"
+                />
+              </div>
+            </div>
+
             <div className="space-y-4">
               <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                <UserCircle className="h-3 w-3" /> Multi-Role Designation *
+                <UserCircle className="h-3 w-3" /> Professional Roles *
               </Label>
               <div className="flex flex-wrap gap-2">
                 {AVAILABLE_ROLES.map(role => (
@@ -332,7 +362,7 @@ export default function NewProjectPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="techStack" className="text-xs font-bold uppercase text-slate-500">{config.stackLabel} *</Label>
+              <Label htmlFor="techStack" className="text-xs font-bold uppercase text-slate-500">{config.stackLabel} Used *</Label>
               <Input 
                 id="techStack" 
                 placeholder={config.stackPlaceholder}
@@ -369,7 +399,7 @@ export default function NewProjectPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="impactResults" className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400 flex items-center gap-2">
-                  <TrendingUp className="h-3.5 w-3.5" /> Impact / Results (Extremely Important)
+                  <TrendingUp className="h-3.5 w-3.5" /> Impact / Outcome (Critical)
                 </Label>
                 <Textarea 
                   id="impactResults" 
@@ -378,11 +408,10 @@ export default function NewProjectPage() {
                   onChange={(e) => setFormData({ ...formData, impactResults: e.target.value })}
                   className="bg-white border-slate-200 min-h-[120px] rounded-xl focus:ring-indigo-500/20 text-sm font-medium"
                 />
-                <p className="text-[10px] text-slate-400 italic">Measurable results allow the AI to generate world-class XYZ-formula achievements.</p>
+                <p className="text-[10px] text-slate-400 italic">Quantifiable results enable the AI to generate world-class CV achievements.</p>
               </div>
             </div>
 
-            {/* Media Gallery Section */}
             <div className="space-y-6 pt-8 border-t border-slate-100">
               <div className="flex items-center justify-between">
                 <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
@@ -444,15 +473,9 @@ export default function NewProjectPage() {
                     </div>
                   </div>
                 ))}
-                {media.length === 0 && (
-                  <div className="py-8 text-center border-2 border-dashed border-slate-100 rounded-2xl">
-                    <p className="text-[10px] font-bold uppercase text-slate-300 tracking-widest">No visual artifacts attached</p>
-                  </div>
-                )}
               </div>
             </div>
 
-            {/* Flexible Links Section */}
             <div className="space-y-6 pt-8 border-t border-slate-100">
               <div className="flex items-center justify-between">
                 <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">

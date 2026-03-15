@@ -60,6 +60,8 @@ export interface Project {
   media?: ProjectMedia[];
   imageUrl?: string;
   aiGeneratedAt?: string;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface UserProfile {

@@ -241,7 +241,41 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
 
       <div className="grid gap-12 lg:grid-cols-5">
         <div className="lg:col-span-2 space-y-8">
-          {/* Media Section */}
+          <Card className="glass-card border-slate-200 bg-white shadow-sm overflow-hidden">
+            <CardHeader className="pb-4 border-b bg-slate-50/50">
+              <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                <Layers className="h-3.5 w-3.5" /> Artifact Architecture
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              <div className="space-y-1.5">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Strategic Context</p>
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
+                  <Building2 className="h-4 w-4 text-primary" />
+                  {project.context}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Artifact Type</p>
+                <Badge variant="outline" className="font-bold border-slate-200">{project.type}</Badge>
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Engagement Timeline</p>
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
+                  <Calendar className="h-4 w-4 text-slate-400" />
+                  {project.startDate} — {project.endDate || 'Present'}
+                </div>
+              </div>
+              {project.client && (
+                <div className="space-y-1.5">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Associated Client</p>
+                  <p className="text-sm font-bold text-slate-700">{project.client}</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Media Gallery Section */}
           {project.media && project.media.length > 0 && (
             <section className="space-y-4">
               <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
@@ -298,7 +332,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             <Card className="border-indigo-200 bg-indigo-50/20 overflow-hidden shadow-sm">
               <CardHeader className="pb-3 border-b border-indigo-100 bg-indigo-50/50">
                 <CardTitle className="text-xs font-black uppercase tracking-widest text-indigo-500 flex items-center gap-2">
-                  <TrendingUp className="h-3.5 w-3.5" /> Raw Impact / Results
+                  <TrendingUp className="h-3.5 w-3.5" /> Impact / Outcome
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6">
@@ -323,40 +357,6 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               ))}
             </div>
           </section>
-
-          <Card className="glass-card border-slate-200 bg-white shadow-sm overflow-hidden">
-            <CardHeader className="pb-4 border-b bg-slate-50/50">
-              <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                <Layers className="h-3.5 w-3.5" /> Artifact Metadata
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 space-y-6">
-              <div className="space-y-1.5">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Engagement Context</p>
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
-                  <Building2 className="h-4 w-4 text-primary" />
-                  {project.context}
-                </div>
-              </div>
-              {project.client && (
-                <div className="space-y-1.5">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Client / Employer</p>
-                  <p className="text-sm font-bold text-slate-700">{project.client}</p>
-                </div>
-              )}
-              <div className="space-y-1.5">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Artifact Type</p>
-                <Badge variant="outline" className="font-bold border-slate-200">{project.type}</Badge>
-              </div>
-              <div className="space-y-1.5">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Archived On</p>
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
-                  <Calendar className="h-4 w-4 text-slate-400" />
-                  {new Date(project.createdAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
         </div>
 
         <section className="lg:col-span-3 space-y-10">

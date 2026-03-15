@@ -67,7 +67,7 @@ export const saveLog = async (logData: Partial<WorkLog>) => {
   return data;
 };
 
-// --- PROJECTS ---
+// --- PROJECTS (Flexible Artifact Model) ---
 export const getProjects = async (): Promise<Project[]> => {
   const { data, error } = await supabase
     .from('projects')
@@ -81,20 +81,20 @@ export const getProjects = async (): Promise<Project[]> => {
     let parsedLinks: ProjectLink[] = [];
     let parsedMedia: ProjectMedia[] = [];
     
-    // Parse Links
+    // Parse Links from github_url column
     try {
       if (p.github_url && p.github_url.startsWith('[')) {
         parsedLinks = JSON.parse(p.github_url);
       } else {
         if (p.github_url) parsedLinks.push({ label: 'GitHub', url: p.github_url });
-        if (p.live_url) parsedLinks.push({ label: 'Live Demo', url: p.live_url });
+        if (p.live_url) parsedLinks.push({ label: 'Live Site', url: p.live_url });
       }
     } catch (e) {
       if (p.github_url) parsedLinks.push({ label: 'GitHub', url: p.github_url });
-      if (p.live_url) parsedLinks.push({ label: 'Live Demo', url: p.live_url });
+      if (p.live_url) parsedLinks.push({ label: 'Live Site', url: p.live_url });
     }
 
-    // Parse Media
+    // Parse Media from image_url column
     try {
       if (p.image_url && p.image_url.startsWith('[')) {
         parsedMedia = JSON.parse(p.image_url);
@@ -125,6 +125,8 @@ export const getProjects = async (): Promise<Project[]> => {
       imageUrl: p.image_url && !p.image_url.startsWith('[') ? p.image_url : (parsedMedia[0]?.url || undefined),
       createdAt: p.created_at,
       status: p.status,
+      startDate: p.start_date,
+      endDate: p.end_date,
       aiGeneratedAt: p.ai_generated_at
     };
   });
@@ -155,6 +157,8 @@ export const saveProject = async (project: Partial<Project>) => {
       github_url: linksJson,
       live_url: project.liveUrl,
       image_url: mediaJson,
+      start_date: project.startDate,
+      end_date: project.endDate,
       user_id: userId,
       created_at: new Date().toISOString(),
       status: 'draft'
@@ -177,6 +181,8 @@ export const updateProject = async (id: string, updates: Partial<Project>) => {
   if (updates.impactResults !== undefined) mappedUpdates.impact_results = updates.impactResults;
   if (updates.achievements !== undefined) mappedUpdates.achievements = updates.achievements;
   if (updates.status !== undefined) mappedUpdates.status = updates.status;
+  if (updates.startDate !== undefined) mappedUpdates.start_date = updates.startDate;
+  if (updates.endDate !== undefined) mappedUpdates.end_date = updates.endDate;
   if (updates.aiGeneratedAt !== undefined) mappedUpdates.ai_generated_at = updates.aiGeneratedAt;
   
   if (updates.links !== undefined) {
