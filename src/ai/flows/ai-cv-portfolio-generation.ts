@@ -2,8 +2,8 @@
 /**
  * @fileOverview Consolidated AI Optimization Engine.
  * Tailors professional data to a specific Job Description and Target Role.
- * Follows a 6-Step Architecture: Keyword Extraction -> Skill Matching -> Emphasized Generation -> Strategic Ranking -> Summary Anchoring -> Project Suggestions.
- * Updated: Step 3 - Skill Matching (Match vs Missing analysis).
+ * Follows a 6-Step Architecture: Keyword Extraction -> Skill Matching -> Emphasized Generation -> Experience Ranking -> Summary Anchoring -> Project Suggestions.
+ * Updated: Step 4 - Experience Ranking (Ranking by relevance).
  */
 
 import { ai } from '@/ai/genkit';
@@ -77,7 +77,7 @@ export type AiCvPortfolioGenerationInput = {
 
 /**
  * Tailors the candidate profile to a specific Job Description using a 6-step pipeline.
- * Optimized for Step 3: Skill Matching (analytical comparison).
+ * Optimized for Step 4: Experience Ranking (Prioritizing relevance).
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
@@ -137,12 +137,14 @@ STEP 2: SKILL MATCHING & SCORING (THE COMPARISON ENGINE)
 - CALCULATE MATCH SCORE (0-100%): Be analytical and strict.
 
 STEP 3: EMPHASIZED GENERATION (THE DOMAIN PIVOT)
-- You MUST rewrite all experience and project achievements to highlight the specific domain of the TARGET ROLE.
+- Rewrite all experience and project achievements to highlight the specific domain of the TARGET ROLE.
 - Use domain-specific terminology (e.g., if targeting FRONTEND, focus on interactivity and rendering; if BACKEND, focus on throughput and schemas).
 
-STEP 4: STRATEGIC REORDERING (THE RANKING)
-- Re-order the "optimizedExperiences" and "optimizedProjects" arrays.
-- Place items that demonstrate the HIGHEST RELEVANCE to the ${input.targetRole} first.
+STEP 4: EXPERIENCE RANKING (THE PRIORITY)
+- You MUST re-order the "optimizedProjects" and "optimizedExperiences" arrays based on relevance to the Job Description.
+- CRITERIA: A project or role is "Highly Relevant" if it uses the Job's Core Skills or solves a similar technical problem. 
+- Example: For a Frontend job, a React project MUST appear before a Video Editing project.
+- Most relevant evidence MUST appear at the top of the list.
 
 STEP 5: SUMMARY ANCHORING (THE MIRROR)
 - Rewrite the professional summary to act as a contextual mirror for the JD.
@@ -189,6 +191,7 @@ export async function processQueuedJob(jobId: string) {
     if (fetchError || !job) throw new Error(`Job not found or inaccessible: ${fetchError?.message || 'Empty'}`);
 
     const userId = job.user_id;
+    // Robust payload parsing to handle potential stringified JSON from Supabase
     const payload = typeof job.payload === 'string' ? JSON.parse(job.payload) : job.payload;
     const minimalPayload = payload || {};
 
@@ -233,6 +236,8 @@ export async function processQueuedJob(jobId: string) {
     };
 
     const result = await aiCvPortfolioGeneration(aiInput);
+    
+    // CRITICAL: Force serialization to prevent "Unexpected response" faults in Next.js 15
     const serializableResult = JSON.parse(JSON.stringify(result));
 
     await supabase
