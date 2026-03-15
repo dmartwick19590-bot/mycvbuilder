@@ -31,7 +31,7 @@ const CareerAnalyzerOutputSchema = z.object({
   }).describe("The structured foundational data extracted from the input."),
   strengths: z.array(z.string()).describe("Key professional strengths and unique selling points."),
   weaknesses: z.array(z.string()).describe("Areas where the profile lacks detail or impact."),
-  skillGaps: z.array(z.string()).describe("Missing technical or soft skills relative to current industry trends."),
+  skillGaps: z.array(z.string()).describe("Recommended skills to learn based on industry trends."),
   careerSuggestions: z.array(z.object({
     title: z.string(),
     reason: z.string()
@@ -60,9 +60,9 @@ LAYER 1: FOUNDATION EXTRACTION
 LAYER 2: CAREER INTELLIGENCE
 Analyze the Foundation extracted in Layer 1 to provide deep strategic insights:
 1. STRENGTHS: Identify 3-5 core professional strengths and unique competitive advantages.
-2. WEAKNESSES: Identify 3 critical areas where the profile lacks detail, impact, or evidence of success ("Professional Amnesia").
-3. MISSING SKILLS: Highlight 3-5 high-demand skill gaps based on industry trends for the candidate's current trajectory.
-4. CAREER SUGGESTIONS: Suggest 3 specific growth paths or pivot opportunities with justifications.
+2. WEAKNESSES: Identify critical areas where the profile lacks detail, impact, or evidence of success ("Professional Amnesia").
+3. SKILL GAPS: Recommend 3-5 high-demand skills to learn relative to current industry trends for the candidate's trajectory.
+4. CAREER SUGGESTIONS: Suggest 3 specific growth roles or career paths with brief justifications.
 
 ADDITIONAL METRICS:
 - Impact Rating (1-10) for current presentation.

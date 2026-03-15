@@ -253,6 +253,11 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
         <div className="lg:col-span-7 space-y-10">
           {insights ? (
             <div className="space-y-10 animate-in fade-in slide-in-from-right-4 duration-500">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-1 w-8 bg-primary rounded-full" />
+                <h2 className="text-2xl font-black uppercase tracking-tight text-slate-900">Career Profile</h2>
+              </div>
+
               {/* Score Header */}
               <div className="grid grid-cols-2 gap-6">
                 <Card className="glass-card border-slate-200">
@@ -280,7 +285,7 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
               {insights.extractedProfile && (
                 <section className="space-y-6">
                   <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                    <Database className="h-4 w-4 text-indigo-500" /> Profile Foundation
+                    <Database className="h-4 w-4 text-indigo-500" /> Foundation Data
                   </h3>
                   <Card className="glass-card border-slate-200 overflow-hidden">
                     <div className="bg-slate-50/50 p-4 border-b">
@@ -289,7 +294,7 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
                           <p className="text-lg font-black tracking-tight text-slate-900">{insights.extractedProfile.name || "Parsed Candidate"}</p>
                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{insights.extractedProfile.email || "Email Hidden"}</p>
                         </div>
-                        <Badge variant="outline" className="bg-white text-[10px] font-black uppercase">Tier 1 Extraction</Badge>
+                        <Badge variant="outline" className="bg-white text-[10px] font-black uppercase">Extracted</Badge>
                       </div>
                     </div>
                     <CardContent className="p-6 space-y-6">
@@ -320,7 +325,7 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
               <div className="flex items-center gap-4 py-4">
                 <div className="h-px flex-1 bg-slate-100" />
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400">
-                  <Layers className="h-3 w-3" /> Career Intelligence Layer
+                  <Layers className="h-3 w-3" /> Career Intelligence
                 </div>
                 <div className="h-px flex-1 bg-slate-100" />
               </div>
@@ -328,12 +333,12 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
               {/* Intelligence Section: Strengths & Weaknesses */}
               <div className="grid gap-8 md:grid-cols-2">
                 <div className="space-y-4">
-                  <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-green-500" /> Core Strengths
+                  <h3 className="text-xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-2">
+                    Strengths
                   </h3>
                   <div className="space-y-3">
                     {insights.strengths.map((s: string, i: number) => (
-                      <div key={i} className="flex gap-3 items-start p-3 rounded-2xl bg-green-50/50 border border-green-100 text-sm font-medium text-slate-700 leading-relaxed">
+                      <div key={i} className="flex gap-3 items-start p-4 rounded-2xl bg-green-50/50 border border-green-100 text-sm font-medium text-slate-700 leading-relaxed shadow-sm">
                         <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-green-500 shrink-0" />
                         {s}
                       </div>
@@ -341,12 +346,12 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                    <ShieldAlert className="h-4 w-4 text-amber-500" /> Critical Weaknesses
+                  <h3 className="text-xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-2">
+                    Weaknesses
                   </h3>
                   <div className="space-y-3">
                     {insights.weaknesses.map((w: string, i: number) => (
-                      <div key={i} className="flex gap-3 items-start p-3 rounded-2xl bg-amber-50/50 border border-amber-100 text-sm font-medium text-slate-700 leading-relaxed">
+                      <div key={i} className="flex gap-3 items-start p-4 rounded-2xl bg-amber-50/50 border border-amber-100 text-sm font-medium text-slate-700 leading-relaxed shadow-sm">
                         <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
                         {w}
                       </div>
@@ -357,9 +362,12 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
 
               {/* Intelligence Section: Missing Skills */}
               <section className="space-y-4">
-                <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                  <Target className="h-4 w-4 text-primary" /> Missing Skills (Gaps)
-                </h3>
+                <div className="space-y-1">
+                  <h3 className="text-xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-2">
+                    Skill Gaps
+                  </h3>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Recommended skills to learn:</p>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {insights.skillGaps.map((gap: string, i: number) => (
                     <Badge key={i} variant="outline" className="px-4 py-2 rounded-xl border-slate-200 bg-white text-slate-600 font-bold uppercase text-[10px] tracking-widest shadow-sm">
@@ -371,8 +379,8 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
 
               {/* Intelligence Section: Career Suggestions */}
               <section className="space-y-6">
-                <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                  <Lightbulb className="h-4 w-4 text-indigo-500" /> Career Growth Path
+                <h3 className="text-xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-2">
+                  Career Suggestions
                 </h3>
                 <div className="grid gap-4">
                   {insights.careerSuggestions.map((path: any, i: number) => (
