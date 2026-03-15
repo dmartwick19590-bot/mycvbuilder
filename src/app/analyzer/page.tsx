@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { createAIJob, getAIJob } from "@/lib/store"
+import { createAIJob, getAIJob, getProjects, getWorkExperience, getProfile } from "@/lib/store"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -32,9 +32,11 @@ import { cn } from "@/lib/utils"
 export default function CareerAnalyzerPage() {
   const [inputData, setRawData] = useState("")
   const [analyzing, setAnalyzing] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const [insights, setInsights] = useState<any>(null)
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const { toast } = useToast()
 
   const pollJobStatus = async (id: string) => {
@@ -92,6 +94,59 @@ export default function CareerAnalyzerPage() {
     }
   }
 
+  const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = (event) => {
+      const content = event.target?.result as string
+      setRawData(content)
+      toast({ title: "Import Successful", description: `Loaded data from ${file.name}` })
+    }
+    reader.readAsText(file)
+  }
+
+  const handleGitHubSync = async () => {
+    setSyncing(true)
+    try {
+      const [projects, experiences, profile] = await Promise.all([
+        getProjects(),
+        getWorkExperience(),
+        getProfile()
+      ])
+
+      if (projects.length === 0 && experiences.length === 0) {
+        toast({ 
+          title: "No Data Found", 
+          description: "Capture some logs or projects first to sync professional context.",
+          variant: "destructive"
+        })
+        return
+      }
+
+      const context = `
+PROFESSIONAL CONTEXT (SYNCED FROM RESOLYN):
+Name: ${profile?.name || 'Candidate'}
+Title: ${profile?.title || 'Product Builder'}
+Summary: ${profile?.summary || ''}
+
+HISTORY:
+${experiences.map(e => `- ${e.role} at ${e.company} (${e.startDate} - ${e.endDate || 'Present'})`).join('\n')}
+
+PROJECTS & ACHIEVEMENTS:
+${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  Role: ${p.role}`).join('\n')}
+      `.trim()
+
+      setRawData(context)
+      toast({ title: "Sync Successful", description: "Aggregated your Resolyn professional records." })
+    } catch (error: any) {
+      toast({ title: "Sync Failed", variant: "destructive", description: error.message })
+    } finally {
+      setSyncing(false)
+    }
+  }
+
   useEffect(() => {
     return () => {
       if (pollingInterval.current) clearInterval(pollingInterval.current)
@@ -121,13 +176,29 @@ export default function CareerAnalyzerPage() {
             </CardHeader>
             <CardContent className="pt-6 space-y-6">
               <div className="grid grid-cols-2 gap-3">
-                <Button variant="outline" className="h-20 flex flex-col gap-2 rounded-2xl border-slate-200 hover:border-primary hover:bg-primary/5 group transition-all">
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  className="hidden" 
+                  accept=".txt,.md" 
+                  onChange={handleFileImport} 
+                />
+                <Button 
+                  variant="outline" 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="h-20 flex flex-col gap-2 rounded-2xl border-slate-200 hover:border-primary hover:bg-primary/5 group transition-all"
+                >
                   <FileUp className="h-5 w-5 text-slate-400 group-hover:text-primary" />
                   <span className="text-[10px] font-black uppercase tracking-widest">Import CV</span>
                 </Button>
-                <Button variant="outline" className="h-20 flex flex-col gap-2 rounded-2xl border-slate-200 hover:border-primary hover:bg-primary/5 group transition-all">
-                  <Github className="h-5 w-5 text-slate-400 group-hover:text-primary" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Sync GitHub</span>
+                <Button 
+                  variant="outline" 
+                  disabled={syncing}
+                  onClick={handleGitHubSync}
+                  className="h-20 flex flex-col gap-2 rounded-2xl border-slate-200 hover:border-primary hover:bg-primary/5 group transition-all"
+                >
+                  {syncing ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <Github className="h-5 w-5 text-slate-400 group-hover:text-primary" />}
+                  <span className="text-[10px] font-black uppercase tracking-widest">{syncing ? "Syncing..." : "Sync History"}</span>
                 </Button>
               </div>
 
