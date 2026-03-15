@@ -6,7 +6,7 @@ import { Project, UserProfile } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Github, Globe, ExternalLink, ArrowRight, Sparkles, Loader2 } from "lucide-react"
+import { Github, Globe, ExternalLink, ArrowRight, Sparkles, Loader2, Wrench } from "lucide-react"
 import Link from "next/link"
 
 export default function PortfolioPage() {
@@ -60,7 +60,7 @@ export default function PortfolioPage() {
         {/* Projects Section */}
         <section className="space-y-12">
           <div className="flex items-center justify-between border-b border-white/5 pb-6">
-            <h2 className="text-3xl font-headline font-bold">Featured Projects</h2>
+            <h2 className="text-3xl font-headline font-bold">Featured Artifacts</h2>
             <div className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground/50">
               {projects.length} Case Studies
             </div>
@@ -75,7 +75,7 @@ export default function PortfolioPage() {
                       <div className="flex flex-wrap gap-2 mb-2">
                         {project.techStack.split(',').map(tech => (
                           <Badge key={tech} variant="secondary" className="bg-white/5 border-white/10 text-[10px] font-bold uppercase tracking-widest py-0.5 px-2">
-                            {tech.trim()}
+                            <Wrench className="h-3 w-3 mr-1 inline-block opacity-50" /> {tech.trim()}
                           </Badge>
                         ))}
                       </div>
@@ -98,7 +98,7 @@ export default function PortfolioPage() {
                       {project.githubUrl && (
                         <Button asChild variant="outline" size="sm" className="border-white/10 hover:bg-white/5">
                           <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-                            <Github className="mr-2 h-4 w-4" /> Code
+                            <ExternalLink className="mr-2 h-4 w-4" /> View Link
                           </a>
                         </Button>
                       )}
@@ -127,7 +127,7 @@ export default function PortfolioPage() {
                             </li>
                           ))
                         ) : (
-                          <p className="text-sm text-muted-foreground italic">AI-generated achievements pending for this project.</p>
+                          <p className="text-sm text-muted-foreground italic">AI-generated achievements pending for this artifact.</p>
                         )}
                       </ul>
                       
@@ -142,9 +142,9 @@ export default function PortfolioPage() {
               ))
             ) : (
               <div className="py-20 text-center border-2 border-dashed border-white/5 rounded-[2rem]">
-                <p className="text-muted-foreground italic">Your portfolio is ready for its first project.</p>
+                <p className="text-muted-foreground italic">Your portfolio is ready for its first artifact.</p>
                 <Button asChild className="mt-6 bg-primary">
-                  <Link href="/projects/new">Build a Project</Link>
+                  <Link href="/projects/new">Build an Artifact</Link>
                 </Button>
               </div>
             )}

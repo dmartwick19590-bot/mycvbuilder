@@ -21,7 +21,8 @@ import {
   Eye,
   Clock,
   RotateCcw,
-  UserCircle
+  UserCircle,
+  Wrench
 } from "lucide-react"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
@@ -166,7 +167,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             <div className="flex flex-wrap gap-2">
               {project.techStack.split(',').map(tech => (
                 <Badge key={tech} variant="secondary" className="bg-white/5 border-white/10 text-xs py-1 px-3">
-                  <Cpu className="mr-1.5 h-3 w-3 opacity-50" /> {tech.trim()}
+                  <Wrench className="mr-1.5 h-3 w-3 opacity-50" /> {tech.trim()}
                 </Badge>
               ))}
             </div>

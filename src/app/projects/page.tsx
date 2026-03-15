@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { ArrowRight, Github, ExternalLink, Briefcase, Search, History, Loader2 } from "lucide-react"
+import { ArrowRight, Github, ExternalLink, Briefcase, Search, History, Loader2, Wrench } from "lucide-react"
 import Link from "next/link"
 
 export default function ProjectsPage() {
@@ -53,12 +53,12 @@ export default function ProjectsPage() {
     <div className="container mx-auto max-w-6xl p-6 space-y-8">
       <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="space-y-1">
-          <h1 className="font-headline text-4xl font-bold tracking-tight text-slate-900">Projects</h1>
-          <p className="text-muted-foreground text-sm">Organized groupings of your work and achievements.</p>
+          <h1 className="font-headline text-4xl font-bold tracking-tight text-slate-900">Work Artifacts</h1>
+          <p className="text-muted-foreground text-sm">Organized groupings of your strategic contributions.</p>
         </div>
         <Button asChild className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 font-bold">
           <Link href="/projects/new">
-            Create Project
+            Create Artifact
           </Link>
         </Button>
       </header>
@@ -66,7 +66,7 @@ export default function ProjectsPage() {
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input 
-          placeholder="Search projects..." 
+          placeholder="Search by name, tools, or skills..." 
           className="pl-10 bg-white border-slate-200 h-12 rounded-xl focus:ring-primary/50"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -92,7 +92,7 @@ export default function ProjectsPage() {
                       </Badge>
                     ))}
                     {project.techStack.split(',').length > 3 && (
-                      <span className="text-[10px] text-muted-foreground font-bold">+ {project.techStack.split(',').length - 3}</span>
+                      <span className="text-[10px] text-muted-foreground font-bold">+ {project.techStack.split(',').length - 3} more</span>
                     )}
                   </div>
                 </div>
@@ -102,23 +102,23 @@ export default function ProjectsPage() {
                   <div className="p-1.5 bg-accent/10 rounded-md">
                     <History className="h-3.5 w-3.5" />
                   </div>
-                  <span className="font-bold tracking-tight text-accent">{getLogCount(project.id)} work logs</span>
+                  <span className="font-bold tracking-tight text-accent">{getLogCount(project.id)} journal entries</span>
                 </div>
 
                 <div className="space-y-3">
-                  <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Core Context</h4>
+                  <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Context & Challenge</h4>
                   <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed italic">
-                    {project.problemSolved || "No project context provided yet."}
+                    {project.problemSolved || "No artifact context provided yet."}
                   </p>
                 </div>
               </CardContent>
               <CardFooter className="bg-slate-50 p-4 flex justify-between items-center border-t border-slate-100">
                 <div className="flex gap-4">
-                  {project.githubUrl && <Github className="h-3.5 w-3.5 text-slate-400" />}
-                  {project.liveUrl && <ExternalLink className="h-3.5 w-3.5 text-slate-400" />}
+                  {project.githubUrl && <ExternalLink className="h-3.5 w-3.5 text-slate-400" />}
+                  {project.liveUrl && <Globe className="h-3.5 w-3.5 text-slate-400" />}
                 </div>
                 <span className="text-[10px] text-primary font-bold uppercase tracking-widest">
-                  View Detail
+                  Manage Details
                 </span>
               </CardFooter>
             </Card>
@@ -131,14 +131,14 @@ export default function ProjectsPage() {
               <Briefcase className="h-8 w-8 text-slate-300" />
             </div>
             <h3 className="font-headline text-xl font-bold text-slate-900">
-              {searchQuery ? "No matching projects" : "No Projects Yet"}
+              {searchQuery ? "No matching artifacts" : "No Artifacts Yet"}
             </h3>
             <p className="text-muted-foreground mt-2 max-w-xs leading-relaxed text-sm">
-              {searchQuery ? "Try a different search term." : "Start by creating a project to group your daily work logs into a professional narrative."}
+              {searchQuery ? "Try a different search term." : "Start by creating an artifact to group your journal entries into a professional narrative."}
             </p>
             {!searchQuery && (
               <Button asChild className="mt-8 bg-primary font-bold">
-                <Link href="/projects/new">Create Your First Project</Link>
+                <Link href="/projects/new">Create Your First Artifact</Link>
               </Button>
             )}
           </div>

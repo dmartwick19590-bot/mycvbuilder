@@ -25,7 +25,8 @@ import {
   Info,
   Check,
   Plus,
-  UserCircle
+  UserCircle,
+  Wrench
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
@@ -58,15 +59,15 @@ const AVAILABLE_ROLES = [
 ]
 
 const TYPE_CONFIG: Record<ProjectType, { label: string, stackLabel: string, stackPlaceholder: string, sourceLabel: string, sourceIcon: any }> = {
-  'Software Development': { label: 'Project', stackLabel: 'Tech Stack', stackPlaceholder: 'Next.js, Supabase, Tailwind', sourceLabel: 'GitHub URL', sourceIcon: Github },
-  'Content Creation': { label: 'Content Piece', stackLabel: 'Platforms & Tools', stackPlaceholder: 'YouTube, Premiere Pro, Substack', sourceLabel: 'Source/Platform Link', sourceIcon: Box },
-  'Community Management': { label: 'Community', stackLabel: 'Tools Used', stackPlaceholder: 'Discord, Telegram, Zealy', sourceLabel: 'Reference Link', sourceIcon: Search },
-  'Marketing Campaign': { label: 'Campaign', stackLabel: 'Channels & Analytics', stackPlaceholder: 'Meta Ads, Google Analytics, Mailchimp', sourceLabel: 'Portfolio Link', sourceIcon: Megaphone },
-  'Design Project': { label: 'Artifact', stackLabel: 'Design Tools', stackPlaceholder: 'Figma, Adobe CC, Spline', sourceLabel: 'Behance/Dribbble URL', sourceIcon: Palette },
-  'Research & Analysis': { label: 'Research Unit', stackLabel: 'Methodologies & Tools', stackPlaceholder: 'Qualitative Analysis, SPSS, Python', sourceLabel: 'Paper/Source Link', sourceIcon: Info },
-  'Product Management': { label: 'Product/Feature', stackLabel: 'Management Tools', stackPlaceholder: 'Jira, Linear, Mixpanel', sourceLabel: 'Documentation Link', sourceIcon: Briefcase },
-  'Event Coordination': { label: 'Event', stackLabel: 'Event Tech', stackPlaceholder: 'Luma, Eventbrite, Zoom', sourceLabel: 'Event Page URL', sourceIcon: Calendar },
-  'Other': { label: 'Work Artifact', stackLabel: 'Relevant Tools', stackPlaceholder: 'Excel, Slack, Notion', sourceLabel: 'Reference URL', sourceIcon: Box }
+  'Software Development': { label: 'Project', stackLabel: 'Tech Stack', stackPlaceholder: 'Next.js, Supabase, Tailwind, TypeScript', sourceLabel: 'GitHub URL', sourceIcon: Github },
+  'Content Creation': { label: 'Content Piece', stackLabel: 'Platforms & Tools', stackPlaceholder: 'YouTube, Premiere Pro, CapCut, Storytelling', sourceLabel: 'Source/Platform Link', sourceIcon: Box },
+  'Community Management': { label: 'Community', stackLabel: 'Tools & Soft Skills', stackPlaceholder: 'Discord, Telegram, Conflict Resolution, Bots', sourceLabel: 'Reference Link', sourceIcon: Search },
+  'Marketing Campaign': { label: 'Campaign', stackLabel: 'Channels & Analytics', stackPlaceholder: 'Meta Ads, Google Analytics, SEO, Copywriting', sourceLabel: 'Portfolio Link', sourceIcon: Megaphone },
+  'Design Project': { label: 'Artifact', stackLabel: 'Design Tools', stackPlaceholder: 'Figma, Adobe CC, Spline, UI/UX Design', sourceLabel: 'Behance/Dribbble URL', sourceIcon: Palette },
+  'Research & Analysis': { label: 'Research Unit', stackLabel: 'Methodologies & Tools', stackPlaceholder: 'Qualitative Analysis, Python, Data Visualization', sourceLabel: 'Paper/Source Link', sourceIcon: Info },
+  'Product Management': { label: 'Product/Feature', stackLabel: 'Management Tools', stackPlaceholder: 'Jira, Linear, Mixpanel, Agile', sourceLabel: 'Documentation Link', sourceIcon: Briefcase },
+  'Event Coordination': { label: 'Event', stackLabel: 'Event Tech & Tools', stackPlaceholder: 'Luma, Eventbrite, Zoom, Logistics', sourceLabel: 'Event Page URL', sourceIcon: Calendar },
+  'Other': { label: 'Work Artifact', stackLabel: 'Relevant Tools & Skills', stackPlaceholder: 'Excel, Slack, Notion, Project Management', sourceLabel: 'Reference URL', sourceIcon: Box }
 }
 
 export default function NewProjectPage() {
@@ -107,7 +108,7 @@ export default function NewProjectPage() {
     if (!formData.name || !formData.techStack || selectedRoles.length === 0 || !formData.description) {
       toast({
         title: "Missing Information",
-        description: "Name, Roles, Description, and Stack/Tools are required.",
+        description: "Name, Roles, Description, and Tools/Skills are required.",
         variant: "destructive"
       })
       return

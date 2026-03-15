@@ -1,7 +1,7 @@
 import React from "react"
 import { UserProfile, Project, Education, Skill, WorkExperience, Certification, Language, Award, VolunteerWork, Publication } from "@/lib/types"
 import { Badge } from "@/components/ui/badge"
-import { Globe, Github, Linkedin, Mail, Phone, MapPin } from "lucide-react"
+import { Globe, Github, Linkedin, Mail, Phone, MapPin, Wrench } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface TemplateProps {
@@ -111,7 +111,7 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
       </section>
 
       <section className="grid grid-cols-4 gap-12 cv-section">
-        <h2 className="col-span-1 text-[10px] font-black uppercase tracking-[0.4em] text-slate-300 pt-1">Projects</h2>
+        <h2 className="col-span-1 text-[10px] font-black uppercase tracking-[0.4em] text-slate-300 pt-1">Artifacts</h2>
         <div className="col-span-3 space-y-12">
           {projects.map((p) => (
             <div key={p.id} className="space-y-4 cv-section-item">
@@ -154,7 +154,7 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
       </section>
 
       <section className="grid grid-cols-4 gap-12 pb-8 cv-section">
-        <h2 className="col-span-1 text-[10px] font-black uppercase tracking-[0.4em] text-slate-300 pt-1">Expertise</h2>
+        <h2 className="col-span-1 text-[10px] font-black uppercase tracking-[0.4em] text-slate-300 pt-1">Tools & Skills</h2>
         <div className="col-span-3 flex flex-wrap gap-x-8 gap-y-4 text-md font-black text-slate-700 uppercase tracking-tighter">
           {skills.map(s => (
             <span key={s.id} className="flex items-center gap-3 group cv-section-item text-sm">
@@ -212,7 +212,7 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
 
       <section className="space-y-12 cv-section">
         <h2 className="text-[11px] font-black uppercase tracking-[0.5em] text-[#22D3EE] flex items-center gap-8">
-          ./STACK
+          ./TOOLS_AND_SKILLS
           <span className="h-px flex-1 bg-[#0F172A]" />
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-10">
@@ -254,7 +254,7 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
 
       <section className="space-y-12 pb-12 cv-section">
         <h2 className="text-[11px] font-black uppercase tracking-[0.5em] text-[#22D3EE] flex items-center gap-8">
-          ./PROJECTS
+          ./ARTIFACTS
           <span className="h-px flex-1 bg-[#0F172A]" />
         </h2>
         <div className="grid gap-8 md:grid-cols-2">
@@ -365,7 +365,7 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
           </section>
 
           <section className="space-y-16 cv-section">
-            <h2 className="text-[10px] font-black uppercase tracking-[0.5em] border-b-[4px] border-slate-950 pb-3 text-slate-950">Key Initiatives</h2>
+            <h2 className="text-[10px] font-black uppercase tracking-[0.5em] border-b-[4px] border-slate-950 pb-3 text-slate-950">Initiatives</h2>
             <div className="space-y-12">
               {projects.slice(0, 3).map(p => (
                 <div key={p.id} className="space-y-4 cv-section-item min-w-0">
@@ -444,7 +444,7 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
           )}
 
           <section className="space-y-8 cv-section">
-            <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-300">Toolbox</h2>
+            <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-300">Expertise</h2>
             <div className="flex flex-wrap gap-3">
               {skills.map(s => (
                 <Badge key={s.id} variant="secondary" className="bg-white border-slate-200 text-slate-600 text-[10px] uppercase font-black px-4 py-1.5 tracking-[0.1em] shadow-sm rounded-lg cv-section-item break-words">{s.name}</Badge>
@@ -469,7 +469,7 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
           </section>
 
           <section className="space-y-16 cv-section">
-            <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-indigo-500/50">Case Studies</h2>
+            <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-indigo-500/50">Artifacts</h2>
             <div className="grid gap-16">
               {projects.slice(0, 3).map(p => (
                 <div key={p.id} className="group space-y-8 p-10 bg-white border border-slate-100 rounded-[2.5rem] hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-500 overflow-hidden cv-section-item min-w-0">
@@ -484,7 +484,7 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
                   </div>
                   <p className="text-lg text-slate-400 leading-relaxed font-medium italic opacity-90 line-clamp-3 break-words">{p.description}</p>
                   <div className="space-y-8">
-                    <p className="text-[9px] font-black uppercase tracking-[0.4em] text-slate-300">Impact & Results</p>
+                    <p className="text-[9px] font-black uppercase tracking-[0.4em] text-slate-300">Tools & Impact</p>
                     <ul className="grid grid-cols-1 gap-y-4 list-none">
                       {p.achievements.slice(0, 3).map((a, i) => (
                         <li key={i} className="text-[14px] text-slate-600 flex gap-4 leading-relaxed font-bold">
@@ -567,7 +567,7 @@ export function AtsTemplate({ profile, projects, experiences, education, skills 
       </section>
 
       <section className="space-y-6 cv-section">
-        <h2 className="text-md font-bold border-b-2 border-black tracking-[0.1em] uppercase">Projects</h2>
+        <h2 className="text-md font-bold border-b-2 border-black tracking-[0.1em] uppercase">Artifacts</h2>
         {projects.map((p) => (
           <div key={p.id} className="space-y-1.5 cv-section-item min-w-0">
             <div className="flex justify-between font-bold text-xs min-w-0">
@@ -598,9 +598,9 @@ export function AtsTemplate({ profile, projects, experiences, education, skills 
       </section>
 
       <section className="space-y-3 cv-section">
-        <h2 className="text-md font-bold border-b-2 border-black tracking-[0.1em] uppercase">Skills</h2>
+        <h2 className="text-md font-bold border-b-2 border-black tracking-[0.1em] uppercase">Tools & Skills</h2>
         <p className="text-xs leading-relaxed cv-section-item break-words">
-          <span className="font-bold">Technical Skills: </span>
+          <span className="font-bold">Expertise: </span>
           {skills.map(s => s.name).join(', ')}
         </p>
       </section>
