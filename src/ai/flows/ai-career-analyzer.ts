@@ -2,6 +2,7 @@
 /**
  * @fileOverview AI Career Analyzer Agent.
  * Performs deep analysis of professional data to provide strategic career insights.
+ * Updated to include specific CV style recommendations.
  */
 
 import { ai } from '@/ai/genkit';
@@ -22,7 +23,9 @@ const CareerAnalyzerOutputSchema = z.object({
     title: z.string(),
     reason: z.string()
   })).describe("Potential career pivot or growth path suggestions."),
-  overallRating: z.number().min(1).max(10).describe("Professional impact score out of 10.")
+  overallRating: z.number().min(1).max(10).describe("Professional impact score out of 10."),
+  recommendedCvStyle: z.enum(["Minimal", "Developer", "Executive", "Freelancer"]).describe("The optimal template style for this candidate."),
+  styleJustification: z.string().describe("Why this CV style is recommended.")
 });
 export type CareerAnalyzerOutput = z.infer<typeof CareerAnalyzerOutputSchema>;
 
@@ -45,7 +48,8 @@ TASK:
 2. Identify 3 critical weaknesses or areas of amnesia in the profile.
 3. Highlight 3-5 high-demand skill gaps based on the candidate's current trajectory.
 4. Suggest 3 specific career growth paths with justifications.
-5. Provide an overall Impact Rating (1-10) for the current profile presentation.`,
+5. Provide an overall Impact Rating (1-10) for the current profile presentation.
+6. Recommend the most effective CV template style (Options: Minimal, Developer, Executive, Freelancer) based on their career stage.`,
         output: { schema: CareerAnalyzerOutputSchema },
       });
       

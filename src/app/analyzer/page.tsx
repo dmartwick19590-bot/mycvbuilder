@@ -19,7 +19,11 @@ import {
   CheckCircle2, 
   Lightbulb,
   ArrowRight,
-  UserCircle
+  UserCircle,
+  FileUp,
+  Github,
+  Layout,
+  Briefcase
 } from "lucide-react"
 import { processCareerAnalysisJob } from "@/ai/flows/ai-career-analyzer"
 import { useToast } from "@/hooks/use-toast"
@@ -102,7 +106,7 @@ export default function CareerAnalyzerPage() {
         </div>
         <h1 className="text-4xl font-black tracking-tight text-slate-900 uppercase">AI Career Analyzer</h1>
         <p className="text-slate-500 font-medium max-w-2xl leading-relaxed">
-          Paste your resume, GitHub README, or LinkedIn profile. Our intelligence engine will deconstruct your professional identity to reveal strategic growth paths.
+          Sync your professional data to deconstruct your patterns and reveal strategic growth paths.
         </p>
       </header>
 
@@ -116,22 +120,41 @@ export default function CareerAnalyzerPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6 space-y-6">
+              <div className="grid grid-cols-2 gap-3">
+                <Button variant="outline" className="h-20 flex flex-col gap-2 rounded-2xl border-slate-200 hover:border-primary hover:bg-primary/5 group transition-all">
+                  <FileUp className="h-5 w-5 text-slate-400 group-hover:text-primary" />
+                  <span className="text-[10px] font-black uppercase tracking-widest">Import CV</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex flex-col gap-2 rounded-2xl border-slate-200 hover:border-primary hover:bg-primary/5 group transition-all">
+                  <Github className="h-5 w-5 text-slate-400 group-hover:text-primary" />
+                  <span className="text-[10px] font-black uppercase tracking-widest">Sync GitHub</span>
+                </Button>
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-100" /></div>
+                <div className="relative flex justify-center text-[10px] font-black uppercase tracking-[0.2em] text-slate-300">
+                  <span className="bg-white px-2">Or Paste Data</span>
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <Textarea 
                   placeholder="Paste CV content or profile summary here..." 
-                  className="min-h-[300px] bg-white border-slate-200 focus:ring-primary/20 text-md leading-relaxed"
+                  className="min-h-[240px] bg-white border-slate-200 focus:ring-primary/20 text-md leading-relaxed"
                   value={inputData}
                   onChange={(e) => setRawData(e.target.value)}
                 />
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Minimum 100 words recommended for high-signal analysis.</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Minimum 100 words recommended.</p>
               </div>
+              
               <Button 
                 onClick={handleRunAnalysis} 
                 disabled={analyzing || !inputData.trim()} 
                 className="w-full h-12 brand-gradient text-white font-black uppercase tracking-widest shadow-lg shadow-indigo-500/20"
               >
                 {analyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Zap className="mr-2 h-4 w-4" />}
-                {analyzing ? "Synthesizing Patterns..." : "Run Intelligence Analysis"}
+                {analyzing ? "Analyzing Patterns..." : "Analyze My Career"}
               </Button>
             </CardContent>
           </Card>
@@ -146,7 +169,7 @@ export default function CareerAnalyzerPage() {
                 <p className="text-xs font-black uppercase tracking-widest text-primary">
                   {jobStatus === 'pending' ? "Queuing Infrastructure" : "Deconstructing Experience"}
                 </p>
-                <p className="text-[10px] text-slate-400 font-bold max-w-[200px]">This multi-stage analysis cross-references your skills with 2026 industry benchmarks.</p>
+                <p className="text-[10px] text-slate-400 font-bold max-w-[200px]">Evaluating skills against 2026 industry benchmarks.</p>
               </div>
             </div>
           )}
@@ -168,13 +191,13 @@ export default function CareerAnalyzerPage() {
                     <Progress value={insights.overallRating * 10} className="h-1.5 mt-4 bg-indigo-50" />
                   </CardContent>
                 </Card>
-                <Card className="glass-card border-slate-200 bg-green-50/30">
+                <Card className="glass-card border-slate-200 bg-indigo-900 text-white">
                   <CardContent className="pt-6">
-                    <p className="text-[10px] font-black text-green-600 uppercase tracking-widest mb-2">Analysis Status</p>
-                    <div className="flex items-center gap-2 text-green-700 font-black uppercase tracking-tight">
-                      <CheckCircle2 className="h-5 w-5" /> VERIFIED
+                    <p className="text-[10px] font-black text-indigo-300 uppercase tracking-widest mb-2">Recommended Template</p>
+                    <div className="flex items-center gap-2 font-black uppercase tracking-tight text-xl">
+                      <Layout className="h-5 w-5 text-primary" /> {insights.recommendedCvStyle || "Developer"}
                     </div>
-                    <p className="text-[10px] text-green-600/60 mt-4 font-bold uppercase tracking-widest">Profile Optimized for ATS</p>
+                    <p className="text-[10px] text-indigo-300/60 mt-4 font-bold leading-tight">Optimized for your current seniority level.</p>
                   </CardContent>
                 </Card>
               </div>
@@ -226,13 +249,16 @@ export default function CareerAnalyzerPage() {
               {/* Career Suggestions */}
               <section className="space-y-6">
                 <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                  <Lightbulb className="h-4 w-4 text-indigo-500" /> Strategic Growth Paths
+                  <Lightbulb className="h-4 w-4 text-indigo-500" /> Career Opportunities
                 </h3>
                 <div className="grid gap-4">
                   {insights.careerSuggestions.map((path: any, i: number) => (
                     <div key={i} className="group p-6 rounded-3xl bg-slate-900 text-white space-y-3 transition-all hover:ring-4 hover:ring-indigo-500/20">
                       <div className="flex items-center justify-between">
-                        <h4 className="text-lg font-black tracking-tight uppercase group-hover:text-primary transition-colors">{path.title}</h4>
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-white/10 rounded-lg"><Briefcase className="h-4 w-4 text-primary" /></div>
+                          <h4 className="text-lg font-black tracking-tight uppercase group-hover:text-primary transition-colors">{path.title}</h4>
+                        </div>
                         <ArrowRight className="h-5 w-5 text-slate-700 group-hover:text-primary transition-all" />
                       </div>
                       <p className="text-sm text-slate-400 leading-relaxed font-medium">{path.reason}</p>
