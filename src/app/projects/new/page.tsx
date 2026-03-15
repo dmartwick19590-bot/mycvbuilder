@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { saveProject } from "@/lib/store"
-import { ProjectType, ProjectContext, ProjectLink } from "@/lib/types"
+import { ProjectType, ProjectContext, ProjectLink, ProjectMedia } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -35,7 +35,10 @@ import {
   Target,
   ExternalLink,
   Trash2,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Image as ImageIcon,
+  Video,
+  FileText
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
@@ -90,6 +93,12 @@ const LINK_LABELS = [
   "Other"
 ]
 
+const MEDIA_TYPES = [
+  { value: 'image', label: 'Screenshot / Photo', icon: ImageIcon },
+  { value: 'video', label: 'Video / Clip', icon: Video },
+  { value: 'document', label: 'PDF / Document', icon: FileText }
+]
+
 const TYPE_CONFIG: Record<ProjectType, { label: string, stackLabel: string, stackPlaceholder: string }> = {
   'Software Development': { label: 'Project', stackLabel: 'Tech Stack', stackPlaceholder: 'Next.js, Supabase, Tailwind, TypeScript' },
   'Content Creation': { label: 'Content Piece', stackLabel: 'Platforms & Tools', stackPlaceholder: 'YouTube, Premiere Pro, CapCut, Storytelling' },
@@ -108,6 +117,7 @@ export default function NewProjectPage() {
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
   const [customRole, setCustomRole] = useState("")
   const [links, setLinks] = useState<ProjectLink[]>([{ label: "GitHub", url: "" }])
+  const [media, setMedia] = useState<ProjectMedia[]>([])
   const [formData, setFormData] = useState({
     name: "",
     type: 'Software Development' as ProjectType,
@@ -150,6 +160,20 @@ export default function NewProjectPage() {
     setLinks(newLinks)
   }
 
+  const handleAddMedia = () => {
+    setMedia([...media, { type: 'image', url: "", label: "" }])
+  }
+
+  const handleRemoveMedia = (index: number) => {
+    setMedia(media.filter((_, i) => i !== index))
+  }
+
+  const handleMediaChange = (index: number, field: keyof ProjectMedia, value: string) => {
+    const newMedia = [...media]
+    newMedia[index] = { ...newMedia[index], [field]: value }
+    setMedia(newMedia)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!formData.name || !formData.techStack || selectedRoles.length === 0 || !formData.description) {
@@ -161,14 +185,15 @@ export default function NewProjectPage() {
       return
     }
 
-    // Filter out empty links
     const finalLinks = links.filter(l => l.url.trim() !== "")
+    const finalMedia = media.filter(m => m.url.trim() !== "")
 
     try {
       await saveProject({
         ...formData,
         role: selectedRoles.join(", "),
         links: finalLinks,
+        media: finalMedia,
         achievements: []
       })
 
@@ -354,6 +379,76 @@ export default function NewProjectPage() {
                   className="bg-white border-slate-200 min-h-[120px] rounded-xl focus:ring-indigo-500/20 text-sm font-medium"
                 />
                 <p className="text-[10px] text-slate-400 italic">Measurable results allow the AI to generate world-class XYZ-formula achievements.</p>
+              </div>
+            </div>
+
+            {/* Media Gallery Section */}
+            <div className="space-y-6 pt-8 border-t border-slate-100">
+              <div className="flex items-center justify-between">
+                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                  <ImageIcon className="h-3.5 w-3.5" /> Professional Media & Artifacts
+                </Label>
+                <Button type="button" variant="ghost" size="sm" onClick={handleAddMedia} className="text-primary font-black uppercase text-[9px] tracking-widest">
+                  <Plus className="h-3 w-3 mr-1" /> Add Media
+                </Button>
+              </div>
+              
+              <div className="space-y-4">
+                {media.map((item, index) => (
+                  <div key={index} className="grid gap-3 md:grid-cols-12 items-end bg-slate-50/50 p-4 rounded-2xl border border-slate-100">
+                    <div className="md:col-span-3 space-y-1.5">
+                      <Label className="text-[9px] font-bold uppercase text-slate-400">Type</Label>
+                      <Select value={item.type} onValueChange={(v: any) => handleMediaChange(index, 'type', v)}>
+                        <SelectTrigger className="h-10 bg-white border-slate-200 rounded-lg text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {MEDIA_TYPES.map(t => (
+                            <SelectItem key={t.value} value={t.value}>
+                              <div className="flex items-center gap-2">
+                                <t.icon className="h-3 w-3" /> {t.label}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="md:col-span-4 space-y-1.5">
+                      <Label className="text-[9px] font-bold uppercase text-slate-400">Label / Caption</Label>
+                      <Input 
+                        placeholder="e.g., Dashboard UI" 
+                        value={item.label}
+                        onChange={(e) => handleMediaChange(index, 'label', e.target.value)}
+                        className="bg-white border-slate-200 h-10 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div className="md:col-span-4 space-y-1.5">
+                      <Label className="text-[9px] font-bold uppercase text-slate-400">Media URL</Label>
+                      <Input 
+                        placeholder="https://..." 
+                        value={item.url}
+                        onChange={(e) => handleMediaChange(index, 'url', e.target.value)}
+                        className="bg-white border-slate-200 h-10 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div className="md:col-span-1 flex justify-center pb-1">
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleRemoveMedia(index)}
+                        className="text-slate-300 hover:text-red-500 h-8 w-8"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {media.length === 0 && (
+                  <div className="py-8 text-center border-2 border-dashed border-slate-100 rounded-2xl">
+                    <p className="text-[10px] font-bold uppercase text-slate-300 tracking-widest">No visual artifacts attached</p>
+                  </div>
+                )}
               </div>
             </div>
 

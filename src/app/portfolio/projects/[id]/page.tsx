@@ -3,7 +3,7 @@
 import { useState, useEffect, use } from "react"
 import { useRouter } from "next/navigation"
 import { getProjects } from "@/lib/store"
-import { Project } from "@/lib/types"
+import { Project, ProjectMedia } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -16,7 +16,9 @@ import {
   Wrench, 
   ExternalLink,
   PlayCircle,
-  FileText
+  FileText,
+  Monitor,
+  Image as ImageIcon
 } from "lucide-react"
 import Link from "next/link"
 
@@ -68,6 +70,14 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
     return <Globe className="mr-2 h-4 w-4" />
   }
 
+  const getMediaIcon = (type: string) => {
+    switch (type) {
+      case 'video': return <PlayCircle className="h-10 w-10 text-white" />;
+      case 'document': return <FileText className="h-10 w-10 text-white" />;
+      default: return <ImageIcon className="h-10 w-10 text-white" />;
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-body">
       <div className="container mx-auto max-w-4xl px-6 py-12 md:py-24 space-y-16">
@@ -106,6 +116,39 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
             ))}
           </div>
         </header>
+
+        {/* Visual Artifact Gallery */}
+        {project.media && project.media.length > 0 && (
+          <section className="space-y-6">
+            <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-400">Project Gallery & Evidence</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {project.media.map((item, i) => (
+                <div key={i} className={cn(
+                  "group relative overflow-hidden rounded-[2rem] bg-slate-900 aspect-video shadow-2xl transition-all hover:ring-4 hover:ring-primary/20 cursor-pointer",
+                  i === 0 && "md:col-span-2 aspect-[21/9]"
+                )}>
+                  {item.type === 'image' ? (
+                    <img src={item.url} alt={item.label} className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-700" />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center space-y-4">
+                      {getMediaIcon(item.type)}
+                      <p className="text-xs font-black uppercase text-white/40 tracking-widest">{item.type}</p>
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-60" />
+                  <div className="absolute bottom-6 left-8 right-6">
+                    <p className="text-lg font-black text-white uppercase tracking-tight">{item.label}</p>
+                  </div>
+                  <div className="absolute top-6 right-8">
+                    <Button variant="outline" size="icon" className="h-10 w-10 rounded-full bg-white/10 backdrop-blur-md border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all">
+                      <ExternalLink className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         <div className="grid gap-16 md:grid-cols-3">
           <div className="md:col-span-2 space-y-16">

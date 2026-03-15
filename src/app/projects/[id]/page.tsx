@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, use } from "react"
 import { useRouter } from "next/navigation"
 import { getProjects, getLogs, createAIJob, getAIJob } from "@/lib/store"
-import { Project, WorkLog } from "@/lib/types"
+import { Project, WorkLog, ProjectMedia } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -32,7 +32,8 @@ import {
   Globe,
   PlayCircle,
   FileText,
-  Monitor
+  Monitor,
+  Image as ImageIcon
 } from "lucide-react"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
@@ -156,6 +157,14 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     return <ExternalLink className="h-4 w-4" />
   }
 
+  const getMediaIcon = (type: string) => {
+    switch (type) {
+      case 'video': return <PlayCircle className="h-5 w-5" />;
+      case 'document': return <FileText className="h-5 w-5" />;
+      default: return <ImageIcon className="h-5 w-5" />;
+    }
+  }
+
   return (
     <div className="container mx-auto max-w-5xl p-6 space-y-8 pb-20">
       <div className="flex items-center justify-between">
@@ -232,6 +241,37 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
 
       <div className="grid gap-12 lg:grid-cols-5">
         <div className="lg:col-span-2 space-y-8">
+          {/* Media Section */}
+          {project.media && project.media.length > 0 && (
+            <section className="space-y-4">
+              <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                <ImageIcon className="h-3.5 w-3.5" /> Attached Artifacts
+              </h2>
+              <div className="grid gap-4">
+                {project.media.map((item, i) => (
+                  <Card key={i} className="group overflow-hidden border-slate-200 bg-white hover:border-primary/30 transition-all cursor-pointer">
+                    <CardContent className="p-0 flex items-center h-20">
+                      <div className="w-24 h-full bg-slate-100 flex items-center justify-center shrink-0 border-r border-slate-100">
+                        {item.type === 'image' ? (
+                          <img src={item.url} alt={item.label} className="w-full h-full object-cover" />
+                        ) : (
+                          getMediaIcon(item.type)
+                        )}
+                      </div>
+                      <div className="flex-1 px-4 space-y-0.5">
+                        <p className="text-xs font-bold text-slate-900 group-hover:text-primary transition-colors">{item.label || `Media Artifact ${i+1}`}</p>
+                        <p className="text-[10px] text-slate-400 uppercase font-black tracking-widest">{item.type}</p>
+                      </div>
+                      <div className="px-4">
+                        <ExternalLink className="h-3.5 w-3.5 text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Links Section */}
           {project.links && project.links.length > 0 && (
             <Card className="border-slate-200 bg-white shadow-sm overflow-hidden">

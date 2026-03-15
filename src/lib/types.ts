@@ -33,6 +33,12 @@ export interface ProjectLink {
   url: string;
 }
 
+export interface ProjectMedia {
+  type: 'image' | 'video' | 'document';
+  url: string;
+  label?: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -51,6 +57,7 @@ export interface Project {
   githubUrl?: string;
   liveUrl?: string;
   links?: ProjectLink[];
+  media?: ProjectMedia[];
   imageUrl?: string;
   aiGeneratedAt?: string;
 }

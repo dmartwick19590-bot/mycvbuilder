@@ -12,7 +12,8 @@ import {
   VolunteerWork,
   Publication,
   AIJob,
-  ProjectLink
+  ProjectLink,
+  ProjectMedia
 } from './types';
 
 const supabase = createPagesBrowserClient()
@@ -78,18 +79,30 @@ export const getProjects = async (): Promise<Project[]> => {
   }
   return (data || []).map(p => {
     let parsedLinks: ProjectLink[] = [];
+    let parsedMedia: ProjectMedia[] = [];
+    
+    // Parse Links
     try {
-      // If github_url contains a JSON array, parse it
       if (p.github_url && p.github_url.startsWith('[')) {
         parsedLinks = JSON.parse(p.github_url);
       } else {
-        // Fallback for legacy data or single link
         if (p.github_url) parsedLinks.push({ label: 'GitHub', url: p.github_url });
         if (p.live_url) parsedLinks.push({ label: 'Live Demo', url: p.live_url });
       }
     } catch (e) {
       if (p.github_url) parsedLinks.push({ label: 'GitHub', url: p.github_url });
       if (p.live_url) parsedLinks.push({ label: 'Live Demo', url: p.live_url });
+    }
+
+    // Parse Media
+    try {
+      if (p.image_url && p.image_url.startsWith('[')) {
+        parsedMedia = JSON.parse(p.image_url);
+      } else if (p.image_url) {
+        parsedMedia.push({ type: 'image', url: p.image_url, label: 'Primary Artifact' });
+      }
+    } catch (e) {
+      if (p.image_url) parsedMedia.push({ type: 'image', url: p.image_url, label: 'Primary Artifact' });
     }
 
     return {
@@ -105,10 +118,11 @@ export const getProjects = async (): Promise<Project[]> => {
       techStack: p.tech_stack,
       role: p.role,
       achievements: p.achievements || [],
-      githubUrl: p.github_url, // Keep for legacy
-      liveUrl: p.live_url,     // Keep for legacy
+      githubUrl: p.github_url,
+      liveUrl: p.live_url,
       links: parsedLinks,
-      imageUrl: p.image_url,
+      media: parsedMedia,
+      imageUrl: p.image_url && !p.image_url.startsWith('[') ? p.image_url : (parsedMedia[0]?.url || undefined),
       createdAt: p.created_at,
       status: p.status,
       aiGeneratedAt: p.ai_generated_at
@@ -120,8 +134,9 @@ export const saveProject = async (project: Partial<Project>) => {
   const userId = await getUserId();
   if (!userId) throw new Error("User not authenticated");
 
-  // Pack links into github_url column as JSON string to avoid schema changes
+  // Serialization Layer for Flexible Architectures
   const linksJson = project.links ? JSON.stringify(project.links) : null;
+  const mediaJson = project.media ? JSON.stringify(project.media) : (project.imageUrl ? project.imageUrl : null);
 
   const { data, error } = await supabase
     .from('projects')
@@ -137,9 +152,9 @@ export const saveProject = async (project: Partial<Project>) => {
       tech_stack: project.techStack,
       role: project.role,
       achievements: project.achievements || [],
-      github_url: linksJson, // Re-purposing this slot for flexible links
+      github_url: linksJson,
       live_url: project.liveUrl,
-      image_url: project.imageUrl,
+      image_url: mediaJson,
       user_id: userId,
       created_at: new Date().toISOString(),
       status: 'draft'
@@ -166,6 +181,12 @@ export const updateProject = async (id: string, updates: Partial<Project>) => {
   
   if (updates.links !== undefined) {
     mappedUpdates.github_url = JSON.stringify(updates.links);
+  }
+  
+  if (updates.media !== undefined) {
+    mappedUpdates.image_url = JSON.stringify(updates.media);
+  } else if (updates.imageUrl !== undefined) {
+    mappedUpdates.image_url = updates.imageUrl;
   }
 
   const { error } = await supabase
