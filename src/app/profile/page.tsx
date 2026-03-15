@@ -221,10 +221,12 @@ export default function ProfilePage() {
     try {
       const jobId = await createAIJob('achievement_refinement', { experienceId: exp.id, forceRegenerate: force })
       
-      // DECOUPLED WORKER TRIGGER WITH DEBUG LOGGING
+      // DECOUPLED WORKER TRIGGER WITH PROXY-SAFE HEADERS
       const res = await fetch("/api/worker", { 
         method: "POST", 
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json" 
+        },
         body: JSON.stringify({ jobId }) 
       })
       const text = await res.text()

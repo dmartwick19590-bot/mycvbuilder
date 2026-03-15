@@ -109,10 +109,12 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     try {
       const jobId = await createAIJob('case_study_generation', { projectId: id, forceRegenerate: force })
       
-      // DECOUPLED WORKER TRIGGER WITH DEBUG LOGGING
+      // DECOUPLED WORKER TRIGGER WITH PROXY-SAFE JSON HEADERS
       const res = await fetch("/api/worker", { 
         method: "POST", 
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json" 
+        },
         body: JSON.stringify({ jobId }) 
       })
       const text = await res.text()

@@ -9,6 +9,7 @@ import { processAchievementRefinementJob } from "@/ai/flows/ai-achievement-build
 /**
  * DECOUPLED BACKGROUND WORKER API
  * Triggers AI processing logic via standard HTTP POST to bypass Server Action limitations.
+ * Ensures strictly serializable JSON responses to prevent "Unexpected response" faults.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ 
       success: true, 
-      result 
+      result: result ? JSON.parse(JSON.stringify(result)) : null 
     });
 
   } catch (error: any) {

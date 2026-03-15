@@ -305,10 +305,12 @@ export default function GeneratorPage() {
 
       const jobId = await createAIJob('cv_optimization', payload)
       
-      // FORENSIC DEBUG: Trigger worker API and log raw response text
+      // FORENSIC DEBUG: Trigger worker API with Proxy-Safe JSON headers
       const res = await fetch("/api/worker", { 
         method: "POST", 
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json" 
+        },
         body: JSON.stringify({ jobId }) 
       })
       
