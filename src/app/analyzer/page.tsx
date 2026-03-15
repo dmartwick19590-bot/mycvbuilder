@@ -15,11 +15,9 @@ import {
   BrainCircuit, 
   Target, 
   TrendingUp, 
-  ShieldAlert, 
   Zap, 
   Loader2, 
   Clock, 
-  CheckCircle2, 
   Lightbulb,
   ArrowRight,
   UserCircle,
@@ -31,7 +29,6 @@ import {
   Code,
   Layers,
   Activity,
-  History,
   Rocket,
   Plus,
   RefreshCw
@@ -142,7 +139,6 @@ export default function CareerAnalyzerPage() {
     }
     setScanning(true)
     try {
-      // Simulation of GitHub API scanning frameworks, repositories, and activity
       await new Promise(r => setTimeout(r, 2500))
       
       const simulatedRepos = [
@@ -176,14 +172,13 @@ Core Frameworks: Next.js, React, Tailwind, Supabase, Go-lang.
     const { projects, skills } = insights.extractedProfile
     
     try {
-      // Bulk import extracted data into Resolyn DB
       const saveTasks = [
         ...projects.map((p: any) => saveProject({
           name: p.name,
           description: p.description,
           techStack: p.techStack,
           role: "Developer",
-          achievements: []
+          achievements: p.achievements || []
         })),
         ...skills.map((s: string) => saveSkill({
           name: s,
@@ -232,11 +227,11 @@ PROJECTS & ACHIEVEMENTS:
 ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  Role: ${p.role}`).join('\n')}
 
 RECENT WORK LOGS:
-${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
+${logs.slice(0, 30).map(l => `- ${l.content}`).join('\n')}
       `.trim()
 
       setRawData(context)
-      toast({ title: "Sync Successful", description: "Aggregated your Resolyn professional records." })
+      toast({ title: "Sync Successful", description: "Aggregated your Resolyn professional records including work logs." })
     } catch (error: any) {
       toast({ title: "Sync Failed", variant: "destructive", description: error.message })
     } finally {
@@ -258,12 +253,11 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
         </div>
         <h1 className="text-4xl font-black tracking-tight text-slate-900 uppercase">AI Career Analyzer</h1>
         <p className="text-slate-500 font-medium max-w-2xl leading-relaxed">
-          Sync your professional data to deconstruct your patterns and reveal strategic growth paths.
+          Sync your history to synthesize work logs into projects and reveal strategic growth paths.
         </p>
       </header>
 
       <div className="grid gap-12 lg:grid-cols-12 items-start">
-        {/* INPUT SECTION */}
         <div className="lg:col-span-5 space-y-6">
           <Card className="glass-card overflow-hidden border-slate-200 shadow-xl shadow-slate-200/20">
             <CardHeader className="bg-slate-50/50 border-b">
@@ -299,14 +293,13 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                 </Button>
               </div>
 
-              {/* GitHub Analyzer Simulation */}
               <div className="space-y-4 p-4 rounded-2xl bg-slate-900 text-white">
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
-                  <Github className="h-3.5 w-3.5" /> GitHub Analyzer (Advanced)
+                  <Github className="h-3.5 w-3.5" /> GitHub Analyzer
                 </div>
                 <div className="flex gap-2">
                   <Input 
-                    placeholder="GitHub Username..." 
+                    placeholder="Username..." 
                     value={githubUsername}
                     onChange={(e) => setGithubUsername(e.target.value)}
                     className="bg-white/10 border-white/20 text-white placeholder:text-white/30 h-10"
@@ -320,7 +313,6 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                     {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                   </Button>
                 </div>
-                <p className="text-[9px] font-bold text-slate-500 uppercase leading-tight">Scans repos, languages, and activity to generate experience.</p>
               </div>
 
               <div className="space-y-3">
@@ -328,7 +320,7 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                   <Rocket className="h-3 w-3 text-indigo-500" /> Target Career Objective
                 </Label>
                 <Select value={targetCareer} onValueChange={setTargetCareer}>
-                  <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 focus:ring-primary/20">
+                  <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200">
                     <SelectValue placeholder="Target Career Path" />
                   </SelectTrigger>
                   <SelectContent>
@@ -337,24 +329,15 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest italic">Choosing a target improves skill gap precision.</p>
-              </div>
-
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-100" /></div>
-                <div className="relative flex justify-center text-[10px] font-black uppercase tracking-[0.2em] text-slate-300">
-                  <span className="bg-white px-2">Or Paste Data</span>
-                </div>
               </div>
 
               <div className="space-y-2">
                 <Textarea 
-                  placeholder="Paste CV content or profile summary here..." 
+                  placeholder="Paste context or summary here..." 
                   className="min-h-[200px] bg-white border-slate-200 focus:ring-primary/20 text-md leading-relaxed"
                   value={inputData}
                   onChange={(e) => setRawData(e.target.value)}
                 />
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Minimum 100 words recommended.</p>
               </div>
               
               <Button 
@@ -363,7 +346,7 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                 className="w-full h-12 brand-gradient text-white font-black uppercase tracking-widest shadow-lg shadow-indigo-500/20"
               >
                 {analyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Zap className="mr-2 h-4 w-4" />}
-                {analyzing ? "Analyzing Patterns..." : "Analyze My Career"}
+                {analyzing ? "Synthesizing Patterns..." : "Analyze Career Intelligence"}
               </Button>
             </CardContent>
           </Card>
@@ -376,29 +359,27 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
               </div>
               <div className="space-y-1">
                 <p className="text-xs font-black uppercase tracking-widest text-primary">
-                  {jobStatus === 'pending' ? "Queuing Infrastructure" : "Deconstructing Experience"}
+                  {jobStatus === 'pending' ? "Queuing Logic" : "Grouping Logs & Synthesis"}
                 </p>
-                <p className="text-[10px] text-slate-400 font-bold max-w-[200px]">Evaluating skills against 2026 industry benchmarks.</p>
+                <p className="text-[10px] text-slate-400 font-bold">Identifying strategic project groups from your professional journal.</p>
               </div>
             </div>
           )}
         </div>
 
-        {/* OUTPUT SECTION */}
         <div className="lg:col-span-7 space-y-10">
           {insights ? (
             <div className="space-y-10 animate-in fade-in slide-in-from-right-4 duration-500">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="h-1 w-8 bg-primary rounded-full" />
-                  <h2 className="text-2xl font-black uppercase tracking-tight text-slate-900">Career Profile</h2>
+                  <h2 className="text-2xl font-black uppercase tracking-tight text-slate-900">Career Intelligence</h2>
                 </div>
                 <Button variant="outline" size="sm" onClick={handleApplyToProfile} className="text-[10px] font-black uppercase tracking-widest border-primary/20 hover:bg-primary/5 text-primary">
                   <Plus className="h-3 w-3 mr-2" /> Apply to Profile
                 </Button>
               </div>
 
-              {/* Score & Style Header */}
               <div className="grid grid-cols-2 gap-6">
                 <Card className="glass-card border-slate-200">
                   <CardContent className="pt-6">
@@ -416,12 +397,10 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                     <div className="flex items-center gap-2 font-black uppercase tracking-tight text-xl">
                       <Layout className="h-5 w-5 text-primary" /> {insights.recommendedCvStyle || "Developer"}
                     </div>
-                    <p className="text-[10px] text-indigo-300/60 mt-4 font-bold leading-tight">Optimized for your current seniority level.</p>
                   </CardContent>
                 </Card>
               </div>
 
-              {/* Career Level Detection Card */}
               <Card className="glass-card border-primary/20 bg-primary/5 overflow-hidden">
                 <CardContent className="p-6">
                   <div className="grid gap-6 md:grid-cols-3">
@@ -434,7 +413,7 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                       <p className="text-lg font-black text-slate-900 tracking-tight">{insights.estimatedYearsOfExperience || "N/A"}</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Next Target Level</p>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Next Target</p>
                       <div className="flex items-center gap-2">
                         <TrendingUp className="h-4 w-4 text-green-500" />
                         <p className="text-lg font-black text-slate-900 tracking-tight">{insights.nextCareerStep || "Senior Level"}</p>
@@ -444,7 +423,6 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                 </CardContent>
               </Card>
 
-              {/* Domain Proficiency Visualization */}
               {insights.domainProficiency && (
                 <section className="space-y-6">
                   <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
@@ -465,10 +443,7 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                             <span className="font-mono">{domain.value}%</span>
                           </div>
                           <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                            <div 
-                              className={cn("h-full transition-all duration-1000", domain.color)} 
-                              style={{ width: `${domain.value}%` }} 
-                            />
+                            <div className="h-full transition-all duration-1000" style={{ width: `${domain.value}%`, backgroundColor: domain.color }} />
                           </div>
                         </div>
                       ))}
@@ -477,22 +452,12 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                 </section>
               )}
 
-              {/* Extraction Foundation */}
               {insights.extractedProfile && (
                 <section className="space-y-6">
                   <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                    <Database className="h-4 w-4 text-indigo-500" /> Foundation Data
+                    <Database className="h-4 w-4 text-indigo-500" /> Synthesized Foundation
                   </h3>
                   <Card className="glass-card border-slate-200 overflow-hidden">
-                    <div className="bg-slate-50/50 p-4 border-b">
-                      <div className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                          <p className="text-lg font-black tracking-tight text-slate-900">{insights.extractedProfile.name || "Parsed Candidate"}</p>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{insights.extractedProfile.email || "Email Hidden"}</p>
-                        </div>
-                        <Badge variant="outline" className="bg-white text-[10px] font-black uppercase">Extracted</Badge>
-                      </div>
-                    </div>
                     <CardContent className="p-6 space-y-6">
                       <div className="grid gap-6 md:grid-cols-2">
                         <div className="space-y-3">
@@ -504,10 +469,19 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                           </div>
                         </div>
                         <div className="space-y-3">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2"><Briefcase className="h-3 w-3" /> Major Projects</p>
-                          <div className="space-y-1">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2"><Briefcase className="h-3 w-3" /> Projects & Achievements</p>
+                          <div className="space-y-4">
                             {insights.extractedProfile.projects?.slice(0, 3).map((p: any, i: number) => (
-                              <p key={i} className="text-xs font-medium text-slate-600 truncate">• {p.name || p}</p>
+                              <div key={i} className="space-y-1">
+                                <p className="text-xs font-bold text-slate-900">• {p.name || p}</p>
+                                {p.achievements && (
+                                  <div className="pl-4 space-y-0.5">
+                                    {p.achievements.slice(0, 2).map((a: string, j: number) => (
+                                      <p key={j} className="text-[10px] text-slate-500 italic line-clamp-1">→ {a}</p>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
                             ))}
                           </div>
                         </div>
@@ -517,21 +491,9 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                 </section>
               )}
 
-              {/* Intelligence Layer Header */}
-              <div className="flex items-center gap-4 py-4">
-                <div className="h-px flex-1 bg-slate-100" />
-                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400">
-                  <Layers className="h-3 w-3" /> Career Intelligence
-                </div>
-                <div className="h-px flex-1 bg-slate-100" />
-              </div>
-
-              {/* Intelligence Section: Strengths & Weaknesses */}
               <div className="grid gap-8 md:grid-cols-2">
                 <div className="space-y-4">
-                  <h3 className="text-xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-2">
-                    Strengths
-                  </h3>
+                  <h3 className="text-xl font-black uppercase tracking-tight text-slate-900">Strengths</h3>
                   <div className="space-y-3">
                     {insights.strengths.map((s: string, i: number) => (
                       <div key={i} className="flex gap-3 items-start p-4 rounded-2xl bg-green-50/50 border border-green-100 text-sm font-medium text-slate-700 leading-relaxed shadow-sm">
@@ -542,9 +504,7 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <h3 className="text-xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-2">
-                    Weaknesses
-                  </h3>
+                  <h3 className="text-xl font-black uppercase tracking-tight text-slate-900">Weaknesses</h3>
                   <div className="space-y-3">
                     {insights.weaknesses.map((w: string, i: number) => (
                       <div key={i} className="flex gap-3 items-start p-4 rounded-2xl bg-amber-50/50 border border-amber-100 text-sm font-medium text-slate-700 leading-relaxed shadow-sm">
@@ -556,40 +516,24 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
                 </div>
               </div>
 
-              {/* Skill Gap Engine Output */}
               <section className="space-y-6">
-                <div className="space-y-1">
-                  <h3 className="text-xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-2">
-                    Skill Gaps
-                  </h3>
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 text-[10px] font-black uppercase tracking-widest">
-                    <Target className="h-3 w-3" /> Target: {targetCareer}
-                  </div>
-                </div>
-                
+                <h3 className="text-xl font-black uppercase tracking-tight text-slate-900">Skill Gaps</h3>
                 <Card className="glass-card border-indigo-200 bg-indigo-50/20 overflow-hidden">
                   <CardContent className="p-6">
                     <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-4">Recommended skills to learn:</p>
                     <div className="flex flex-wrap gap-2">
                       {insights.skillGaps.map((gap: string, i: number) => (
-                        <Badge key={i} variant="outline" className="px-4 py-2 rounded-xl border-indigo-200 bg-white text-indigo-700 font-bold uppercase text-[10px] tracking-widest shadow-sm hover:scale-105 transition-transform cursor-default">
+                        <Badge key={i} variant="outline" className="px-4 py-2 rounded-xl border-indigo-200 bg-white text-indigo-700 font-bold uppercase text-[10px] tracking-widest">
                           {gap}
                         </Badge>
                       ))}
-                    </div>
-                    <div className="mt-6 flex items-center gap-2 p-3 rounded-xl bg-white border border-indigo-100">
-                      <Lightbulb className="h-4 w-4 text-amber-500" />
-                      <p className="text-[10px] font-bold text-slate-500 uppercase leading-tight">Mastering these will close the architectural gap for your {targetCareer} objective.</p>
                     </div>
                   </CardContent>
                 </Card>
               </section>
 
-              {/* Intelligence Section: Career Suggestions */}
               <section className="space-y-6">
-                <h3 className="text-xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-2">
-                  Career Suggestions
-                </h3>
+                <h3 className="text-xl font-black uppercase tracking-tight text-slate-900">Career Suggestions</h3>
                 <div className="grid gap-4">
                   {insights.careerSuggestions.map((path: any, i: number) => (
                     <div key={i} className="group p-6 rounded-3xl bg-slate-900 text-white space-y-3 transition-all hover:ring-4 hover:ring-indigo-500/20">
@@ -614,7 +558,7 @@ ${logs.slice(0, 10).map(l => `- ${l.content}`).join('\n')}
               <div className="space-y-2">
                 <h3 className="text-xl font-black uppercase tracking-tight text-slate-400">Intelligence Pending</h3>
                 <p className="text-sm text-slate-400 font-medium max-w-xs leading-relaxed italic">
-                  "The AI cannot architect your future until you provide the blueprints of your past."
+                  "Sync your professional journal to synthesize work logs into projects automatically."
                 </p>
               </div>
             </div>

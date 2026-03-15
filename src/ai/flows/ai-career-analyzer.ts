@@ -3,7 +3,7 @@
  * @fileOverview AI Career Analyzer Agent.
  * Performs deep analysis of professional data to provide strategic career insights.
  * Includes Structured Profile Extraction, Career Intelligence Layer, and Domain Proficiency Scoring.
- * Updated with GitHub Intelligence synthesis and Skill Gap targeting.
+ * Updated with GitHub Intelligence synthesis, Skill Gap targeting, and Work Log Grouping.
  */
 
 import { ai } from '@/ai/genkit';
@@ -30,7 +30,8 @@ const CareerAnalyzerOutputSchema = z.object({
     projects: z.array(z.object({
       name: z.string(),
       description: z.string(),
-      techStack: z.string()
+      techStack: z.string(),
+      achievements: z.array(z.string()).describe("3 professional achievements for this project.")
     })),
     education: z.array(z.string()),
     tools: z.array(z.string())
@@ -61,7 +62,7 @@ export type CareerAnalyzerOutput = z.infer<typeof CareerAnalyzerOutputSchema>;
 /**
  * Analyzes a career profile using the AI Gateway.
  * Employs a Career Intelligence Layer to generate strategic insights from raw data.
- * Optimized to handle GitHub Metadata (repos, languages, frameworks).
+ * Optimized to handle GitHub Metadata and raw Work Logs.
  */
 export async function analyzeCareer(input: CareerAnalyzerInput): Promise<CareerAnalyzerOutput> {
   return executeAiTask(
@@ -74,6 +75,7 @@ export async function analyzeCareer(input: CareerAnalyzerInput): Promise<CareerA
 LAYER 1: FOUNDATION EXTRACTION
 - Parse the input into structured entities: Name, Email, Skills, Experience, Projects, Education, and Tools.
 - IF GITHUB DATA IS PROVIDED: Synthesize repository names and descriptions into professional project definitions. Extract frameworks and languages as "Skills".
+- IF WORK LOGS ARE PROVIDED: Group individual log entries into coherent, named "Projects". For each project, generate 3 high-impact CV achievements using the X-Y-Z formula.
 
 LAYER 2: DOMAIN SCORING
 - Evaluate the candidate's proficiency (0-100) in these 5 categories: Frontend, Backend, DevOps, AI, and UI/UX.
