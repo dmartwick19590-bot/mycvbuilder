@@ -8,10 +8,22 @@ export interface WorkLog {
   liveUrl?: string;
 }
 
+export type ProjectType = 
+  | 'Software Development' 
+  | 'Content Creation' 
+  | 'Community Management' 
+  | 'Marketing Campaign' 
+  | 'Design Project' 
+  | 'Research & Analysis' 
+  | 'Product Management' 
+  | 'Event Coordination' 
+  | 'Other';
+
 export interface Project {
   id: string;
   name: string;
   description: string;
+  type: ProjectType;
   client?: string;
   problemSolved?: string;
   solution?: string;

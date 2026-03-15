@@ -79,6 +79,7 @@ export const getProjects = async (): Promise<Project[]> => {
     id: p.id,
     name: p.name,
     description: p.description,
+    type: p.type || 'Software Development',
     client: p.client,
     problemSolved: p.problem_solved,
     solution: p.solution,
@@ -103,6 +104,7 @@ export const saveProject = async (project: Partial<Project>) => {
     .insert([{
       name: project.name,
       description: project.description,
+      type: project.type || 'Software Development',
       client: project.client,
       problem_solved: project.problemSolved,
       solution: project.solution,
@@ -127,6 +129,7 @@ export const updateProject = async (id: string, updates: Partial<Project>) => {
   const mappedUpdates: any = {};
   if (updates.name !== undefined) mappedUpdates.name = updates.name;
   if (updates.description !== undefined) mappedUpdates.description = updates.description;
+  if (updates.type !== undefined) mappedUpdates.type = updates.type;
   if (updates.problemSolved !== undefined) mappedUpdates.problem_solved = updates.problemSolved;
   if (updates.solution !== undefined) mappedUpdates.solution = updates.solution;
   if (updates.achievements !== undefined) mappedUpdates.achievements = updates.achievements;
@@ -453,9 +456,9 @@ export const deleteAward = async (id: string) => {
 export const getVolunteerWork = async (): Promise<VolunteerWork[]> => {
   const { data, error } = await supabase.from('volunteer_work').select('*');
   return (data || []).map(v => ({ 
-    id: v.id,
-    organization: v.organization,
-    role: v.role,
+    id: v.id, 
+    organization: v.organization, 
+    role: v.role, 
     startDate: v.start_date, 
     endDate: v.end_date,
     description: v.description
