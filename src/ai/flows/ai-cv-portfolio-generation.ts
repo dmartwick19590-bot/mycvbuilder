@@ -3,7 +3,7 @@
  * @fileOverview Consolidated AI Optimization Engine.
  * Tailors professional data to a specific Job Description.
  * Follows a 5-Step Architecture: Keyword Extraction -> Skill Matching -> Emphasized Generation -> Strategic Ranking -> Summary Anchoring.
- * Updated: Step 5 mirrors the JD language in the professional summary.
+ * Updated: Includes Granular Match Score Breakdown (Skills, Experience, Tools).
  */
 
 import { ai } from '@/ai/genkit';
@@ -43,6 +43,11 @@ const FullOptimizationOutputSchema = z.object({
   optimizedExperiences: z.array(ExperienceInputSchema),
   optimizedProjects: z.array(ProjectInputSchema),
   matchScore: z.number().min(0).max(100),
+  scoreBreakdown: z.object({
+    skills: z.number().min(0).max(100).describe("Percentage match for technical keywords."),
+    experience: z.number().min(0).max(100).describe("Percentage match for role relevance and seniority."),
+    tools: z.number().min(0).max(100).describe("Percentage match for secondary tools and software.")
+  }),
   matchedKeywords: z.array(z.string()).describe("Keywords extracted from JD found in both CV and Job Description"),
   missingKeywords: z.array(z.string()).describe("High-priority keywords extracted from JD missing in CV"),
   partialKeywords: z.array(z.string()).optional().describe("Keywords where the candidate has related experience but not a direct match"),
@@ -118,6 +123,10 @@ STEP 2: SKILL MATCHING & SCORING
 - IDENTIFY PARTIALS: Related experience.
 - IDENTIFY MISSING: Critical JD keywords absent from profile.
 - CALCULATE MATCH SCORE: Provide an honest ATS Match Score (0-100%).
+- BREAKDOWN SCORING: 
+  1. SKILLS: How many core technical keywords match?
+  2. EXPERIENCE: How well does the roles/years/seniority align?
+  3. TOOLS: How well do secondary software and frameworks align?
 
 STEP 3: EMPHASIZED GENERATION (THE REWRITE)
 - HIGHLIGHT RELEVANT EXPERIENCE: Pivot experience and project achievements to mirror the JD requirements.
@@ -131,11 +140,9 @@ STEP 4: STRATEGIC REORDERING (THE RANKING)
 STEP 5: SUMMARY ANCHORING (THE MIRROR)
 - TAILOR SUMMARY: Rewrite the professional summary to act as a mirror for the job description.
 - Use the candidate's actual experience but frame it using the "Core Skills" and "Job Title" from Step 1.
-- Example Style: "[Job Title] with strong experience building [Core Outcome 1] and [Core Outcome 2] using [Core Skill 1] and [Core Skill 2]. Experienced in [Secondary Skill 1] and [Secondary Skill 2]."
 - Ensure the first sentence explicitly positions the candidate as the professional the JD is asking for.
 
-PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
-MATCH SCORE: Provide an analytical score based on keyword density and seniority alignment.`,
+PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.`,
         output: { schema: FullOptimizationOutputSchema },
       });
 

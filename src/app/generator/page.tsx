@@ -42,7 +42,8 @@ import {
   Search,
   History,
   XCircle,
-  Activity
+  Activity,
+  BarChart3
 } from "lucide-react"
 import { processQueuedJob } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
@@ -322,13 +323,44 @@ export default function GeneratorPage() {
 
         <ScrollArea className="flex-1">
           <div className="p-6 space-y-8 pb-20">
-            {/* AI Analysis Breakdown - Updated for Step 2 Comparison */}
+            {/* AI Analysis Breakdown - Updated for Match Score breakdown */}
             {optimizedData && (
               <section className="space-y-4 animate-in fade-in slide-in-from-top-4">
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary">
                   <Activity className="h-3.5 w-3.5" /> Tailoring Intelligence
                 </div>
                 
+                {/* Visual Match Score breakdown */}
+                <Card className="border-indigo-200 bg-indigo-50/10 overflow-hidden shadow-sm">
+                  <CardHeader className="p-4 pb-2">
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">Job Match Score</p>
+                        <span className="text-4xl font-black text-indigo-600">{optimizedData.matchScore}%</span>
+                      </div>
+                      <div className="p-2 bg-white rounded-xl shadow-sm border border-indigo-100">
+                        <BarChart3 className="h-6 w-6 text-indigo-500" />
+                      </div>
+                    </div>
+                    <Progress value={optimizedData.matchScore} className="h-2 bg-indigo-100" />
+                  </CardHeader>
+                  <CardContent className="p-4 pt-4 space-y-4">
+                    {[
+                      { label: 'Skills match', value: optimizedData.scoreBreakdown?.skills || 0 },
+                      { label: 'Experience match', value: optimizedData.scoreBreakdown?.experience || 0 },
+                      { label: 'Tools match', value: optimizedData.scoreBreakdown?.tools || 0 }
+                    ].map((item) => (
+                      <div key={item.label} className="space-y-1.5">
+                        <div className="flex justify-between items-center text-[10px] font-bold uppercase text-slate-500 tracking-tighter">
+                          <span>{item.label}</span>
+                          <span className="font-mono text-indigo-600">{item.value}%</span>
+                        </div>
+                        <Progress value={item.value} className="h-1 bg-slate-100" />
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+
                 {/* Step 1: Job Skill Map visualization */}
                 {optimizedData.jobAnalysis && (
                   <Card className="border-indigo-200 bg-indigo-50/20 overflow-hidden shadow-sm">
@@ -354,16 +386,9 @@ export default function GeneratorPage() {
                   </Card>
                 )}
 
-                {/* Step 2: Comparison Dashboard */}
+                {/* Detected Keywords Layer */}
                 <Card className="border-primary/20 bg-primary/5 overflow-hidden shadow-sm">
-                  <CardHeader className="p-4 pb-2">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Step 2: ATS Match Score</span>
-                      <span className="text-xl font-black text-primary">{optimizedData.matchScore}%</span>
-                    </div>
-                    <Progress value={optimizedData.matchScore} className="h-1.5 bg-primary/10" />
-                  </CardHeader>
-                  <CardContent className="p-4 pt-4 space-y-6">
+                  <CardContent className="p-4 space-y-6 pt-4">
                     <div className="space-y-3">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
                         <CheckCircle2 className="h-3 w-3 text-green-500" /> Detected Skills (Match)
@@ -374,19 +399,6 @@ export default function GeneratorPage() {
                         ))}
                       </div>
                     </div>
-
-                    {optimizedData.partialKeywords && optimizedData.partialKeywords.length > 0 && (
-                      <div className="space-y-3">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                          <Sparkles className="h-3 w-3 text-indigo-500" /> Partial Matches
-                        </h4>
-                        <div className="flex flex-wrap gap-1.5">
-                          {optimizedData.partialKeywords.map((kw: string, i: number) => (
-                            <span key={i} className="text-[9px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">{kw}</span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
 
                     <div className="space-y-3">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
