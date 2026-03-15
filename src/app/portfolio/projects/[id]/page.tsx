@@ -7,7 +7,17 @@ import { Project } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { ChevronLeft, Github, Globe, Loader2, ArrowRight, Wrench, ExternalLink } from "lucide-react"
+import { 
+  ChevronLeft, 
+  Github, 
+  Globe, 
+  Loader2, 
+  ArrowRight, 
+  Wrench, 
+  ExternalLink,
+  PlayCircle,
+  FileText
+} from "lucide-react"
 import Link from "next/link"
 
 export default function CaseStudyPage({ params }: { params: Promise<{ id: string }> }) {
@@ -50,6 +60,14 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
     </div>
   )
 
+  const getLinkIcon = (label: string) => {
+    const l = label.toLowerCase()
+    if (l.includes('github') || l.includes('source')) return <Github className="mr-2 h-4 w-4" />
+    if (l.includes('video') || l.includes('demo')) return <PlayCircle className="mr-2 h-4 w-4" />
+    if (l.includes('case study') || l.includes('article')) return <FileText className="mr-2 h-4 w-4" />
+    return <Globe className="mr-2 h-4 w-4" />
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-body">
       <div className="container mx-auto max-w-4xl px-6 py-12 md:py-24 space-y-16">
@@ -78,21 +96,14 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
             </p>
           </div>
 
-          <div className="flex gap-4">
-            {project.githubUrl && (
-              <Button asChild variant="outline" className="border-slate-200 font-bold bg-white">
-                <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="mr-2 h-4 w-4" /> Source/Link
+          <div className="flex flex-wrap gap-4">
+            {project.links && project.links.map((link, idx) => (
+              <Button key={idx} asChild variant={idx === 0 ? "default" : "outline"} className={cn("font-bold", idx === 0 && "bg-primary text-white shadow-lg shadow-primary/20")}>
+                <a href={link.url} target="_blank" rel="noopener noreferrer">
+                  {getLinkIcon(link.label)} {link.label}
                 </a>
               </Button>
-            )}
-            {project.liveUrl && (
-              <Button asChild className="bg-primary hover:bg-primary/90 font-bold text-white shadow-lg shadow-primary/20">
-                <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                  <Globe className="mr-2 h-4 w-4" /> Live Demo
-                </a>
-              </Button>
-            )}
+            ))}
           </div>
         </header>
 

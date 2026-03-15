@@ -27,7 +27,12 @@ import {
   Calendar,
   Layers,
   TrendingUp,
-  Target
+  Target,
+  Link as LinkIcon,
+  Globe,
+  PlayCircle,
+  FileText,
+  Monitor
 } from "lucide-react"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
@@ -142,6 +147,15 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const hasSynthesis = project.problemSolved || project.achievements.length > 0
   const roles = project.role.split(',').map(r => r.trim())
 
+  const getLinkIcon = (label: string) => {
+    const l = label.toLowerCase()
+    if (l.includes('github') || l.includes('source')) return <Github className="h-4 w-4" />
+    if (l.includes('video') || l.includes('demo')) return <PlayCircle className="h-4 w-4" />
+    if (l.includes('case study') || l.includes('article')) return <FileText className="h-4 w-4" />
+    if (l.includes('live') || l.includes('site')) return <Globe className="h-4 w-4" />
+    return <ExternalLink className="h-4 w-4" />
+  }
+
   return (
     <div className="container mx-auto max-w-5xl p-6 space-y-8 pb-20">
       <div className="flex items-center justify-between">
@@ -218,6 +232,28 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
 
       <div className="grid gap-12 lg:grid-cols-5">
         <div className="lg:col-span-2 space-y-8">
+          {/* Links Section */}
+          {project.links && project.links.length > 0 && (
+            <Card className="border-slate-200 bg-white shadow-sm overflow-hidden">
+              <CardHeader className="pb-3 border-b bg-slate-50/50">
+                <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                  <LinkIcon className="h-3.5 w-3.5" /> Reference Links
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 space-y-2">
+                {project.links.map((link, i) => (
+                  <Button key={i} asChild variant="ghost" className="w-full justify-between h-10 px-3 hover:bg-primary/5 hover:text-primary transition-all group">
+                    <a href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3">
+                      {getLinkIcon(link.label)}
+                      <span className="text-xs font-bold">{link.label}</span>
+                      <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </a>
+                  </Button>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
           {project.impactResults && (
             <Card className="border-indigo-200 bg-indigo-50/20 overflow-hidden shadow-sm">
               <CardHeader className="pb-3 border-b border-indigo-100 bg-indigo-50/50">

@@ -28,6 +28,11 @@ export type ProjectContext =
   | 'Volunteer Work' 
   | 'Community Contribution';
 
+export interface ProjectLink {
+  label: string;
+  url: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -45,6 +50,7 @@ export interface Project {
   status: 'draft' | 'published';
   githubUrl?: string;
   liveUrl?: string;
+  links?: ProjectLink[];
   imageUrl?: string;
   aiGeneratedAt?: string;
 }

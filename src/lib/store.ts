@@ -11,7 +11,8 @@ import {
   Award,
   VolunteerWork,
   Publication,
-  AIJob
+  AIJob,
+  ProjectLink
 } from './types';
 
 const supabase = createPagesBrowserClient()
@@ -75,31 +76,52 @@ export const getProjects = async (): Promise<Project[]> => {
     console.error('Error fetching projects:', error.message);
     return [];
   }
-  return (data || []).map(p => ({
-    id: p.id,
-    name: p.name,
-    description: p.description,
-    type: p.type || 'Software Development',
-    context: p.context || 'Employment',
-    client: p.client,
-    problemSolved: p.problem_solved,
-    solution: p.solution,
-    impactResults: p.impact_results,
-    techStack: p.tech_stack,
-    role: p.role,
-    achievements: p.achievements || [],
-    githubUrl: p.github_url,
-    liveUrl: p.live_url,
-    imageUrl: p.image_url,
-    createdAt: p.created_at,
-    status: p.status,
-    aiGeneratedAt: p.ai_generated_at
-  }));
+  return (data || []).map(p => {
+    let parsedLinks: ProjectLink[] = [];
+    try {
+      // If github_url contains a JSON array, parse it
+      if (p.github_url && p.github_url.startsWith('[')) {
+        parsedLinks = JSON.parse(p.github_url);
+      } else {
+        // Fallback for legacy data or single link
+        if (p.github_url) parsedLinks.push({ label: 'GitHub', url: p.github_url });
+        if (p.live_url) parsedLinks.push({ label: 'Live Demo', url: p.live_url });
+      }
+    } catch (e) {
+      if (p.github_url) parsedLinks.push({ label: 'GitHub', url: p.github_url });
+      if (p.live_url) parsedLinks.push({ label: 'Live Demo', url: p.live_url });
+    }
+
+    return {
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      type: p.type || 'Software Development',
+      context: p.context || 'Employment',
+      client: p.client,
+      problemSolved: p.problem_solved,
+      solution: p.solution,
+      impactResults: p.impact_results,
+      techStack: p.tech_stack,
+      role: p.role,
+      achievements: p.achievements || [],
+      githubUrl: p.github_url, // Keep for legacy
+      liveUrl: p.live_url,     // Keep for legacy
+      links: parsedLinks,
+      imageUrl: p.image_url,
+      createdAt: p.created_at,
+      status: p.status,
+      aiGeneratedAt: p.ai_generated_at
+    };
+  });
 };
 
 export const saveProject = async (project: Partial<Project>) => {
   const userId = await getUserId();
   if (!userId) throw new Error("User not authenticated");
+
+  // Pack links into github_url column as JSON string to avoid schema changes
+  const linksJson = project.links ? JSON.stringify(project.links) : null;
 
   const { data, error } = await supabase
     .from('projects')
@@ -115,7 +137,7 @@ export const saveProject = async (project: Partial<Project>) => {
       tech_stack: project.techStack,
       role: project.role,
       achievements: project.achievements || [],
-      github_url: project.githubUrl,
+      github_url: linksJson, // Re-purposing this slot for flexible links
       live_url: project.liveUrl,
       image_url: project.imageUrl,
       user_id: userId,
@@ -141,6 +163,10 @@ export const updateProject = async (id: string, updates: Partial<Project>) => {
   if (updates.achievements !== undefined) mappedUpdates.achievements = updates.achievements;
   if (updates.status !== undefined) mappedUpdates.status = updates.status;
   if (updates.aiGeneratedAt !== undefined) mappedUpdates.ai_generated_at = updates.aiGeneratedAt;
+  
+  if (updates.links !== undefined) {
+    mappedUpdates.github_url = JSON.stringify(updates.links);
+  }
 
   const { error } = await supabase
     .from('projects')

@@ -6,7 +6,7 @@ import { Project, UserProfile } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Github, Globe, ExternalLink, ArrowRight, Sparkles, Loader2, Wrench } from "lucide-react"
+import { Github, Globe, ExternalLink, ArrowRight, Sparkles, Loader2, Wrench, PlayCircle, FileText } from "lucide-react"
 import Link from "next/link"
 
 export default function PortfolioPage() {
@@ -34,6 +34,14 @@ export default function PortfolioPage() {
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     )
+  }
+
+  const getLinkIcon = (label: string) => {
+    const l = label.toLowerCase()
+    if (l.includes('github') || l.includes('source')) return <Github className="h-4 w-4" />
+    if (l.includes('video') || l.includes('demo')) return <PlayCircle className="h-4 w-4" />
+    if (l.includes('case study') || l.includes('article')) return <FileText className="h-4 w-4" />
+    return <Globe className="h-4 w-4" />
   }
 
   return (
@@ -94,21 +102,15 @@ export default function PortfolioPage() {
                       </p>
                     </div>
 
-                    <div className="flex gap-4">
-                      {project.githubUrl && (
-                        <Button asChild variant="outline" size="sm" className="border-white/10 hover:bg-white/5">
-                          <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink className="mr-2 h-4 w-4" /> View Link
+                    <div className="flex flex-wrap gap-3">
+                      {project.links && project.links.map((link, idx) => (
+                        <Button key={idx} asChild variant="outline" size="sm" className="border-white/10 hover:bg-white/5">
+                          <a href={link.url} target="_blank" rel="noopener noreferrer">
+                            {getLinkIcon(link.label)}
+                            <span className="ml-2">{link.label}</span>
                           </a>
                         </Button>
-                      )}
-                      {project.liveUrl && (
-                        <Button asChild variant="outline" size="sm" className="border-white/10 hover:bg-white/5">
-                          <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                            <Globe className="mr-2 h-4 w-4" /> Live Demo
-                          </a>
-                        </Button>
-                      )}
+                      ))}
                     </div>
                   </div>
 

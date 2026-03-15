@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { saveProject } from "@/lib/store"
-import { ProjectType, ProjectContext } from "@/lib/types"
+import { ProjectType, ProjectContext, ProjectLink } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -32,7 +32,10 @@ import {
   Code2,
   Users,
   TrendingUp,
-  Target
+  Target,
+  ExternalLink,
+  Trash2,
+  Link as LinkIcon
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
@@ -74,16 +77,29 @@ const AVAILABLE_ROLES = [
   "Consultant"
 ]
 
-const TYPE_CONFIG: Record<ProjectType, { label: string, stackLabel: string, stackPlaceholder: string, sourceLabel: string, sourceIcon: any }> = {
-  'Software Development': { label: 'Project', stackLabel: 'Tech Stack', stackPlaceholder: 'Next.js, Supabase, Tailwind, TypeScript', sourceLabel: 'GitHub URL', sourceIcon: Github },
-  'Content Creation': { label: 'Content Piece', stackLabel: 'Platforms & Tools', stackPlaceholder: 'YouTube, Premiere Pro, CapCut, Storytelling', sourceLabel: 'Source/Platform Link', sourceIcon: Box },
-  'Community Management': { label: 'Community', stackLabel: 'Tools & Soft Skills', stackPlaceholder: 'Discord, Telegram, Conflict Resolution, Bots', sourceLabel: 'Reference Link', sourceIcon: Search },
-  'Marketing Campaign': { label: 'Campaign', stackLabel: 'Channels & Analytics', stackPlaceholder: 'Meta Ads, Google Analytics, SEO, Copywriting', sourceLabel: 'Portfolio Link', sourceIcon: Megaphone },
-  'Design Project': { label: 'Artifact', stackLabel: 'Design Tools', stackPlaceholder: 'Figma, Adobe CC, Spline, UI/UX Design', sourceLabel: 'Behance/Dribbble URL', sourceIcon: Palette },
-  'Research & Analysis': { label: 'Research Unit', stackLabel: 'Methodologies & Tools', stackPlaceholder: 'Qualitative Analysis, Python, Data Visualization', sourceLabel: 'Paper/Source Link', sourceIcon: Info },
-  'Product Management': { label: 'Product/Feature', stackLabel: 'Management Tools', stackPlaceholder: 'Jira, Linear, Mixpanel, Agile', sourceLabel: 'Documentation Link', sourceIcon: Briefcase },
-  'Event Coordination': { label: 'Event', stackLabel: 'Event Tech & Tools', stackPlaceholder: 'Luma, Eventbrite, Zoom, Logistics', sourceLabel: 'Event Page URL', sourceIcon: Calendar },
-  'Other': { label: 'Work Artifact', stackLabel: 'Relevant Tools & Skills', stackPlaceholder: 'Excel, Slack, Notion, Project Management', sourceLabel: 'Reference URL', sourceIcon: Box }
+const LINK_LABELS = [
+  "GitHub",
+  "Live Site",
+  "Demo",
+  "Video",
+  "Case Study",
+  "Article",
+  "Portfolio",
+  "Documentation",
+  "Source Code",
+  "Other"
+]
+
+const TYPE_CONFIG: Record<ProjectType, { label: string, stackLabel: string, stackPlaceholder: string }> = {
+  'Software Development': { label: 'Project', stackLabel: 'Tech Stack', stackPlaceholder: 'Next.js, Supabase, Tailwind, TypeScript' },
+  'Content Creation': { label: 'Content Piece', stackLabel: 'Platforms & Tools', stackPlaceholder: 'YouTube, Premiere Pro, CapCut, Storytelling' },
+  'Community Management': { label: 'Community', stackLabel: 'Tools & Soft Skills', stackPlaceholder: 'Discord, Telegram, Conflict Resolution, Bots' },
+  'Marketing Campaign': { label: 'Campaign', stackLabel: 'Channels & Analytics', stackPlaceholder: 'Meta Ads, Google Analytics, SEO, Copywriting' },
+  'Design Project': { label: 'Artifact', stackLabel: 'Design Tools', stackPlaceholder: 'Figma, Adobe CC, Spline, UI/UX Design' },
+  'Research & Analysis': { label: 'Research Unit', stackLabel: 'Methodologies & Tools', stackPlaceholder: 'Qualitative Analysis, Python, Data Visualization' },
+  'Product Management': { label: 'Product/Feature', stackLabel: 'Management Tools', stackPlaceholder: 'Jira, Linear, Mixpanel, Agile' },
+  'Event Coordination': { label: 'Event', stackLabel: 'Event Tech & Tools', stackPlaceholder: 'Luma, Eventbrite, Zoom, Logistics' },
+  'Other': { label: 'Work Artifact', stackLabel: 'Relevant Tools & Skills', stackPlaceholder: 'Excel, Slack, Notion, Project Management' }
 }
 
 export default function NewProjectPage() {
@@ -91,6 +107,7 @@ export default function NewProjectPage() {
   const { toast } = useToast()
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
   const [customRole, setCustomRole] = useState("")
+  const [links, setLinks] = useState<ProjectLink[]>([{ label: "GitHub", url: "" }])
   const [formData, setFormData] = useState({
     name: "",
     type: 'Software Development' as ProjectType,
@@ -99,9 +116,7 @@ export default function NewProjectPage() {
     client: "",
     techStack: "",
     problemSolved: "",
-    impactResults: "",
-    githubUrl: "",
-    liveUrl: ""
+    impactResults: ""
   })
 
   const config = TYPE_CONFIG[formData.type]
@@ -121,6 +136,20 @@ export default function NewProjectPage() {
     }
   }
 
+  const handleAddLink = () => {
+    setLinks([...links, { label: "Live Site", url: "" }])
+  }
+
+  const handleRemoveLink = (index: number) => {
+    setLinks(links.filter((_, i) => i !== index))
+  }
+
+  const handleLinkChange = (index: number, field: keyof ProjectLink, value: string) => {
+    const newLinks = [...links]
+    newLinks[index][field] = value
+    setLinks(newLinks)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!formData.name || !formData.techStack || selectedRoles.length === 0 || !formData.description) {
@@ -132,10 +161,14 @@ export default function NewProjectPage() {
       return
     }
 
+    // Filter out empty links
+    const finalLinks = links.filter(l => l.url.trim() !== "")
+
     try {
       await saveProject({
         ...formData,
         role: selectedRoles.join(", "),
+        links: finalLinks,
         achievements: []
       })
 
@@ -324,28 +357,56 @@ export default function NewProjectPage() {
               </div>
             </div>
 
-            <div className="grid gap-8 md:grid-cols-2 pt-8 border-t border-slate-100">
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
-                  <config.sourceIcon className="h-3 w-3" /> {config.sourceLabel}
-                </div>
-                <Input 
-                  placeholder="https://..." 
-                  value={formData.githubUrl}
-                  onChange={(e) => setFormData({ ...formData, githubUrl: e.target.value })}
-                  className="bg-background/50 border-slate-200 h-12 rounded-xl"
-                />
+            {/* Flexible Links Section */}
+            <div className="space-y-6 pt-8 border-t border-slate-100">
+              <div className="flex items-center justify-between">
+                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                  <LinkIcon className="h-3.5 w-3.5" /> Professional Links & References
+                </Label>
+                <Button type="button" variant="ghost" size="sm" onClick={handleAddLink} className="text-primary font-black uppercase text-[9px] tracking-widest">
+                  <Plus className="h-3 w-3 mr-1" /> Add Link
+                </Button>
               </div>
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
-                  <Globe className="h-3 w-3" /> Public/Live Presence
-                </div>
-                <Input 
-                  placeholder="https://..." 
-                  value={formData.liveUrl}
-                  onChange={(e) => setFormData({ ...formData, liveUrl: e.target.value })}
-                  className="bg-background/50 border-slate-200 h-12 rounded-xl"
-                />
+              
+              <div className="space-y-4">
+                {links.map((link, index) => (
+                  <div key={index} className="grid gap-3 md:grid-cols-12 items-end bg-slate-50/50 p-4 rounded-2xl border border-slate-100">
+                    <div className="md:col-span-4 space-y-1.5">
+                      <Label className="text-[9px] font-bold uppercase text-slate-400">Label</Label>
+                      <Select value={link.label} onValueChange={(v) => handleLinkChange(index, 'label', v)}>
+                        <SelectTrigger className="h-10 bg-white border-slate-200 rounded-lg text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {LINK_LABELS.map(l => (
+                            <SelectItem key={l} value={l}>{l}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="md:col-span-7 space-y-1.5">
+                      <Label className="text-[9px] font-bold uppercase text-slate-400">URL</Label>
+                      <Input 
+                        placeholder="https://..." 
+                        value={link.url}
+                        onChange={(e) => handleLinkChange(index, 'url', e.target.value)}
+                        className="bg-white border-slate-200 h-10 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div className="md:col-span-1 flex justify-center pb-1">
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleRemoveLink(index)}
+                        disabled={links.length === 1}
+                        className="text-slate-300 hover:text-red-500 h-8 w-8"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
