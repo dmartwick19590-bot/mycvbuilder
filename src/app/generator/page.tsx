@@ -1,6 +1,6 @@
-"use client"
+["use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useMemo } from "react"
 import { 
   getProjects, getProfile, getEducation, getSkills, getWorkExperience,
   getCertifications, getLanguages, getAwards, getVolunteerWork, getPublications,
@@ -65,15 +65,50 @@ import { Badge } from "@/components/ui/badge"
 type CVStyle = "Minimal" | "Developer" | "Executive" | "Freelancer"
 type ViewMode = "visual" | "markdown" | "ats"
 
-const TARGET_ROLES = [
-  "Frontend Developer",
-  "Backend Developer",
-  "Full Stack Developer",
-  "Mobile Engineer",
-  "AI Specialist",
-  "Product Engineer",
-  "DevOps Engineer"
-]
+const ROLE_BUCKETS = {
+  "Engineering & Development": [
+    "Frontend Developer",
+    "Backend Developer",
+    "Full Stack Developer",
+    "Mobile Engineer (iOS/Android)",
+    "Systems Architect",
+    "DevOps Engineer",
+    "Cloud Engineer",
+    "Security Engineer"
+  ],
+  "Data & Artificial Intelligence": [
+    "AI Specialist / Machine Learning Engineer",
+    "Data Scientist",
+    "Data Engineer",
+    "Data Analyst",
+    "NLP (Natural Language Processing) Engineer"
+  ],
+  "Creative & Video Production": [
+    "Video Editor (Post-Production Specialist)",
+    "Motion Designer (Animations & VFX)",
+    "Videographer (Shooting & Editing)",
+    "Colorist (Color Grading Specialist)",
+    "Video Producer (Project Oversight)",
+    "Multimedia Artist"
+  ],
+  "Marketing & Social Media": [
+    "Social Media Manager (Platform Strategy)",
+    "Content Creator (Digital Assets)",
+    "Community Manager (Audience Engagement)",
+    "Social Media Strategist (Growth & Analytics)",
+    "Influencer Marketing Manager",
+    "UGC (User-Generated Content) Creator"
+  ],
+  "Product & Design": [
+    "Product Manager (PM)",
+    "UI/UX Designer",
+    "Product Designer",
+    "Technical Program Manager (TPM)",
+    "QA Engineer / SDET"
+  ]
+}
+
+const ALL_ROLES = Object.values(ROLE_BUCKETS).flat()
 
 function Page({ children }: { children: React.ReactNode }) {
   return (
@@ -117,7 +152,8 @@ export default function GeneratorPage() {
   const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([])
   
   const [cvStyle, setCvStyle] = useState<CVStyle>("Developer")
-  const [targetRole, setTargetRole] = useState<string>(TARGET_ROLES[0])
+  const [targetRole, setTargetRole] = useState<string>(ALL_ROLES[0])
+  const [roleSearch, setRoleSearch] = useState("")
   const [jobDescription, setJobDescription] = useState("")
   const [linkedinUrl, setLinkedinUrl] = useState("")
   const [showJobMatching, setShowJobMatching] = useState(false)
@@ -180,6 +216,18 @@ export default function GeneratorPage() {
     }
     fetchData()
   }, [])
+
+  const filteredBuckets = useMemo(() => {
+    if (!roleSearch) return ROLE_BUCKETS
+    const result: Record<string, string[]> = {}
+    Object.entries(ROLE_BUCKETS).forEach(([category, roles]) => {
+      const matches = roles.filter(role => 
+        role.toLowerCase().includes(roleSearch.toLowerCase())
+      )
+      if (matches.length > 0) result[category] = matches
+    })
+    return result
+  }, [roleSearch])
 
   const pollJobStatus = async (id: string) => {
     try {
@@ -445,13 +493,54 @@ export default function GeneratorPage() {
 
             <div className="space-y-6">
               <div className="space-y-4">
-                <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2"><Target className="h-4 w-4 text-primary" /> Target Role</Label>
-                <Select value={targetRole} onValueChange={setTargetRole}>
-                  <SelectTrigger className="h-11 bg-slate-50 border-slate-200"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {TARGET_ROLES.map(role => <SelectItem key={role} value={role}>{role}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
+                  <Target className="h-4 w-4 text-primary" /> Target Role
+                </Label>
+                <div className="space-y-3">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                    <Input 
+                      placeholder="Search roles (e.g. Video)..." 
+                      value={roleSearch}
+                      onChange={(e) => setRoleSearch(e.target.value)}
+                      className="pl-9 h-10 text-xs bg-slate-50 border-slate-200"
+                    />
+                  </div>
+                  <div className="rounded-2xl border border-slate-100 bg-white overflow-hidden shadow-sm">
+                    <ScrollArea className="h-[240px]">
+                      <div className="p-2 space-y-4">
+                        {Object.keys(filteredBuckets).length > 0 ? (
+                          Object.entries(filteredBuckets).map(([category, roles]) => (
+                            <div key={category} className="space-y-1.5">
+                              <h4 className="px-2 py-1 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 bg-slate-50/50 rounded-lg">{category}</h4>
+                              <div className="space-y-0.5">
+                                {roles.map(role => (
+                                  <button
+                                    key={role}
+                                    onClick={() => setTargetRole(role)}
+                                    className={cn(
+                                      "w-full text-left px-2.5 py-2 rounded-xl text-[11px] font-bold transition-all",
+                                      targetRole === role 
+                                        ? "bg-primary text-white shadow-md shadow-primary/20" 
+                                        : "hover:bg-slate-50 text-slate-600"
+                                    )}
+                                  >
+                                    {role}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="py-10 text-center space-y-2">
+                            <Search className="h-6 w-6 text-slate-200 mx-auto" />
+                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">No roles found</p>
+                          </div>
+                        )}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                </div>
               </div>
 
               <div className="space-y-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
@@ -549,3 +638,4 @@ export default function GeneratorPage() {
     </div>
   )
 }
+"]
