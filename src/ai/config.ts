@@ -1,5 +1,5 @@
 /**
  * Centralized AI Model Configuration
- * Locked to Gemini 2.0 Flash for production performance.
+ * Updated to gemini-1.5-flash to ensure compatibility with Tier 1 quota and v1beta API.
  */
-export const AI_MODEL = "gemini-2.0-flash";
+export const AI_MODEL = "gemini-1.5-flash";
