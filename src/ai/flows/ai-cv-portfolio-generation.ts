@@ -13,7 +13,7 @@ import { executeAiTask } from '@/services/ai-gateway';
 import { analyzeJob } from './ai-job-analyzer';
 
 // Ensure long-running AI tasks don't timeout
-export const maxDuration = 60;
+const maxDuration = 60;
 
 const ProjectInputSchema = z.object({
   id: z.string(),

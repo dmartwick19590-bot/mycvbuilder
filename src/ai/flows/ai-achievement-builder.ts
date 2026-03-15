@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase/server';
 import { executeAiTask } from '@/services/ai-gateway';
 
 // Ensure long-running AI tasks don't timeout
-export const maxDuration = 60;
+const maxDuration = 60;
 
 const AchievementBuilderInputSchema = z.object({
   rawWorkDescription: z.string().describe("Context about the role or company."),

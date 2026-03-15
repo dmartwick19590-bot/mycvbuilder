@@ -12,7 +12,7 @@ import { createClient } from '@/lib/supabase/server';
 import { executeAiTask } from '@/services/ai-gateway';
 
 // Ensure long-running AI tasks don't timeout
-export const maxDuration = 60;
+const maxDuration = 60;
 
 const CareerAnalyzerInputSchema = z.object({
   rawProfileData: z.string().describe("Text representation of a CV, resume, GitHub repo list, or profile."),
