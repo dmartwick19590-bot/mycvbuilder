@@ -2,7 +2,7 @@
 /**
  * @fileOverview AI Career Analyzer Agent.
  * Performs deep analysis of professional data to provide strategic career insights.
- * Updated to include specific CV style recommendations.
+ * Updated to include structured profile extraction (Resume Parsing).
  */
 
 import { ai } from '@/ai/genkit';
@@ -16,6 +16,19 @@ const CareerAnalyzerInputSchema = z.object({
 export type CareerAnalyzerInput = z.infer<typeof CareerAnalyzerInputSchema>;
 
 const CareerAnalyzerOutputSchema = z.object({
+  extractedProfile: z.object({
+    name: z.string().optional(),
+    email: z.string().optional(),
+    skills: z.array(z.string()),
+    experience: z.array(z.object({
+      role: z.string(),
+      company: z.string().optional(),
+      years: z.number().optional()
+    })),
+    projects: z.array(z.string()),
+    education: z.array(z.string()),
+    tools: z.array(z.string())
+  }).describe("The structured foundational data extracted from the input."),
   strengths: z.array(z.string()).describe("Key professional strengths and unique selling points."),
   weaknesses: z.array(z.string()).describe("Areas where the profile lacks detail or impact."),
   skillGaps: z.array(z.string()).describe("Missing technical or soft skills relative to current industry trends."),
@@ -44,12 +57,13 @@ PROFILE DATA:
 ${input.rawProfileData}
 
 TASK:
-1. Identify 3-5 core professional strengths.
-2. Identify 3 critical weaknesses or areas of amnesia in the profile.
-3. Highlight 3-5 high-demand skill gaps based on the candidate's current trajectory.
-4. Suggest 3 specific career growth paths with justifications.
-5. Provide an overall Impact Rating (1-10) for the current profile presentation.
-6. Recommend the most effective CV template style (Options: Minimal, Developer, Executive, Freelancer) based on their career stage.`,
+1. Extract a structured foundation (Name, Email, Skills, Experience details, Projects, Education, Tools).
+2. Identify 3-5 core professional strengths.
+3. Identify 3 critical weaknesses or areas of amnesia in the profile.
+4. Highlight 3-5 high-demand skill gaps based on the candidate's current trajectory.
+5. Suggest 3 specific career growth paths with justifications.
+6. Provide an overall Impact Rating (1-10) for the current profile presentation.
+7. Recommend the most effective CV template style (Options: Minimal, Developer, Executive, Freelancer).`,
         output: { schema: CareerAnalyzerOutputSchema },
       });
       
@@ -98,7 +112,7 @@ export async function processCareerAnalysisJob(jobId: string) {
 
     return { success: true };
   } catch (error: any) {
-    console.error("Career analysis worker failed:", error);
+    console.error("Career analysis worker failed:", error?.message || error);
     await supabase.from('ai_jobs').update({ status: 'failed', error: error.message }).eq('id', jobId);
     return { success: false, error: error.message };
   }

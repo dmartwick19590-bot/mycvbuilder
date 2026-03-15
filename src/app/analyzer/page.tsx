@@ -23,7 +23,9 @@ import {
   FileUp,
   Github,
   Layout,
-  Briefcase
+  Briefcase,
+  Database,
+  Code
 } from "lucide-react"
 import { processCareerAnalysisJob } from "@/ai/flows/ai-career-analyzer"
 import { useToast } from "@/hooks/use-toast"
@@ -273,6 +275,46 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
                 </Card>
               </div>
 
+              {/* Extraction Foundation */}
+              {insights.extractedProfile && (
+                <section className="space-y-6">
+                  <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                    <Database className="h-4 w-4 text-indigo-500" /> Profile Foundation
+                  </h3>
+                  <Card className="glass-card border-slate-200 overflow-hidden">
+                    <div className="bg-slate-50/50 p-4 border-b">
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <p className="text-lg font-black tracking-tight text-slate-900">{insights.extractedProfile.name || "Parsed Candidate"}</p>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{insights.extractedProfile.email || "Email Hidden"}</p>
+                        </div>
+                        <Badge variant="outline" className="bg-white text-[10px] font-black uppercase">Tier 1 Extraction</Badge>
+                      </div>
+                    </div>
+                    <CardContent className="p-6 space-y-6">
+                      <div className="grid gap-6 md:grid-cols-2">
+                        <div className="space-y-3">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2"><Code className="h-3 w-3" /> Core Skills</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {insights.extractedProfile.skills?.slice(0, 10).map((s: string, i: number) => (
+                              <span key={i} className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 border text-slate-600">{s}</span>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="space-y-3">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2"><Briefcase className="h-3 w-3" /> Major Projects</p>
+                          <div className="space-y-1">
+                            {insights.extractedProfile.projects?.slice(0, 3).map((p: string, i: number) => (
+                              <p key={i} className="text-xs font-medium text-slate-600 truncate">• {p}</p>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </section>
+              )}
+
               {/* Strengths & Weaknesses */}
               <div className="grid gap-8 md:grid-cols-2">
                 <div className="space-y-4">
@@ -282,7 +324,7 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
                   <div className="space-y-3">
                     {insights.strengths.map((s: string, i: number) => (
                       <div key={i} className="flex gap-3 items-start p-3 rounded-2xl bg-green-50/50 border border-green-100 text-sm font-medium text-slate-700 leading-relaxed">
-                        <div className="mt-1 h-1.5 w-1.5 rounded-full bg-green-500 shrink-0" />
+                        <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-green-500 shrink-0" />
                         {s}
                       </div>
                     ))}
@@ -295,7 +337,7 @@ ${projects.map(p => `- ${p.name}: ${p.description}\n  Stack: ${p.techStack}\n  R
                   <div className="space-y-3">
                     {insights.weaknesses.map((w: string, i: number) => (
                       <div key={i} className="flex gap-3 items-start p-3 rounded-2xl bg-amber-50/50 border border-amber-100 text-sm font-medium text-slate-700 leading-relaxed">
-                        <div className="mt-1 h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
+                        <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
                         {w}
                       </div>
                     ))}
