@@ -8,7 +8,8 @@ export async function retryAI<T>(fn: () => Promise<T>, retries: number = 5): Pro
 
   for (let i = 0; i < retries; i++) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20000);
+    // INCREASED TIMEOUT: From 20s to 60s to accommodate heavy Gemini reasoning tasks
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     try {
       // Implement timeout protection using Promise.race and AbortController as requested
