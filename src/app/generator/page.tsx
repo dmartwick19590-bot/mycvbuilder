@@ -44,7 +44,9 @@ import {
   XCircle,
   Activity,
   BarChart3,
-  Lightbulb
+  Lightbulb,
+  Rocket,
+  ArrowRight
 } from "lucide-react"
 import { processQueuedJob } from "@/ai/flows/ai-cv-portfolio-generation"
 import { useToast } from "@/hooks/use-toast"
@@ -414,7 +416,7 @@ export default function GeneratorPage() {
                   </CardContent>
                 </Card>
 
-                {/* Strategic Learning Path - NEW COACHING FEATURE */}
+                {/* Strategic Learning Path */}
                 {optimizedData.improvementSuggestions && optimizedData.improvementSuggestions.length > 0 && (
                   <Card className="border-indigo-900 bg-indigo-900 text-white overflow-hidden shadow-xl ring-4 ring-indigo-500/10">
                     <CardHeader className="p-4 pb-2">
@@ -427,7 +429,7 @@ export default function GeneratorPage() {
                         {optimizedData.improvementSuggestions.map((suggestion: string, i: number) => (
                           <div key={i} className="flex gap-3 items-start group">
                             <div className="h-5 w-5 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center shrink-0 mt-0.5">
-                              <span className="text-[10px] font-black text-indigo-300">{i + 1}</span>
+                              <span className="text-10px font-black text-indigo-300">{i + 1}</span>
                             </div>
                             <p className="text-xs font-medium leading-relaxed text-indigo-100 group-hover:text-white transition-colors">
                               {suggestion}
@@ -435,9 +437,43 @@ export default function GeneratorPage() {
                           </div>
                         ))}
                       </div>
-                      <div className="pt-2 border-t border-white/10">
-                        <p className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
-                          <BrainCircuit className="h-3 w-3" /> Career Coach Insight
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* KILLER FEATURE: Strategic Project Roadmap */}
+                {optimizedData.suggestedBridgeProjects && optimizedData.suggestedBridgeProjects.length > 0 && (
+                  <Card className="border-emerald-200 bg-emerald-50/10 overflow-hidden shadow-lg border-t-4 border-t-emerald-500">
+                    <CardHeader className="p-4 pb-2">
+                      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-emerald-600">
+                        <Rocket className="h-3.5 w-3.5" /> Strategic Project Roadmap
+                      </div>
+                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Build these to prove missing skills</p>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-2 space-y-4">
+                      <div className="space-y-4">
+                        {optimizedData.suggestedBridgeProjects.map((project: any, i: number) => (
+                          <div key={i} className="p-3 bg-white rounded-xl border border-emerald-100 shadow-sm space-y-2 group hover:border-emerald-300 transition-all">
+                            <div className="flex justify-between items-start">
+                              <h5 className="text-[11px] font-black uppercase text-slate-900 group-hover:text-emerald-600 transition-colors leading-tight pr-2">{project.title}</h5>
+                              <Badge className="text-[8px] h-4 font-black uppercase px-1.5 bg-emerald-100 text-emerald-700 border-none">{project.difficulty}</Badge>
+                            </div>
+                            <p className="text-[10px] text-slate-500 leading-relaxed font-medium italic">
+                              {project.description}
+                            </p>
+                            <div className="pt-1">
+                              <Button variant="link" asChild className="h-auto p-0 text-[9px] font-black uppercase text-emerald-600 tracking-widest gap-1">
+                                <Link href="/logs">
+                                  Log Progress <ArrowRight className="h-2.5 w-2.5" />
+                                </Link>
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="pt-2 border-t border-emerald-100">
+                        <p className="text-[9px] font-bold text-emerald-600/60 uppercase tracking-widest flex items-center gap-2">
+                          <BrainCircuit className="h-3 w-3" /> Career Intelligence Suggestion
                         </p>
                       </div>
                     </CardContent>

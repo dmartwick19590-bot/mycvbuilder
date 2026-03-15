@@ -2,7 +2,7 @@
 /**
  * @fileOverview Consolidated AI Optimization Engine.
  * Tailors professional data to a specific Job Description and Target Role.
- * Follows a 5-Step Architecture: Keyword Extraction -> Skill Matching -> Emphasized Generation -> Strategic Ranking -> Summary Anchoring.
+ * Follows a 6-Step Architecture: Keyword Extraction -> Skill Matching -> Emphasized Generation -> Strategic Ranking -> Summary Anchoring -> Project Suggestions.
  * Updated: Enhanced Role-Aware Pivot logic for "Same Data, Different CV" performance.
  */
 
@@ -52,6 +52,11 @@ const FullOptimizationOutputSchema = z.object({
   missingKeywords: z.array(z.string()).describe("High-priority keywords extracted from JD missing in CV"),
   partialKeywords: z.array(z.string()).optional().describe("Keywords where the candidate has related experience but not a direct match"),
   improvementSuggestions: z.array(z.string()).describe("3-step Strategic Learning Path based on missing keywords."),
+  suggestedBridgeProjects: z.array(z.object({
+    title: z.string(),
+    description: z.string(),
+    difficulty: z.enum(["Beginner", "Intermediate", "Advanced", "Architect"])
+  })).describe("3 specific project ideas to prove mastery of missing skills."),
   markdownContent: z.string(),
   jobAnalysis: z.any().optional().describe("Step 1 results: Job Skill Map"),
 });
@@ -71,7 +76,7 @@ export type AiCvPortfolioGenerationInput = {
 };
 
 /**
- * Tailors the candidate profile to a specific Job Description using a 5-step pipeline.
+ * Tailors the candidate profile to a specific Job Description using a 6-step pipeline.
  * Optimized for "Dynamic Emphasis": highlights different skills for the same data based on role.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
@@ -120,7 +125,7 @@ CANDIDATE DATA:
 - History: ${input.experiences.map(e => `${e.role} at ${e.company}`).join(' | ')}
 - Projects: ${input.projects.map(p => p.name).join(' | ')}
 
-FOLLOW THIS 5-STEP PIPELINE ARCHITECTURE:
+FOLLOW THIS 6-STEP PIPELINE ARCHITECTURE:
 
 STEP 1: KEYWORD EXTRACTION
 Identify keywords in the JD that are crucial for a ${input.targetRole}.
@@ -134,21 +139,23 @@ STEP 2: SKILL MATCHING & SCORING
 
 STEP 3: EMPHASIZED GENERATION (THE DOMAIN PIVOT)
 - You MUST rewrite all experience and project achievements to highlight the specific domain of the TARGET ROLE.
-- RULE: Use the matched keywords naturally.
 - ROLE-SPECIFIC GUIDANCE:
   - If target is FRONTEND: Emphasize UI interaction, state management, component architecture, and accessibility.
   - If target is BACKEND: Emphasize data consistency, throughput, security, API design, and performance.
   - If target is DEVOPS: Emphasize automation, reliability, and cost-reduction.
-- The work remains truthful, but the vocabulary and emphasis MUST pivot to the role.
 
 STEP 4: STRATEGIC REORDERING (THE RANKING)
 - Re-order the "optimizedExperiences" and "optimizedProjects" arrays.
-- CRITICAL RULE: Place items that demonstrate the HIGHEST RELEVANCE to the ${input.targetRole} first. A project using ${input.targetRole}-specific tech MUST be at the top.
+- Place items that demonstrate the HIGHEST RELEVANCE to the ${input.targetRole} first.
 
 STEP 5: SUMMARY ANCHORING (THE MIRROR)
 - Rewrite the professional summary.
-- The FIRST SENTENCE must explicitly position the candidate as a "${input.targetRole}" or similar professional.
-- Anchor the summary in the core skills identified in Step 1.
+- The FIRST SENTENCE must explicitly position the candidate as a "${input.targetRole}" using core skills from Step 1.
+
+STEP 6: PROJECT GAP BRIDGING
+- Look at the "missingKeywords".
+- Suggest 3 concrete technical projects the user could build to prove they have mastered those missing skills.
+- Each project must have a clear title and a 1-sentence technical description.
 
 PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.`,
         output: { schema: FullOptimizationOutputSchema },
