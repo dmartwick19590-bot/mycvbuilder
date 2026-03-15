@@ -10,3 +10,4 @@ import '@/ai/flows/ai-cv-optimizer.ts';
 import '@/ai/flows/ai-ats-scorer.ts';
 import '@/ai/flows/ai-career-analyzer.ts';
 import '@/ai/flows/ai-career-coach.ts';
+import '@/ai/flows/ai-linkedin-extractor.ts';

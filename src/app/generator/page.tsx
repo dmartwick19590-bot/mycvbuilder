@@ -46,9 +46,11 @@ import {
   BarChart3,
   Lightbulb,
   Rocket,
-  ArrowRight
+  ArrowRight,
+  Linkedin
 } from "lucide-react"
 import { processQueuedJob } from "@/ai/flows/ai-cv-portfolio-generation"
+import { extractLinkedInJob } from "@/ai/flows/ai-linkedin-extractor"
 import { useToast } from "@/hooks/use-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import Link from "next/link"
@@ -58,6 +60,7 @@ import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { Switch } from "@/components/ui/switch"
+import { Badge } from "@/components/ui/badge"
 
 type CVStyle = "Minimal" | "Developer" | "Executive" | "Freelancer"
 type ViewMode = "visual" | "markdown" | "ats"
@@ -116,10 +119,12 @@ export default function GeneratorPage() {
   const [cvStyle, setCvStyle] = useState<CVStyle>("Developer")
   const [targetRole, setTargetRole] = useState<string>(TARGET_ROLES[0])
   const [jobDescription, setJobDescription] = useState("")
+  const [linkedinUrl, setLinkedinUrl] = useState("")
   const [showJobMatching, setShowJobMatching] = useState(false)
   const [showEditorMobile, setShowEditorMobile] = useState(false)
   
   const [generating, setGenerating] = useState(false)
+  const [extracting, setExtracting] = useState(false)
   const [cooldown, setCooldown] = useState(false)
   const [loading, setLoading] = useState(true)
   const [optimizedData, setOptimizedData] = useState<any>(null)
@@ -213,6 +218,33 @@ export default function GeneratorPage() {
       }
       setGenerating(false)
       setJobStatus(null)
+    }
+  }
+
+  const handleLinkedInExtract = async () => {
+    if (!linkedinUrl.trim() || extracting) return
+    
+    setExtracting(true)
+    try {
+      const result = await extractLinkedInJob(linkedinUrl)
+      
+      // Magic logic: Fill the fields
+      setJobDescription(result.description)
+      setTargetRole(result.job_title)
+      setShowJobMatching(true)
+      
+      toast({ 
+        title: "Magic Extraction Successful", 
+        description: `Extracted ${result.job_title} at ${result.company}.` 
+      })
+    } catch (error: any) {
+      toast({ 
+        title: "Extraction Failed", 
+        variant: "destructive", 
+        description: error.message 
+      })
+    } finally {
+      setExtracting(false)
     }
   }
 
@@ -326,7 +358,7 @@ export default function GeneratorPage() {
 
         <ScrollArea className="flex-1">
           <div className="p-6 space-y-8 pb-20">
-            {/* AI Analysis Breakdown - Updated for Match Score breakdown */}
+            {/* AI Analysis Breakdown - Match Score breakdown */}
             {optimizedData && (
               <section className="space-y-4 animate-in fade-in slide-in-from-top-4">
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary">
@@ -441,7 +473,7 @@ export default function GeneratorPage() {
                   </Card>
                 )}
 
-                {/* KILLER FEATURE: Strategic Project Roadmap */}
+                {/* Strategic Project Roadmap */}
                 {optimizedData.suggestedBridgeProjects && optimizedData.suggestedBridgeProjects.length > 0 && (
                   <Card className="border-emerald-200 bg-emerald-50/10 overflow-hidden shadow-lg border-t-4 border-t-emerald-500">
                     <CardHeader className="p-4 pb-2">
@@ -481,6 +513,38 @@ export default function GeneratorPage() {
                 )}
               </section>
             )}
+
+            {/* LinkedIn Magic Link Integration */}
+            <div className="space-y-4 p-4 rounded-2xl bg-indigo-900 text-white shadow-lg ring-4 ring-indigo-500/10">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
+                    <Linkedin className="h-4 w-4" /> LinkedIn Magic Link
+                  </Label>
+                  <p className="text-[8px] text-indigo-300 font-bold uppercase tracking-widest">Automatic Extraction</p>
+                </div>
+                <Badge className="bg-indigo-500/20 text-indigo-300 border-none text-[8px] font-black uppercase">Alpha</Badge>
+              </div>
+              <div className="flex gap-2">
+                <Input 
+                  placeholder="Paste LinkedIn Job URL..." 
+                  value={linkedinUrl}
+                  onChange={(e) => setLinkedinUrl(e.target.value)}
+                  className="bg-white/10 border-white/20 text-white placeholder:text-white/30 h-10 text-xs focus:ring-indigo-500/20"
+                />
+                <Button 
+                  variant="outline" 
+                  onClick={handleLinkedInExtract} 
+                  disabled={extracting || !linkedinUrl.includes('linkedin.com/jobs')}
+                  className="h-10 border-white/20 hover:bg-white/10 text-white shrink-0"
+                >
+                  {extracting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                </Button>
+              </div>
+              <p className="text-[9px] text-indigo-300/60 font-medium italic leading-relaxed">
+                Magic Link automatically parses title, company, and JD requirements into the engine.
+              </p>
+            </div>
 
             {/* Target Settings */}
             <div className="space-y-6">
@@ -623,7 +687,7 @@ export default function GeneratorPage() {
         <DocumentViewer zoom={zoom} viewMode={viewMode}>
            {renderVisualTemplate()}
 
-           {generating && (
+           {(generating || extracting) && (
               <div className="fixed inset-0 lg:ml-[400px] bg-slate-100/60 backdrop-blur-[2px] z-20 flex items-center justify-center transition-opacity duration-300">
                 <div className="bg-white p-8 lg:p-12 rounded-[2rem] shadow-2xl border flex flex-col items-center gap-6 lg:gap-8 text-center max-w-[280px] lg:max-w-sm mx-4">
                   <div className="relative">
@@ -632,15 +696,19 @@ export default function GeneratorPage() {
                       jobStatus === 'failed' && "border-red-500 border-t-red-500 animate-none",
                       jobStatus === 'completed' && "border-green-500 border-t-green-500 animate-none"
                     )} />
-                    {jobStatus === 'pending' && <Clock className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 lg:h-8 w-6 lg:w-8 text-primary animate-pulse" />}
+                    {(jobStatus === 'pending' || extracting) && <Clock className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 lg:h-8 w-6 lg:w-8 text-primary animate-pulse" />}
                     {jobStatus === 'processing' && <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 lg:h-8 w-6 lg:w-8 text-primary animate-pulse" />}
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-lg lg:text-xl font-black tracking-tight uppercase">
-                      {jobStatus === 'pending' ? "Queuing Pipeline" : "AI Tailoring..."}
+                      {extracting ? "Magic Extraction..." : jobStatus === 'pending' ? "Queuing Pipeline" : "AI Tailoring..."}
                     </h3>
                     <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">
-                      {jobStatus === 'processing' ? "Executing Match Architecture: Comparing your profile with the job skill map…" : "Preparing the neural engine…"}
+                      {extracting 
+                        ? "Connecting to Talent Intelligence: Reading LinkedIn job requirements…" 
+                        : jobStatus === 'processing' 
+                          ? "Executing Match Architecture: Comparing your profile with the job skill map…" 
+                          : "Preparing the neural engine…"}
                     </p>
                   </div>
                 </div>
