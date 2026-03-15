@@ -1,9 +1,9 @@
 'use server';
 /**
  * @fileOverview Consolidated AI Optimization Engine.
- * Tailors professional data to a specific Job Description.
+ * Tailors professional data to a specific Job Description and Target Role.
  * Follows a 5-Step Architecture: Keyword Extraction -> Skill Matching -> Emphasized Generation -> Strategic Ranking -> Summary Anchoring.
- * Updated: Includes Granular Match Score Breakdown and Strategic Learning Paths.
+ * Updated: Enhanced Role-Aware Pivot logic for "Same Data, Different CV" performance.
  */
 
 import { ai } from '@/ai/genkit';
@@ -72,11 +72,24 @@ export type AiCvPortfolioGenerationInput = {
 
 /**
  * Tailors the candidate profile to a specific Job Description using a 5-step pipeline.
+ * Optimized for "Dynamic Emphasis": highlights different skills for the same data based on role.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
-  const analysisResult = await analyzeJob(input.jobDescription || "");
-  const jobAnalysis = analysisResult?.output;
+  let jobAnalysis = null;
+  if (input.jobDescription && input.jobDescription.trim().length > 10) {
+    const analysisResult = await analyzeJob(input.jobDescription);
+    jobAnalysis = analysisResult?.output;
+  } else {
+    // If no JD provided, synthesize a "Role-Standard" analysis
+    jobAnalysis = {
+      jobTitle: input.targetRole || "Technical Professional",
+      coreSkills: [],
+      secondarySkills: [],
+      seniority: "Professional",
+      keywords: []
+    };
+  }
 
   const cacheInput = {
     targetRole: input.targetRole,
@@ -93,20 +106,15 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Career Architect and ATS Optimization Engine. 
-Use the following STEP 1 ANALYSIS to perform Steps 2-5:
-
-STEP 1 ANALYSIS (Job Skill Map):
-- Extracted Title: ${jobAnalysis?.jobTitle}
-- Core Skills: ${jobAnalysis?.coreSkills.join(', ')}
-- Secondary Skills: ${jobAnalysis?.secondarySkills.join(', ')}
-- Seniority: ${jobAnalysis?.seniority}
+        prompt: `You are a Senior Career Architect and high-fidelity CV Tailoring Engine. 
+Your goal is to produce a DIFFERENT CV from the SAME data based on the specific TARGET ROLE.
 
 TARGET ROLE: ${input.targetRole || jobAnalysis?.jobTitle || "Technical Professional"}
 JOB DESCRIPTION: 
-${input.jobDescription || "Generic high-performance role."}
+${input.jobDescription || "Standard high-performance role."}
 
 CANDIDATE DATA:
+- Current Title: ${input.userRole}
 - Summary: ${input.summary}
 - Skills: ${input.skills.map(s => s.name).join(', ')}
 - History: ${input.experiences.map(e => `${e.role} at ${e.company}`).join(' | ')}
@@ -114,34 +122,33 @@ CANDIDATE DATA:
 
 FOLLOW THIS 5-STEP PIPELINE ARCHITECTURE:
 
-STEP 1: KEYWORD EXTRACTION (Complete)
-Refer to the Job Skill Map above.
+STEP 1: KEYWORD EXTRACTION
+Identify keywords in the JD that are crucial for a ${input.targetRole}.
 
 STEP 2: SKILL MATCHING & SCORING
-- Compare requirements against the candidate's history.
+- Compare JD requirements against candidate history.
 - IDENTIFY MATCHES: Direct alignment.
 - IDENTIFY PARTIALS: Related experience.
-- IDENTIFY MISSING: Critical JD keywords absent from profile.
-- CALCULATE MATCH SCORE: Provide an honest ATS Match Score (0-100%).
-- BREAKDOWN SCORING: 
-  1. SKILLS: How many core technical keywords match?
-  2. EXPERIENCE: How well does the roles/years/seniority align?
-  3. TOOLS: How well do secondary software and frameworks align?
-- CAREER GUIDANCE: Create a 3-step 'Recommended Learning Path' in the improvementSuggestions field. Focus on bridging the gap for the most critical missingKeywords.
+- IDENTIFY MISSING: Critical keywords absent.
+- CALCULATE MATCH SCORE (0-100%).
 
-STEP 3: EMPHASIZED GENERATION (THE REWRITE)
-- HIGHLIGHT RELEVANT EXPERIENCE: Pivot experience and project achievements to mirror the JD requirements.
-  - RULE: Use the matched keywords naturally in the rewritten bullets.
-  - Ensure the content remains truthful but shifts the "Emphasis" to what the recruiter wants to see.
+STEP 3: EMPHASIZED GENERATION (THE DOMAIN PIVOT)
+- You MUST rewrite all experience and project achievements to highlight the specific domain of the TARGET ROLE.
+- RULE: Use the matched keywords naturally.
+- ROLE-SPECIFIC GUIDANCE:
+  - If target is FRONTEND: Emphasize UI interaction, state management, component architecture, and accessibility.
+  - If target is BACKEND: Emphasize data consistency, throughput, security, API design, and performance.
+  - If target is DEVOPS: Emphasize automation, reliability, and cost-reduction.
+- The work remains truthful, but the vocabulary and emphasis MUST pivot to the role.
 
 STEP 4: STRATEGIC REORDERING (THE RANKING)
-- Re-order the "optimizedExperiences" and "optimizedProjects" arrays in the output.
-- CRITICAL RULE: The items that demonstrate the HIGHEST RELEVANCE and HIGHEST DENSITY of matched Core Skills MUST appear first.
+- Re-order the "optimizedExperiences" and "optimizedProjects" arrays.
+- CRITICAL RULE: Place items that demonstrate the HIGHEST RELEVANCE to the ${input.targetRole} first. A project using ${input.targetRole}-specific tech MUST be at the top.
 
 STEP 5: SUMMARY ANCHORING (THE MIRROR)
-- TAILOR SUMMARY: Rewrite the professional summary to act as a mirror for the job description.
-- Use the candidate's actual experience but frame it using the "Core Skills" and "Job Title" from Step 1.
-- Ensure the first sentence explicitly positions the candidate as the professional the JD is asking for.
+- Rewrite the professional summary.
+- The FIRST SENTENCE must explicitly position the candidate as a "${input.targetRole}" or similar professional.
+- Anchor the summary in the core skills identified in Step 1.
 
 PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.`,
         output: { schema: FullOptimizationOutputSchema },
@@ -150,8 +157,8 @@ PRESERVE IDs: You MUST return the exact "id" for every experience, project, and 
       return {
         output: { ...output!, jobAnalysis },
         usage: {
-          promptTokens: (response?.usage?.promptTokens || 0) + (analysisResult?.usage?.promptTokens || 0),
-          completionTokens: (response?.usage?.completionTokens || 0) + (analysisResult?.usage?.completionTokens || 0)
+          promptTokens: response?.usage?.promptTokens || 0,
+          completionTokens: response?.usage?.completionTokens || 0
         }
       };
     },
@@ -180,8 +187,8 @@ export async function processQueuedJob(jobId: string) {
 
     const [profileRes, experiencesRes, projectsRes, skillsRes, educationRes] = await Promise.all([
       supabase.from('user_profiles').select('*').eq('user_id', userId).maybeSingle(),
-      supabase.from('work_experience').select('*').eq('user_id', userId).in('id', minimalPayload.selectedExperienceIds || []).limit(5),
-      supabase.from('projects').select('*').eq('user_id', userId).in('id', minimalPayload.selectedProjectIds || []).limit(5),
+      supabase.from('work_experience').select('*').eq('user_id', userId).in('id', minimalPayload.selectedExperienceIds || []).limit(10),
+      supabase.from('projects').select('*').eq('user_id', userId).in('id', minimalPayload.selectedProjectIds || []).limit(10),
       supabase.from('skills').select('*').eq('user_id', userId),
       supabase.from('education').select('*').eq('user_id', userId)
     ]);
@@ -200,6 +207,7 @@ export async function processQueuedJob(jobId: string) {
         company: e.company,
         role: e.role,
         startDate: e.start_date,
+        endDate: e.end_date,
         description: e.description,
         achievements: e.achievements || []
       })),
