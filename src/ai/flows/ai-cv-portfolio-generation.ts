@@ -2,8 +2,8 @@
 /**
  * @fileOverview Consolidated AI Optimization Engine.
  * Tailors professional data to a specific Job Description.
- * Follows a 4-Step Architecture: Keyword Extraction -> Skill Matching -> Emphasized Generation -> Strategic Ranking.
- * Updated: Step 4 strictly re-orders experience and projects by job relevance.
+ * Follows a 5-Step Architecture: Keyword Extraction -> Skill Matching -> Emphasized Generation -> Strategic Ranking -> Summary Anchoring.
+ * Updated: Step 5 mirrors the JD language in the professional summary.
  */
 
 import { ai } from '@/ai/genkit';
@@ -66,7 +66,7 @@ export type AiCvPortfolioGenerationInput = {
 };
 
 /**
- * Tailors the candidate profile to a specific Job Description using a 4-step pipeline.
+ * Tailors the candidate profile to a specific Job Description using a 5-step pipeline.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
@@ -89,7 +89,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
         prompt: `You are a Senior Career Architect and ATS Optimization Engine. 
-Use the following STEP 1 ANALYSIS to perform Steps 2-4:
+Use the following STEP 1 ANALYSIS to perform Steps 2-5:
 
 STEP 1 ANALYSIS (Job Skill Map):
 - Extracted Title: ${jobAnalysis?.jobTitle}
@@ -107,7 +107,7 @@ CANDIDATE DATA:
 - History: ${input.experiences.map(e => `${e.role} at ${e.company}`).join(' | ')}
 - Projects: ${input.projects.map(p => p.name).join(' | ')}
 
-FOLLOW THIS 4-STEP PIPELINE ARCHITECTURE:
+FOLLOW THIS 5-STEP PIPELINE ARCHITECTURE:
 
 STEP 1: KEYWORD EXTRACTION (Complete)
 Refer to the Job Skill Map above.
@@ -115,12 +115,11 @@ Refer to the Job Skill Map above.
 STEP 2: SKILL MATCHING & SCORING
 - Compare requirements against the candidate's history.
 - IDENTIFY MATCHES: Direct alignment.
-- IDENTIFY PARTIALS: Related experience (e.g. knows "React" for "Performance optimization").
+- IDENTIFY PARTIALS: Related experience.
 - IDENTIFY MISSING: Critical JD keywords absent from profile.
 - CALCULATE MATCH SCORE: Provide an honest ATS Match Score (0-100%).
 
 STEP 3: EMPHASIZED GENERATION (THE REWRITE)
-- TAILOR SUMMARY: Rewrite the summary to anchor the candidate as the ideal fit.
 - HIGHLIGHT RELEVANT EXPERIENCE: Pivot experience and project achievements to mirror the JD requirements.
   - RULE: Use the matched keywords naturally in the rewritten bullets.
   - Ensure the content remains truthful but shifts the "Emphasis" to what the recruiter wants to see.
@@ -128,7 +127,12 @@ STEP 3: EMPHASIZED GENERATION (THE REWRITE)
 STEP 4: STRATEGIC REORDERING (THE RANKING)
 - Re-order the "optimizedExperiences" and "optimizedProjects" arrays in the output.
 - CRITICAL RULE: The items that demonstrate the HIGHEST RELEVANCE and HIGHEST DENSITY of matched Core Skills MUST appear first.
-- If a project used the core tech requested (e.g. Next.js), move it to the top of its section, even if it is not the most recent chronological item.
+
+STEP 5: SUMMARY ANCHORING (THE MIRROR)
+- TAILOR SUMMARY: Rewrite the professional summary to act as a mirror for the job description.
+- Use the candidate's actual experience but frame it using the "Core Skills" and "Job Title" from Step 1.
+- Example Style: "[Job Title] with strong experience building [Core Outcome 1] and [Core Outcome 2] using [Core Skill 1] and [Core Skill 2]. Experienced in [Secondary Skill 1] and [Secondary Skill 2]."
+- Ensure the first sentence explicitly positions the candidate as the professional the JD is asking for.
 
 PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
 MATCH SCORE: Provide an analytical score based on keyword density and seniority alignment.`,
