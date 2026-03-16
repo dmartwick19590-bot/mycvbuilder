@@ -4,7 +4,7 @@
  * Tailors professional data to a specific Job Description and Target Role.
  * Follows a 6-Step Architecture: Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Project Suggestions.
  * Updated with Step 2 Score Breakdown for the Job Match Dashboard.
- * UPDATED: Integrated Strict Relevance Filtering & Semantic Cross-Domain Translation.
+ * UPDATED: Integrated Strict Relevance Filtering, Semantic Cross-Domain Translation, and Target Role Anchoring.
  */
 
 import { ai } from '@/ai/genkit';
@@ -79,8 +79,7 @@ export type AiCvPortfolioGenerationInput = {
 
 /**
  * Tailors the candidate profile using a refined 6-step pipeline.
- * Explicitly optimized for Step 2: Scoring and Step 4: Semantic Translation.
- * Now includes Strict Relevance Filtering and Semantic Pivot Logic.
+ * Explicitly optimized for Step 2: Scoring, Step 4: Semantic Translation, and Step 5: Target Anchoring.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
@@ -134,14 +133,22 @@ When the candidate is pivoting industries (e.g. Developer -> Video Editor), you 
   REWRITE AS: "Developed multi-channel content distribution systems to handle high-volume audience engagement and ensure consistent brand delivery."
 - FOCUS on the underlying skill: Optimization, Scale, Leadership, or Architecture.
 
+TARGET ROLE ANCHORING (THE NARRATIVE LENS):
+Every sentence must be refracted through the lens of the Target Role.
+1. FIRST-SENTENCE ANCHOR: The Summary MUST start with the Target Role. 
+   - Mandatory format: "Dedicated ${input.targetRole || "Professional"} with a background in [Original Domain]..."
+2. KEYWORD DOMINANCE: Identify the top 10 keywords for ${input.targetRole || "this position"}. Ensure these keywords are dominant in the 'optimizedSkills' section and woven naturally into 'optimizedSummary'.
+3. NARRATIVE PIVOT: Frame previous experience as a foundational strength for the current target, rather than a disconnected past.
+
 FOLLOW THIS 6-STEP PIPELINE ARCHITECTURE:
 
 STEP 1: SKILL EXTRACTION (COMPLETED)
 Identify Core vs Secondary skills.
 
-STEP 2: SKILL MATCHING & SCORING
+STEP 2: SKILL MATCHING, SCORING & WEIGHTING
 - Compare "Candidate Skills" against "Job Requirements".
 - Calculate a strict overall MATCH SCORE (0-100%).
+- PERFORM WEIGHTED KEYWORD CHECK: Prioritize top 10 keywords for ${input.targetRole}.
 - OMIT any candidate skill that does not align with the industry of the Target Role.
 
 STEP 3: EXPERIENCE RANKING & OMISSION
@@ -153,7 +160,7 @@ STEP 4: SEMANTIC REGENERATION (ACHIEVEMENT REWRITING)
 - Apply SEMANTIC TRANSLATION rules to ensure all achievements sound native to the target domain.
 - Use industry-specific terminology (e.g. "Post-production pipeline" instead of "CI/CD pipeline").
 
-STEP 5: SUMMARY ANCHORING
+STEP 5: SUMMARY ANCHORING (THE LENS)
 - Position the candidate as a "${input.targetRole}" in the very first sentence.
 - "Dedicated ${input.targetRole} with a background in [Original Industry]..."
 
