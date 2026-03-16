@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
@@ -497,15 +498,16 @@ export default function ProfilePage() {
                 <div className="space-y-2"><Label className="text-xs font-bold uppercase text-slate-500">Company *</Label><Input value={newExp.company || ""} onChange={e => setNewExp({...newExp, company: e.target.value})} placeholder="e.g. Atlas DeFi" className="h-11" /></div>
                 <div className="space-y-2"><Label className="text-xs font-bold uppercase text-slate-500">Job Title *</Label><Input value={newExp.role || ""} onChange={e => setNewExp({...newExp, role: e.target.value})} placeholder="e.g. Lead Full Stack Developer" className="h-11" /></div>
                 <div className="space-y-2"><Label className="text-xs font-bold uppercase text-slate-500">Location</Label><div className="relative"><MapPin className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" /><Input className="pl-9 h-11" value={newExp.location || ""} onChange={e => setNewExp({...newExp, location: e.target.value})} placeholder="e.g. Remote / Lagos, Nigeria" /></div></div>
-                <div className="space-y-2"><Label className="text-xs font-bold uppercase text-slate-500">Employment Type</Label>
+                <div className="space-y-2"><Label className="text-xs font-bold uppercase text-slate-500">Role Context</Label>
                   <Select value={newExp.employmentType} onValueChange={(v: any) => setNewExp({...newExp, employmentType: v})}>
                     <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Full-time">Full-time</SelectItem>
-                      <SelectItem value="Part-time">Part-time</SelectItem>
-                      <SelectItem value="Contract">Contract</SelectItem>
                       <SelectItem value="Freelance">Freelance</SelectItem>
-                      <SelectItem value="Internship">Internship</SelectItem>
+                      <SelectItem value="Contract">Contract</SelectItem>
+                      <SelectItem value="Volunteer">Volunteer</SelectItem>
+                      <SelectItem value="Open Source">Open Source</SelectItem>
+                      <SelectItem value="Community Role">Community Role</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
