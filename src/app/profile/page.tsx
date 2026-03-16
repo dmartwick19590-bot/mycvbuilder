@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
@@ -80,7 +79,10 @@ import {
   ListChecks,
   Rocket,
   TrendingUp,
-  FileText
+  FileText,
+  Activity,
+  DollarSign,
+  Users
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -143,7 +145,11 @@ export default function ProfilePage() {
     current: false, 
     achievements: [], 
     technologies: [],
-    employmentType: 'Full-time'
+    employmentType: 'Full-time',
+    usersImpacted: "",
+    revenueGenerated: "",
+    communitySize: "",
+    performanceImprovement: ""
   })
   
   const [newAch, setNewAch] = useState({ title: "", description: "", impactMetric: "" })
@@ -348,11 +354,15 @@ export default function ProfilePage() {
       location: newExp.location || "",
       employmentType: newExp.employmentType || "Full-time",
       achievements: [],
-      technologies: newExp.technologies || []
+      technologies: newExp.technologies || [],
+      usersImpacted: newExp.usersImpacted,
+      revenueGenerated: newExp.revenueGenerated,
+      communitySize: newExp.communitySize,
+      performanceImprovement: newExp.performanceImprovement
     }
     await saveWorkExperience(exp)
     setExperiences([exp, ...experiences])
-    setNewExp({ company: "", role: "", location: "", startDate: "", endDate: "", description: "", responsibilities: "", internalProjects: "", current: false, achievements: [], technologies: [], employmentType: 'Full-time' })
+    setNewExp({ company: "", role: "", location: "", startDate: "", endDate: "", description: "", responsibilities: "", internalProjects: "", current: false, achievements: [], technologies: [], employmentType: 'Full-time', usersImpacted: "", revenueGenerated: "", communitySize: "", performanceImprovement: "" })
     toast({ title: "Experience added" })
   }
 
@@ -362,6 +372,12 @@ export default function ProfilePage() {
     setNewAch({ title: "", description: "", impactMetric: "" })
     fetchData()
     toast({ title: "Achievement captured" })
+  }
+
+  const handleSaveExpOverview = async (expId: string, data: Partial<WorkExperience>) => {
+    await updateWorkExperience(expId, data)
+    fetchData()
+    toast({ title: "Changes saved" })
   }
 
   const handleAddCert = async () => {
@@ -501,11 +517,11 @@ export default function ProfilePage() {
                 <TabsList className="w-full justify-start rounded-none border-b h-12 bg-slate-50/50 p-0">
                   <TabsTrigger value="overview" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><Target className="h-3 w-3 mr-2" /> Overview</TabsTrigger>
                   <TabsTrigger value="responsibilities" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><ListChecks className="h-3 w-3 mr-2" /> Responsibilities</TabsTrigger>
-                  <TabsTrigger value="projects" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><Rocket className="h-3 w-3 mr-2" /> Projects</TabsTrigger>
+                  <TabsTrigger value="achievements" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><Rocket className="h-3 w-3 mr-2" /> Achievements</TabsTrigger>
                   <TabsTrigger value="tools" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><Wrench className="h-3 w-3 mr-2" /> Tools</TabsTrigger>
                 </TabsList>
                 
-                <TabsContent value="overview" className="p-6 m-0 animate-in fade-in duration-300">
+                <TabsContent value="overview" className="p-6 m-0 animate-in fade-in duration-300 space-y-6">
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
                       <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Layer 1: Role Summary</Label>
@@ -514,7 +530,35 @@ export default function ProfilePage() {
                         <TooltipContent><p>A 1-sentence strategic overview of your purpose in this role.</p></TooltipContent>
                       </Tooltip>
                     </div>
-                    <Textarea value={newExp.description || ""} onChange={e => setNewExp({...newExp, description: e.target.value})} placeholder="Describe your core mission and primary objective..." className="min-h-[100px] border-none focus-visible:ring-0 text-md leading-relaxed resize-none p-0" />
+                    <Textarea value={newExp.description || ""} onChange={e => setNewExp({...newExp, description: e.target.value})} placeholder="Describe your core mission and primary objective..." className="min-h-[80px] bg-slate-50/50" />
+                  </div>
+
+                  <div className="space-y-4 pt-4 border-t border-dashed">
+                    <div className="flex items-center gap-2">
+                      <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-500">Job Impact Metrics</Label>
+                      <Tooltip>
+                        <TooltipTrigger asChild><Info className="h-3 w-3 text-slate-300 cursor-help" /></TooltipTrigger>
+                        <TooltipContent><p>Quantifiable data points that AI can use to generate senior-level resume bullets.</p></TooltipContent>
+                      </Tooltip>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label className="text-[9px] font-bold uppercase text-slate-400 flex items-center gap-1.5"><Users className="h-3 w-3" /> Users Impacted</Label>
+                        <Input value={newExp.usersImpacted || ""} onChange={e => setNewExp({...newExp, usersImpacted: e.target.value})} placeholder="e.g. 2000+" className="h-9" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-[9px] font-bold uppercase text-slate-400 flex items-center gap-1.5"><DollarSign className="h-3 w-3" /> Revenue Generated</Label>
+                        <Input value={newExp.revenueGenerated || ""} onChange={e => setNewExp({...newExp, revenueGenerated: e.target.value})} placeholder="e.g. $50k ARR" className="h-9" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-[9px] font-bold uppercase text-slate-400 flex items-center gap-1.5"><Activity className="h-3 w-3" /> Performance improvement</Label>
+                        <Input value={newExp.performanceImprovement || ""} onChange={e => setNewExp({...newExp, performanceImprovement: e.target.value})} placeholder="e.g. 40% speed boost" className="h-9" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-[9px] font-bold uppercase text-slate-400 flex items-center gap-1.5"><Globe className="h-3 w-3" /> Community Size</Label>
+                        <Input value={newExp.communitySize || ""} onChange={e => setNewExp({...newExp, communitySize: e.target.value})} placeholder="e.g. 15k members" className="h-9" />
+                      </div>
+                    </div>
                   </div>
                 </TabsContent>
 
@@ -527,7 +571,7 @@ export default function ProfilePage() {
                         <TooltipContent><p>List your primary duties. This helps the AI extract skills and keywords for ATS matching.</p></TooltipContent>
                       </Tooltip>
                     </div>
-                    <Textarea value={newExp.responsibilities || ""} onChange={e => setNewExp({...newExp, responsibilities: e.target.value})} placeholder="e.g. Managed a team of 5, led architectural decisions, architected the CI/CD pipeline..." className="min-h-[100px] border-none focus-visible:ring-0 text-md leading-relaxed resize-none p-0" />
+                    <Textarea value={newExp.responsibilities || ""} onChange={e => setNewExp({...newExp, responsibilities: e.target.value})} placeholder="e.g. Managed a team of 5, led architectural decisions, architected the CI/CD pipeline..." className="min-h-[100px] bg-slate-50/50" />
                   </div>
                 </TabsContent>
 
@@ -540,7 +584,7 @@ export default function ProfilePage() {
                         <TooltipContent><p>List high-impact initiatives you completed during this tenure.</p></TooltipContent>
                       </Tooltip>
                     </div>
-                    <Textarea value={newExp.internalProjects || ""} onChange={e => setNewExp({...newExp, internalProjects: e.target.value})} placeholder="e.g. Successfully migrated legacy monolithic system to microservices..." className="min-h-[100px] border-none focus-visible:ring-0 text-md leading-relaxed resize-none p-0" />
+                    <Textarea value={newExp.internalProjects || ""} onChange={e => setNewExp({...newExp, internalProjects: e.target.value})} placeholder="e.g. Successfully migrated legacy monolithic system to microservices..." className="min-h-[100px] bg-slate-50/50" />
                   </div>
                 </TabsContent>
 
@@ -631,12 +675,64 @@ export default function ProfilePage() {
                         <TabsTrigger value="tools" className="text-[10px] font-black uppercase tracking-widest px-4">Tools</TabsTrigger>
                       </TabsList>
                       
-                      <TabsContent value="overview" className="p-6 m-0 animate-in fade-in duration-300">
-                        <p className="text-sm font-medium leading-relaxed text-slate-700 italic">{exp.description || "No summary provided."}</p>
+                      <TabsContent value="overview" className="p-6 m-0 animate-in fade-in duration-300 space-y-8">
+                        <div className="space-y-3">
+                          <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Role Summary</Label>
+                          <Textarea 
+                            defaultValue={exp.description} 
+                            onBlur={(e) => handleSaveExpOverview(exp.id, { description: e.target.value })}
+                            className="min-h-[80px] bg-slate-50/30 text-sm italic"
+                          />
+                        </div>
+
+                        <div className="space-y-4 pt-4 border-t border-dashed">
+                          <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-500">Job Impact Metrics</Label>
+                          <div className="grid gap-4 md:grid-cols-2">
+                            <div className="space-y-1.5">
+                              <Label className="text-[9px] font-bold uppercase text-slate-400 flex items-center gap-1.5"><Users className="h-3 w-3" /> Users Impacted</Label>
+                              <Input 
+                                defaultValue={exp.usersImpacted} 
+                                onBlur={(e) => handleSaveExpOverview(exp.id, { usersImpacted: e.target.value })} 
+                                className="h-9 bg-slate-50/30"
+                              />
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label className="text-[9px] font-bold uppercase text-slate-400 flex items-center gap-1.5"><DollarSign className="h-3 w-3" /> Revenue Generated</Label>
+                              <Input 
+                                defaultValue={exp.revenueGenerated} 
+                                onBlur={(e) => handleSaveExpOverview(exp.id, { revenueGenerated: e.target.value })} 
+                                className="h-9 bg-slate-50/30"
+                              />
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label className="text-[9px] font-bold uppercase text-slate-400 flex items-center gap-1.5"><Activity className="h-3 w-3" /> Performance improvement</Label>
+                              <Input 
+                                defaultValue={exp.performanceImprovement} 
+                                onBlur={(e) => handleSaveExpOverview(exp.id, { performanceImprovement: e.target.value })} 
+                                className="h-9 bg-slate-50/30"
+                              />
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label className="text-[9px] font-bold uppercase text-slate-400 flex items-center gap-1.5"><Globe className="h-3 w-3" /> Community Size</Label>
+                              <Input 
+                                defaultValue={exp.communitySize} 
+                                onBlur={(e) => handleSaveExpOverview(exp.id, { communitySize: e.target.value })} 
+                                className="h-9 bg-slate-50/30"
+                              />
+                            </div>
+                          </div>
+                        </div>
                       </TabsContent>
 
                       <TabsContent value="responsibilities" className="p-6 m-0 animate-in fade-in duration-300">
-                        <p className="text-sm font-medium leading-relaxed text-slate-600 whitespace-pre-wrap">{exp.responsibilities || "No responsibilities documented."}</p>
+                        <div className="space-y-3">
+                          <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Core Responsibilities</Label>
+                          <Textarea 
+                            defaultValue={exp.responsibilities} 
+                            onBlur={(e) => handleSaveExpOverview(exp.id, { responsibilities: e.target.value })}
+                            className="min-h-[120px] bg-slate-50/30 text-sm"
+                          />
+                        </div>
                       </TabsContent>
 
                       <TabsContent value="achievements" className="p-6 m-0 animate-in fade-in duration-300 space-y-8">
@@ -722,7 +818,14 @@ export default function ProfilePage() {
                       </TabsContent>
 
                       <TabsContent value="projects" className="p-6 m-0 animate-in fade-in duration-300">
-                        <p className="text-sm font-medium leading-relaxed text-slate-600 whitespace-pre-wrap">{exp.internalProjects || "No internal projects listed."}</p>
+                        <div className="space-y-3">
+                          <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Internal Key Projects</Label>
+                          <Textarea 
+                            defaultValue={exp.internalProjects} 
+                            onBlur={(e) => handleSaveExpOverview(exp.id, { internalProjects: e.target.value })}
+                            className="min-h-[120px] bg-slate-50/30 text-sm"
+                          />
+                        </div>
                       </TabsContent>
 
                       <TabsContent value="tools" className="p-6 m-0 animate-in fade-in duration-300 space-y-6">

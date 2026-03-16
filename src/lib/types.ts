@@ -120,6 +120,10 @@ export interface WorkExperience {
   internalProjects?: string;
   achievements: string[];
   technologies: string[];
+  usersImpacted?: string;
+  revenueGenerated?: string;
+  communitySize?: string;
+  performanceImprovement?: string;
   aiGeneratedAt?: string;
 }
 

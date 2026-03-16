@@ -98,6 +98,10 @@ CREATE TABLE public.work_experience (
   internal_projects TEXT, -- Structured Layer 4
   achievements TEXT[] DEFAULT '{}',
   technologies TEXT[] DEFAULT '{}',
+  users_impacted TEXT,
+  revenue_generated TEXT,
+  community_size TEXT,
+  performance_improvement TEXT,
   ai_generated_at TIMESTAMP WITH TIME ZONE
 );
 

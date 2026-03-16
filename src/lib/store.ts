@@ -339,6 +339,10 @@ export const getWorkExperience = async (): Promise<WorkExperience[]> => {
     internalProjects: exp.internal_projects,
     achievements: exp.achievements || [],
     technologies: exp.technologies || [],
+    usersImpacted: exp.users_impacted,
+    revenueGenerated: exp.revenue_generated,
+    communitySize: exp.community_size,
+    performanceImprovement: exp.performance_improvement,
     aiGeneratedAt: exp.ai_generated_at
   }));
 };
@@ -359,6 +363,10 @@ export const saveWorkExperience = async (exp: WorkExperience) => {
     internal_projects: exp.internalProjects,
     achievements: exp.achievements || [],
     technologies: exp.technologies || [],
+    users_impacted: exp.usersImpacted,
+    revenue_generated: exp.revenueGenerated,
+    community_size: exp.communitySize,
+    performance_improvement: exp.performanceImprovement,
     user_id: userId 
   }]);
   if (error) throw error;
@@ -371,6 +379,11 @@ export const updateWorkExperience = async (id: string, updates: Partial<WorkExpe
   if (updates.responsibilities !== undefined) mappedUpdates.responsibilities = updates.responsibilities;
   if (updates.internalProjects !== undefined) mappedUpdates.internal_projects = updates.internalProjects;
   if (updates.technologies !== undefined) mappedUpdates.technologies = updates.technologies;
+  if (updates.description !== undefined) mappedUpdates.description = updates.description;
+  if (updates.usersImpacted !== undefined) mappedUpdates.users_impacted = updates.usersImpacted;
+  if (updates.revenueGenerated !== undefined) mappedUpdates.revenue_generated = updates.revenueGenerated;
+  if (updates.communitySize !== undefined) mappedUpdates.community_size = updates.communitySize;
+  if (updates.performanceImprovement !== undefined) mappedUpdates.performance_improvement = updates.performanceImprovement;
   
   const { error } = await supabase
     .from('work_experience')
