@@ -23,6 +23,7 @@ import {
   Calendar
 } from "lucide-react"
 import Link from "next/link"
+import { cn } from "@/lib/utils"
 
 export default function CaseStudyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
