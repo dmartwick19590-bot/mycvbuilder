@@ -4,7 +4,7 @@
  * Tailors professional data to a specific Job Description and Target Role.
  * Follows a 6-Step Architecture: Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Project Suggestions.
  * Updated with Step 2 Score Breakdown for the Job Match Dashboard.
- * UPDATED: Integrated Strict Relevance Filtering Layer (Industry Omission Logic).
+ * UPDATED: Integrated Strict Relevance Filtering & Semantic Cross-Domain Translation.
  */
 
 import { ai } from '@/ai/genkit';
@@ -79,8 +79,8 @@ export type AiCvPortfolioGenerationInput = {
 
 /**
  * Tailors the candidate profile using a refined 6-step pipeline.
- * Explicitly optimized for Step 2: Scoring and Step 5: Summary Anchoring.
- * Now includes Strict Relevance Filtering to prune data irrelevant to the target industry.
+ * Explicitly optimized for Step 2: Scoring and Step 4: Semantic Translation.
+ * Now includes Strict Relevance Filtering and Semantic Pivot Logic.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
@@ -123,8 +123,16 @@ ${input.jobDescription || "Standard high-performance role."}
 STRICT RELEVANCE FILTERING RULE (THE PRUNING LAYER):
 You must act as a gatekeeper. Your profile data is a "Raw Ingredient Pool," not a mandatory list. 
 IF a specific project, tool (e.g. Redis, MongoDB), or work experience is purely technical/software-focused and provides ZERO relevance or signal for a non-technical role (e.g. Video Editor), you MUST OMIT it entirely from the output.
-- EXCEPTION: If a skill is transferable (e.g. "Project Management" or "Agile"), translate it to the target domain's language.
+- EXCEPTION: If a skill is transferable (e.g. "Project Management" or "Agile"), proceed to SEMANTIC TRANSLATION.
 - CRITICAL: Do NOT include software engineering tools (PostgreSQL, gRPC, Docker) on a Creative/Media CV unless explicitly requested in the JD.
+
+SEMANTIC CROSS-DOMAIN TRANSLATION RULE:
+When the candidate is pivoting industries (e.g. Developer -> Video Editor), you MUST translate the "Value" of their work into the language of the target domain.
+- IF candidate "Optimized database queries for speed" AND target is "Video Editor":
+  REWRITE AS: "Architected efficient digital asset management workflows to reduce rendering bottlenecks and accelerate production turnarounds."
+- IF candidate "Built scalable microservices" AND target is "Social Media Strategist":
+  REWRITE AS: "Developed multi-channel content distribution systems to handle high-volume audience engagement and ensure consistent brand delivery."
+- FOCUS on the underlying skill: Optimization, Scale, Leadership, or Architecture.
 
 FOLLOW THIS 6-STEP PIPELINE ARCHITECTURE:
 
@@ -134,20 +142,20 @@ Identify Core vs Secondary skills.
 STEP 2: SKILL MATCHING & SCORING
 - Compare "Candidate Skills" against "Job Requirements".
 - Calculate a strict overall MATCH SCORE (0-100%).
-- Breakdown the score.
 - OMIT any candidate skill that does not align with the industry of the Target Role.
 
 STEP 3: EXPERIENCE RANKING & OMISSION
 - Re-order "optimizedProjects" and "optimizedExperiences" based on relevance to the JD.
-- OMIT any experience or project that dilutes the industry-specific narrative. If the candidate has 10 items but only 3 are relevant, return ONLY 3.
+- OMIT any experience or project that provides zero signal for the target industry.
 
-STEP 4: CV REGENERATION (ACHIEVEMENT REWRITING)
+STEP 4: SEMANTIC REGENERATION (ACHIEVEMENT REWRITING)
 - Rewrite every bullet point to be high-impact and technically dense for the TARGET INDUSTRY.
-- EXAMPLE ( pivoting from Dev to Video): Instead of "Optimized database performance", use "Streamlined technical asset management and rendering pipelines to ensure 100% on-time delivery of high-bitrate deliverables".
-- Use industry-specific terminology.
+- Apply SEMANTIC TRANSLATION rules to ensure all achievements sound native to the target domain.
+- Use industry-specific terminology (e.g. "Post-production pipeline" instead of "CI/CD pipeline").
 
 STEP 5: SUMMARY ANCHORING
 - Position the candidate as a "${input.targetRole}" in the very first sentence.
+- "Dedicated ${input.targetRole} with a background in [Original Industry]..."
 
 STEP 6: PROJECT GAP BRIDGING
 - Suggest 3 concrete technical projects to bridge "Missing Keywords".
