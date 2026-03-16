@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
@@ -144,7 +145,7 @@ export default function ProfilePage() {
     location: "",
     startDate: "",
     endDate: "",
-    description: "", // Role Summary
+    description: "", 
     responsibilities: "",
     internalProjects: "",
     current: false, 
@@ -221,6 +222,18 @@ export default function ProfilePage() {
       return acc
     }, {} as Record<string, Skill[]>)
   }, [skills])
+
+  // Career Timeline Data Logic
+  const groupedByYear = useMemo(() => {
+    const groups: Record<string, WorkExperience[]> = {};
+    experiences.forEach(exp => {
+      const yearMatch = exp.startDate?.match(/\d{4}/);
+      const year = yearMatch ? yearMatch[0] : "Active";
+      if (!groups[year]) groups[year] = [];
+      groups[year].push(exp);
+    });
+    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
+  }, [experiences]);
 
   const handleSaveProfile = async () => {
     await saveProfile(profile)
@@ -502,6 +515,37 @@ export default function ProfilePage() {
         </TabsContent>
 
         <TabsContent value="experience" className="space-y-10">
+          {/* Career Timeline Visualization */}
+          {experiences.length > 0 && (
+            <Card className="glass-card border-slate-200 bg-white shadow-sm overflow-hidden mb-8">
+              <CardHeader className="bg-slate-50/50 border-b py-4">
+                <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                  <Activity className="h-3.5 w-3.5 text-primary" /> Professional progression trace
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-8 pb-10 px-8">
+                <div className="space-y-10 relative before:absolute before:inset-0 before:left-2 before:h-full before:w-0.5 before:bg-slate-100 before:hidden sm:before:block">
+                  {groupedByYear.map(([year, exps]) => (
+                    <div key={year} className="relative sm:pl-10">
+                      <div className="absolute left-0 top-1 h-4 w-4 rounded-full bg-white border-2 border-primary hidden sm:block z-10 shadow-sm" />
+                      <div className="flex flex-col sm:flex-row sm:items-baseline gap-4">
+                        <div className="text-3xl font-black text-slate-900 tracking-tighter shrink-0 w-24">{year}</div>
+                        <div className="flex-1 space-y-4">
+                          {exps.map(e => (
+                            <div key={e.id} className="group">
+                              <p className="text-sm font-black uppercase tracking-tight text-slate-800 group-hover:text-primary transition-colors">{e.role}</p>
+                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{e.company}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           <Card className="glass-card border-indigo-100 bg-indigo-50/5 shadow-xl overflow-hidden">
             <CardHeader className="bg-slate-50/50 border-b">
               <CardTitle className="flex items-center gap-2 uppercase tracking-tight">

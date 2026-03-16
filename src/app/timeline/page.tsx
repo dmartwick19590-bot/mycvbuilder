@@ -1,37 +1,73 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
-import { getProjects } from "@/lib/store"
-import { Project } from "@/lib/types"
+import { getProjects, getWorkExperience } from "@/lib/store"
+import { Project, WorkExperience } from "@/lib/types"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Calendar, Briefcase, ChevronRight, Sparkles, Loader2 } from "lucide-react"
+import { Calendar, Briefcase, ChevronRight, Sparkles, Loader2, Activity, Box } from "lucide-react"
 import Link from "next/link"
 
+interface TimelineEvent {
+  id: string;
+  year: string;
+  date: string;
+  title: string;
+  subtitle: string;
+  type: 'work' | 'project';
+  description?: string;
+  techStack?: string;
+  role?: string;
+}
+
 export default function TimelinePage() {
-  const [groupedProjects, setGroupedProjects] = useState<Record<string, Project[]>>({})
+  const [groupedEvents, setGroupedEvents] = useState<Record<string, TimelineEvent[]>>({})
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true)
       try {
-        const projects = await getProjects()
-        // Sort projects by date descending
-        const sorted = [...projects].sort((a, b) => 
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        )
+        const [projects, experiences] = await Promise.all([
+          getProjects(),
+          getWorkExperience()
+        ]);
+
+        const events: TimelineEvent[] = [
+          ...experiences.map(e => ({
+            id: e.id,
+            year: e.startDate.match(/\d{4}/)?.[0] || 'Active',
+            date: e.startDate,
+            title: e.role,
+            subtitle: e.company,
+            type: 'work' as const,
+            description: e.description,
+            role: e.employmentType
+          })),
+          ...projects.map(p => ({
+            id: p.id,
+            year: p.startDate?.match(/\d{4}/)?.[0] || new Date(p.createdAt).getFullYear().toString(),
+            date: p.startDate || p.createdAt,
+            title: p.name,
+            subtitle: p.role,
+            type: 'project' as const,
+            description: p.description,
+            techStack: p.techStack
+          }))
+        ];
+
+        // Sort events: Year descending, then within year by specific date/creation
+        const sorted = events.sort((a, b) => b.year.localeCompare(a.year));
 
         // Group by year
-        const groups: Record<string, Project[]> = {}
-        sorted.forEach(project => {
-          const date = new Date(project.createdAt)
-          const year = date.getFullYear().toString()
-          if (!groups[year]) groups[year] = []
-          groups[year].push(project)
+        const groups: Record<string, TimelineEvent[]> = {}
+        sorted.forEach(event => {
+          if (!groups[event.year]) groups[event.year] = []
+          groups[event.year].push(event)
         })
-        setGroupedProjects(groups)
+        setGroupedEvents(groups)
       } catch (error) {
         console.error("Failed to load timeline data", error)
       } finally {
@@ -41,7 +77,7 @@ export default function TimelinePage() {
     fetchData()
   }, [])
 
-  const years = Object.keys(groupedProjects).sort((a, b) => b.localeCompare(a))
+  const years = Object.keys(groupedEvents).sort((a, b) => b.localeCompare(a))
 
   if (loading) {
     return (
@@ -78,46 +114,51 @@ export default function TimelinePage() {
                 <div className="h-px flex-1 bg-gradient-to-r from-primary/30 via-slate-100 to-transparent" />
               </div>
 
-              {/* Projects List */}
+              {/* Events List */}
               <div className="space-y-8 ml-6 md:ml-10 border-l-2 border-dashed border-slate-200 pl-10 md:pl-16">
-                {groupedProjects[year].map((project) => (
-                  <div key={project.id} className="relative group">
+                {groupedEvents[year].map((event) => (
+                  <div key={event.id} className="relative group">
                     {/* Node Dot */}
-                    <div className="absolute -left-[51px] md:-left-[75px] top-8 h-4 w-4 rounded-full bg-white border-4 border-primary group-hover:scale-150 group-hover:shadow-lg group-hover:shadow-primary/40 transition-all duration-300" />
+                    <div className={cn(
+                      "absolute -left-[51px] md:-left-[75px] top-8 h-4 w-4 rounded-full bg-white border-4 group-hover:scale-150 group-hover:shadow-lg transition-all duration-300",
+                      event.type === 'work' ? "border-primary group-hover:shadow-primary/40" : "border-indigo-400 group-hover:shadow-indigo-400/40"
+                    )} />
                     
-                    {/* Month Label (Hidden on small screens) */}
-                    <div className="absolute -left-[140px] top-7 hidden lg:block text-right w-24">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                        {new Date(project.createdAt).toLocaleDateString(undefined, { month: 'short' })}
-                      </span>
-                    </div>
-
-                    <Link href={`/projects/${project.id}`}>
+                    <Link href={event.type === 'work' ? '/profile' : `/projects/${event.id}`}>
                       <Card className="glass-card hover:bg-white transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 group/card border-slate-200">
                         <CardContent className="p-8">
                           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                             <div className="space-y-4 flex-1">
                               <div className="space-y-1">
-                                <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
+                                  {event.type === 'work' ? <Briefcase className="h-3 w-3" /> : <Box className="h-3 w-3" />}
+                                  {event.type === 'work' ? 'Experience' : 'Artifact'}
+                                </div>
+                                <div className="flex items-center gap-3 flex-wrap">
                                   <h3 className="font-headline text-2xl font-bold group-hover/card:text-primary transition-colors tracking-tight text-slate-900">
-                                    {project.name}
+                                    {event.title}
                                   </h3>
-                                  <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold uppercase py-0.5">
-                                    {project.role}
+                                  <Badge variant="secondary" className={cn(
+                                    "text-[10px] font-bold uppercase py-0.5",
+                                    event.type === 'work' ? "bg-primary/10 text-primary border-primary/20" : "bg-indigo-50 text-indigo-600 border-indigo-100"
+                                  )}>
+                                    {event.subtitle}
                                   </Badge>
                                 </div>
                                 <p className="text-slate-600 text-sm line-clamp-2 leading-relaxed italic font-medium">
-                                  {project.achievements[0] || "Leading the development of high-impact professional solutions."}
+                                  {event.description || "Building high-impact professional solutions and expanding technical reach."}
                                 </p>
                               </div>
 
-                              <div className="flex flex-wrap gap-2">
-                                {project.techStack.split(',').slice(0, 5).map(tech => (
-                                  <span key={tech} className="text-[9px] font-bold text-accent uppercase tracking-widest px-2 py-1 bg-accent/5 rounded border border-accent/10">
-                                    {tech.trim()}
-                                  </span>
-                                ))}
-                              </div>
+                              {event.techStack && (
+                                <div className="flex flex-wrap gap-2">
+                                  {event.techStack.split(',').slice(0, 5).map(tech => (
+                                    <span key={tech} className="text-[9px] font-bold text-accent uppercase tracking-widest px-2 py-1 bg-accent/5 rounded border border-accent/10">
+                                      {tech.trim()}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </div>
                             
                             <div className="flex items-center justify-center h-12 w-12 rounded-full bg-slate-50 border border-slate-100 group-hover/card:border-primary/20 group-hover/card:bg-primary/5 transition-all">
@@ -139,11 +180,16 @@ export default function TimelinePage() {
             </div>
             <h3 className="font-headline text-2xl font-bold text-slate-900">Timeline Empty</h3>
             <p className="text-muted-foreground mt-2 max-w-xs mx-auto leading-relaxed text-sm">
-              Your professional journey is just beginning. Add projects to visualize your growth over time.
+              Your professional journey is just beginning. Add work history and projects to visualize your growth over time.
             </p>
-            <Button asChild className="mt-8 bg-primary font-bold" size="lg">
-              <Link href="/projects/new">Add Your First Project</Link>
-            </Button>
+            <div className="flex gap-4 mt-8">
+              <Button asChild variant="outline" className="font-bold border-primary/20 text-primary">
+                <Link href="/profile">Add Work History</Link>
+              </Button>
+              <Button asChild className="bg-primary font-bold">
+                <Link href="/projects/new">Add First Project</Link>
+              </Button>
+            </div>
           </div>
         )}
       </div>
