@@ -60,28 +60,32 @@ JOB ANALYSIS:
 
 EXECUTE THE "BRAIN" RANKING PIPELINE:
 
-STEP 1 (RANKING & THRESHOLD): Rank every project/experience item (1-10) based on relevance to [{{{targetRole}}}]. 
+STEP 1 (EVIDENCE WEIGHTING & RANKING): Rank every project/experience item (1-10) using these weighted factors:
+- RELEVANCE (40%): Alignment with [{{{targetRole}}}].
+- IMPACT (30%): Strength of quantifiable evidence/metrics.
+- RECENCY (20%): How recent the work is.
+- DEPTH (10%): Significant career blocks vs short tasks.
 - IF an item scores BELOW 4, OMIT it from the output entirely.
-- HYBRID ROLES: Only keep technical tools (e.g., Python, Automation) if they score 4 or higher by supporting the target role's primary objective.
 
-STEP 2 (SELECTION): Select only the TOP 5 highest-ranking items total. Omit all others. Quality and relevance are paramount.
+STEP 2 (SELECTION & SORTING): Select only the TOP 5 highest-ranking items total.
+- SORT the results so that the items with the HIGHEST EVIDENCE WEIGHT appear at the top.
 
 STEP 3 (REFINEMENT): Rewrite descriptions using native terminology for the [{{{targetRole}}}] industry. Apply SEMANTIC TRANSLATION to transferable skills.
 
 STEP 4 (VALIDATION): Conduct a "Jargon Scan". Identify technical terms like "React", "MongoDB", "PostgreSQL". 
-- REMOVE THEM if they are irrelevant to [{{{targetRole}}}] and score < 4. Replace with "Modern Workflow Tools" or "Technical Infrastructure".
+- REMOVE THEM if they are irrelevant to [{{{targetRole}}}] and score < 4. Replace with industry-appropriate generic terms.
 
 OPTIMIZATION RULES:
-1. PRESERVE PROJECT ORDER: You MUST return the projects in the exact order they are provided in the input, as they have been pre-ranked by relevance.
+1. SORT BY SIGNAL: You MUST return the items in descending order of their weighted relevance score (Highest Signal First).
 2. REORDER SKILLS: Prioritize skills mentioned in the job analysis.
 3. REWRITE ACHIEVEMENTS: Use the X-Y-Z formula and inject relevant keywords.
-4. TAILOR SUMMARY: Include top 3 keywords from the job analysis naturally in the first sentence. The summary MUST start with the Target Role.
+4. TAILOR SUMMARY: The summary MUST start with the Target Role.
 5. PRESERVE IDs: You MUST return the exact "id" for every item.
 6. PRESERVE DATES: You MUST return the exact "startDate" and "endDate" for every experience exactly as provided. DO NOT reformat or guess dates.
 
 CURRENT PROFILE DATA:
 - Summary: {{{summary}}}
 - Skills: {{#each skills}}{{{name}}}, {{/each}}
-- Experience: {{#each experiences}}{{{role}}} at {{{company}}} ({{{startDate}}} - {{{#if endDate}}}{{{endDate}}}{{{else}}}Present{{{/if}}}), {{/each}}
-- Projects (Pre-ranked): {{#each projects}}{{{name}}}, {{/each}}`,
+- Experience: {{#each experiences}}{{{role}}} at {{{company}}} ({{{startDate}}} - {{{#if endDate}}}{{{endDate}}}{{{else}}}Present{{{/if}}}), Achievements: {{#each achievements}}{{{this}}}; {{/each}} {{/each}}
+- Projects: {{#each projects}}{{{name}}} (Description: {{{description}}}, Achievements: {{#each achievements}}{{{this}}}; {{/each}}), {{/each}}`,
 });

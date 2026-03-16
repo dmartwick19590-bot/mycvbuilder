@@ -7,6 +7,7 @@
  * UPDATED: Integrated Strict Relevance Filtering, Semantic Cross-Domain Translation, Target Role Anchoring, and Verbal Style Alignment.
  * FINAL LAYER: Multi-Step "Brain" Ranking Pipeline for Relevance, Selection, and Jargon Sanitization.
  * REFINEMENT: Replaced hard-omission rules with a Relevance Threshold (Score < 4) to support hybrid professional roles.
+ * NEW: Integrated EVIDENCE WEIGHTING (Relevance, Impact, Recency, Duration) to ensure better signals rise to the top.
  */
 
 import { ai } from '@/ai/genkit';
@@ -83,6 +84,7 @@ export type AiCvPortfolioGenerationInput = {
  * Tailors the candidate profile using a refined 7-step pipeline.
  * Explicitly optimized for Step 2: Scoring, Step 4: Semantic Translation, Step 5: Target Anchoring, and Step 7: Style Alignment.
  * Includes the "Brain" Ranking steps for Relevance and Jargon Sanitization.
+ * Implements Evidence Weighting to ensure the strongest professional proof rises to the top.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
@@ -126,45 +128,42 @@ RELEVANCE THRESHOLD RULE:
 You must act as a strategic gatekeeper. Use a 1-10 scoring system for every piece of information.
 IF a specific project, tool, or work experience scores BELOW 4 in relevance to [${input.targetRole}], you MUST OMIT it entirely.
 - HYBRID EXCEPTION: If a tool (e.g., Python, OBS) or skill provides secondary value to the primary target (e.g., Technical Video Editor), you may keep it if it scores 4 or higher.
-- CRITICAL: Purely software engineering tools (PostgreSQL, gRPC, Docker) should be removed if they provide no direct signal for the target role, unless they can be SEMANTICALLY TRANSLATED.
 
 SEMANTIC CROSS-DOMAIN TRANSLATION RULE:
 When the candidate is pivoting industries, you MUST translate the "Value" of their work into the language of the target domain.
 - FOCUS on underlying skills: Optimization, Scale, Leadership, or Architecture.
-- Translate technical jargon into industry-native synonyms (e.g. "Post-production pipeline" instead of "CI/CD pipeline").
+- Translate technical jargon into industry-native synonyms.
 
 TARGET ROLE ANCHORING (THE NARRATIVE LENS):
 Every sentence must be refracted through the lens of the Target Role.
 1. FIRST-SENTENCE ANCHOR: The Summary MUST start with the Target Role. 
-   - Mandatory format: "Dedicated ${input.targetRole || "Professional"} with a background in [Original Domain]..."
 2. KEYWORD DOMINANCE: Ensure top 10 industry keywords are dominant in 'optimizedSkills' and woven into 'optimizedSummary'.
 
 STYLE-TONE ALIGNMENT (VERBAL PERSONA) RULE:
 You MUST adjust your vocabulary and sentence structure based on the selected Visual Style: [${input.style || "Developer"}]
-- IF "Minimal": Use sparse, powerful verbs. Eliminate all adjectives and fluff. Tone is "Direct, Corporate, and Concise".
-- IF "Developer": Emphasize technical logic and precision. Mention the specific stack used for achievements. Tone is "Objective and Engineering-focused".
-- IF "Executive": Use authoritative verbs (Spearheaded, Orchestrated, Transformed). Focus on business impact, ROI, and stakeholder alignment. Tone is "Strategic and Visionary".
-- IF "Freelancer": Use active, client-centric verbs (Produced, Crafted, Delivered). Emphasize reliability, bespoke quality, and production speed. Tone is "Active and High-Energy".
 
 FOLLOW THIS 7-STEP "BRAIN" PIPELINE ARCHITECTURE:
 
-STEP 1: RELEVANCE RANKING & THRESHOLDING
-- Evaluate every project and work experience item provided. 
-- Assign an internal relevance score (1-10) based on how strongly it signals competence for a [${input.targetRole}].
+STEP 1: EVIDENCE WEIGHTING & RELEVANCE RANKING
+Evaluate every project and experience item using a multi-factor weighting system:
+1. CONTEXTUAL RELEVANCE (40%): How well the role/project aligns with [${input.targetRole}].
+2. IMPACT STRENGTH (30%): Quality and magnitude of quantifiable proof/metrics provided in 'achievements' or 'description'.
+3. RECENCY (20%): Prioritize recent achievements over historical ones.
+4. DURATION & DEPTH (10%): Value significant career blocks and complex projects over short-term blips.
+- Assign a weighted final score (1-10).
 - OMIT any items scoring < 4 unless they contain high transferable value.
 
-STEP 2: STRATEGIC SELECTION (SELECTION)
+STEP 2: STRATEGIC SELECTION & SORTING
 - Select ONLY the TOP 5 highest-ranking items total across both Projects and Experiences. 
+- SORT the output so the items with the HIGHEST scores (The Strongest Proof) appear first.
 - Omit all low-signal entries.
 
 STEP 3: SEMANTIC REGENERATION (REFINEMENT)
 - Rewrite the descriptions and achievements for the selected items using terminology native to the [${input.targetRole}] industry.
-- Apply SEMANTIC TRANSLATION rules to pivot the narrative.
 
 STEP 4: JARGON VALIDATION & SANITIZATION (VALIDATION)
-- Check the final text for technical mismatch. 
-- IF the target role is NOT a software developer, look for high-threshold technical terms like "React", "MongoDB", "PostgreSQL".
-- REMOVE THEM if they score < 4. Replace with "Modern Workflow Tools", "Industry-Standard Platforms", or "Technical Infrastructure".
+- Check for high-threshold technical terms mismatch. 
+- REMOVE THEM if they score < 4. Replace with generic industry-standard synonyms.
 
 STEP 5: SUMMARY ANCHORING
 - Position the candidate as a "${input.targetRole}" in the very first sentence.
@@ -173,20 +172,21 @@ STEP 6: PROJECT GAP BRIDGING
 - Suggest 3 concrete technical projects to bridge "Missing Keywords".
 
 STEP 7: STYLE-TONE POLISH
-- Perform a final pass to ensure the vocabulary matches the [${input.style || "Developer"}] persona.
+- Final pass to ensure vocabulary matches the [${input.style || "Developer"}] persona.
 
 CANDIDATE BASELINE DATA:
 - Current Title: ${input.userRole}
 - Summary: ${input.summary}
 - Skills: ${input.skills.map(s => s.name).join(', ')}
-- History: ${input.experiences.map(e => `${e.role} at ${e.company} (ID: ${e.id}, Dates: ${e.startDate} - ${e.endDate || 'Present'})`).join(' | ')}
-- Projects: ${input.projects.map(p => `${p.name} (ID: ${p.id})`).join(' | ')}
+- History: ${input.experiences.map(e => `${e.role} at ${e.company} (ID: ${e.id}, Dates: ${e.startDate} - ${e.endDate || 'Present'}, Achievements: ${e.achievements?.join('; ')})`).join(' | ')}
+- Projects: ${input.projects.map(p => `${p.name} (ID: ${p.id}, Description: ${p.description}, Stack: ${p.techStack}, Achievements: ${p.achievements?.join('; ')})`).join(' | ')}
 - Education: ${input.education.map(edu => `${edu.degree} from ${edu.institution} (${edu.endDate})`).join(' | ')}
 
 STRICT DATA INTEGRITY RULES:
 1. PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
 2. PRESERVE DATES: You MUST return the exact "startDate" and "endDate" provided.
-3. PRESERVE NAMES: You MUST return the exact "company" and "role" names for the history items.`,
+3. PRESERVE NAMES: You MUST return the exact "company" and "role" names for the history items.
+4. SORT BY SIGNAL: The 'optimizedExperiences' and 'optimizedProjects' arrays MUST be sorted by their relevance/evidence score (Highest first).`,
         output: { schema: FullOptimizationOutputSchema },
       });
 
