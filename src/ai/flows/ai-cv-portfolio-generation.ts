@@ -5,6 +5,7 @@
  * Follows a 7-Step Architecture: Graph Reasoning -> Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Style-Tone Alignment.
  * UPDATED: Integrated Career Knowledge Graph reasoning to identify cross-entity synergy.
  * UPDATED: Added Graph-Based Pivot Logic for intelligent branch pruning.
+ * UPDATED: Added Graph Path Synthesis for narrative bridging during career pivots.
  */
 
 import { ai } from '@/ai/genkit';
@@ -135,6 +136,11 @@ Execute Career Pivot reasoning using the Knowledge Graph:
 5. PRUNE DISCONNECTED BRANCHES: Drop all nodes that exist on "Isolated Branches" (e.g., "Python", "PostgreSQL", or "Database Optimization" when the target is strictly creative).
 6. HYBRID EXCEPTION: Bridging disconnected branches is ONLY allowed if the node supports the story (e.g., "Python for transcode automation"). If no bridge exists, OMIT IT.
 
+GRAPH PATH SYNTHESIS (THE NARRATIVE BRIDGE):
+When pivoting industries, you MUST identify the shortest logical path between the user's history and the Target Role.
+Example: Backend Developer -> Automation -> Production Pipelines -> Video Editor.
+Rewrite the Summary and Achievements to emphasize the "Target Domain Value" found along this path.
+
 RELEVANCE THRESHOLD RULE:
 Use a 1-10 scoring system for every piece of information.
 IF a specific project, tool, or work experience scores BELOW 4 in relevance to [${input.targetRole}], you MUST OMIT it entirely.
@@ -168,7 +174,7 @@ STEP 4: JARGON VALIDATION & SANITIZATION
 - Remove software jargon (e.g. React, MongoDB) if pivoting to a non-dev role and score < 4. Replace with "Modern Workflow Tools".
 
 STEP 5: SUMMARY ANCHORING
-- Position the candidate as a "${input.targetRole}" in the first 3 words.
+- Position the candidate as a "${input.targetRole}" in the first 3 words. Use the GRAPH PATH logic to bridge the previous identity to the new one.
 
 CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}
