@@ -98,6 +98,14 @@ export interface Skill {
   level: 'Beginner' | 'Intermediate' | 'Expert';
 }
 
+export interface WorkAchievement {
+  id: string;
+  workId: string;
+  title: string;
+  description: string;
+  impactMetric: string;
+}
+
 export interface WorkExperience {
   id: string;
   company: string;

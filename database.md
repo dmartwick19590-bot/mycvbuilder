@@ -76,7 +76,7 @@ CREATE TABLE public.education (
 -- SKILLS
 CREATE TABLE public.skills (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES auth.users(id) NOT NULL,
+  user_id REFERENCES auth.users(id) NOT NULL,
   name TEXT NOT NULL,
   category TEXT NOT NULL, -- e.g., 'Frontend', 'Backend'
   level TEXT -- 'Beginner', 'Intermediate', 'Expert'
@@ -99,6 +99,17 @@ CREATE TABLE public.work_experience (
   achievements TEXT[] DEFAULT '{}',
   technologies TEXT[] DEFAULT '{}',
   ai_generated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- STRUCTURED ACHIEVEMENTS
+CREATE TABLE public.work_achievements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  work_id UUID REFERENCES public.work_experience(id) ON DELETE CASCADE NOT NULL,
+  user_id UUID REFERENCES auth.users(id) NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT,
+  impact_metric TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
 -- ADDITIONAL DATA TABLES
@@ -230,6 +241,7 @@ ALTER TABLE public.work_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.education ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.skills ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.work_experience ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.work_achievements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.certifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.languages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_requests ENABLE ROW LEVEL SECURITY;
@@ -250,7 +262,7 @@ BEGIN
         SELECT table_name 
         FROM information_schema.tables 
         WHERE table_schema = 'public' 
-        AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'certifications', 'languages', 'ai_jobs', 'ai_requests', 'ai_errors', 'ai_cache', 'debug_ai_requests', 'career_analysis')
+        AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'work_achievements', 'certifications', 'languages', 'ai_jobs', 'ai_requests', 'ai_errors', 'ai_cache', 'debug_ai_requests', 'career_analysis')
     LOOP
         EXECUTE format('DROP POLICY IF EXISTS "Users can manage their own %I" ON public.%I;', t, t);
         EXECUTE format('CREATE POLICY "Users can manage their own %I" ON public.%I FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);', t, t);
@@ -294,4 +306,5 @@ CREATE INDEX idx_ai_errors_created_at ON public.ai_errors(created_at DESC);
 CREATE INDEX idx_ai_logs_job_id ON public.ai_logs(job_id);
 CREATE INDEX idx_debug_ai_requests_user_id ON public.debug_ai_requests(user_id);
 CREATE INDEX idx_career_analysis_user_id ON public.career_analysis(user_id);
+CREATE INDEX idx_work_achievements_work_id ON public.work_achievements(work_id);
 ```

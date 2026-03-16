@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
@@ -15,6 +14,9 @@ import {
   saveWorkExperience,
   deleteWorkExperience,
   updateWorkExperience,
+  getWorkAchievements,
+  saveWorkAchievement,
+  deleteWorkAchievement,
   getCertifications,
   saveCertification,
   deleteCertification,
@@ -35,7 +37,7 @@ import {
 } from "@/lib/store"
 import { 
   UserProfile, Education, Skill, WorkExperience, SkillCategory,
-  Certification, Language, Award, VolunteerWork, Publication
+  WorkAchievement, Certification, Language, Award, VolunteerWork, Publication
 } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -75,7 +77,9 @@ import {
   Layers,
   ChevronRight,
   ListChecks,
-  Rocket
+  Rocket,
+  TrendingUp,
+  FileText
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -102,6 +106,7 @@ export default function ProfilePage() {
   const [education, setEducation] = useState<Education[]>([])
   const [skills, setSkills] = useState<Skill[]>([])
   const [experiences, setExperiences] = useState<WorkExperience[]>([])
+  const [achievementsMap, setAchievementsMap] = useState<Record<string, WorkAchievement[]>>({})
   const [certs, setCerts] = useState<Certification[]>([])
   const [langs, setLangs] = useState<Language[]>([])
   const [awards, setAwards] = useState<Award[]>([])
@@ -139,6 +144,7 @@ export default function ProfilePage() {
     employmentType: 'Full-time'
   })
   
+  const [newAch, setNewAch] = useState({ title: "", description: "", impactMetric: "" })
   const [techInput, setTechInput] = useState("")
   const [newCert, setNewCert] = useState<Partial<Certification>>({ name: "", issuer: "", issueDate: "" })
   const [newLang, setNewLang] = useState<Partial<Language>>({ name: "", proficiency: 'Conversational' })
@@ -152,11 +158,12 @@ export default function ProfilePage() {
 
   const fetchData = async () => {
     setLoading(true)
-    const [prof, edu, sk, exp, c, l, a, v, p] = await Promise.all([
+    const [prof, edu, sk, exp, achs, c, l, a, v, p] = await Promise.all([
       getProfile(),
       getEducation(),
       getSkills(),
       getWorkExperience(),
+      getWorkAchievements(),
       getCertifications(),
       getLanguages(),
       getAwards(),
@@ -167,6 +174,14 @@ export default function ProfilePage() {
     setEducation(edu)
     setSkills(sk)
     setExperiences(exp)
+    
+    const achMap = achs.reduce((acc, ach) => {
+      if (!acc[ach.workId]) acc[ach.workId] = []
+      acc[ach.workId].push(ach)
+      return acc
+    }, {} as Record<string, WorkAchievement[]>)
+    setAchievementsMap(achMap)
+    
     setCerts(c)
     setLangs(l)
     setAwards(a)
@@ -320,6 +335,14 @@ export default function ProfilePage() {
     setExperiences([exp, ...experiences])
     setNewExp({ company: "", role: "", location: "", startDate: "", endDate: "", description: "", responsibilities: "", internalProjects: "", current: false, achievements: [], technologies: [], employmentType: 'Full-time' })
     toast({ title: "Experience added" })
+  }
+
+  const handleAddAch = async (workId: string) => {
+    if (!newAch.title) return
+    await saveWorkAchievement({ ...newAch, workId })
+    setNewAch({ title: "", description: "", impactMetric: "" })
+    fetchData()
+    toast({ title: "Achievement captured" })
   }
 
   const handleAddCert = async () => {
@@ -531,8 +554,9 @@ export default function ProfilePage() {
               <History className="h-5 w-5 text-slate-400" /> Career History Trace
             </h2>
             {experiences.map(exp => {
-              const hasAchievements = exp.achievements.length > 0;
+              const hasRefinedAchievements = exp.achievements.length > 0;
               const processingThis = isRefining === exp.id;
+              const structuredAchievements = achievementsMap[exp.id] || [];
               return (
                 <Card key={exp.id} className="glass-card border-l-4 border-l-primary hover:shadow-lg transition-all overflow-hidden">
                   <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 gap-4 bg-slate-50/30">
@@ -554,18 +578,18 @@ export default function ProfilePage() {
                           <Button 
                             variant="outline" 
                             size="sm" 
-                            onClick={() => handleRefineExperience(exp, hasAchievements)} 
+                            onClick={() => handleRefineExperience(exp, hasRefinedAchievements)} 
                             disabled={!!isRefining} 
                             className={cn(
                               "border-primary/20 text-primary hover:bg-primary/5 min-w-[140px] font-bold uppercase text-[10px] tracking-widest",
-                              hasAchievements && "bg-primary/5 border-primary/40",
+                              hasRefinedAchievements && "bg-primary/5 border-primary/40",
                               processingThis && "border-indigo-500 animate-pulse"
                             )}
                           >
                             {processingThis ? (
                               <><Loader2 className="h-3 w-3 animate-spin mr-2" />{jobStatus === 'pending' ? "Queuing..." : "Generating..."}</>
                             ) : (
-                              <>{hasAchievements ? <RotateCcw className="h-3.5 w-3.5 mr-2" /> : <Sparkles className="h-3.5 w-3.5 mr-2" />}{hasAchievements ? "Regenerate" : "Refine Bullets"}</>
+                              <>{hasRefinedAchievements ? <RotateCcw className="h-3.5 w-3.5 mr-2" /> : <Sparkles className="h-3.5 w-3.5 mr-2" />}{hasRefinedAchievements ? "Regenerate" : "Refine Bullets"}</>
                             )}
                           </Button>
                         </TooltipTrigger>
@@ -592,21 +616,86 @@ export default function ProfilePage() {
                         <p className="text-sm font-medium leading-relaxed text-slate-600 whitespace-pre-wrap">{exp.responsibilities || "No responsibilities documented."}</p>
                       </TabsContent>
 
-                      <TabsContent value="achievements" className="p-6 m-0 animate-in fade-in duration-300">
-                        {exp.achievements.length > 0 ? (
-                          <ul className="space-y-3">
-                            {exp.achievements.map((a, i) => (
-                              <li key={i} className="text-sm flex gap-3 text-slate-700 leading-relaxed font-medium">
-                                <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" /> {a}
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <div className="flex flex-col items-center justify-center py-6 text-center space-y-2">
-                            <Sparkles className="h-5 w-5 text-slate-200" />
-                            <p className="text-xs text-slate-400 italic">No achievements generated yet. Use "Refine Bullets" to build impact statements.</p>
+                      <TabsContent value="achievements" className="p-6 m-0 animate-in fade-in duration-300 space-y-8">
+                        <div className="space-y-6">
+                          <div className="flex items-center justify-between border-b pb-2">
+                            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-500 flex items-center gap-2">
+                              <Target className="h-3.5 w-3.5" /> Structured raw achievements
+                            </h4>
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button variant="ghost" size="sm" className="text-primary font-black uppercase text-[9px] tracking-widest h-7">
+                                  <Plus className="h-3 w-3 mr-1" /> Add raw win
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent>
+                                <DialogHeader>
+                                  <DialogTitle>Capture Professional Achievement</DialogTitle>
+                                  <DialogDescription>Define a high-impact win with a title, description, and metric.</DialogDescription>
+                                </DialogHeader>
+                                <div className="space-y-4 pt-4">
+                                  <div className="space-y-2">
+                                    <Label>Achievement Title</Label>
+                                    <Input placeholder="e.g. Improved Platform Performance" value={newAch.title} onChange={e => setNewAch({...newAch, title: e.target.value})} />
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label>Strategic Description</Label>
+                                    <Textarea placeholder="How did you achieve this?" value={newAch.description} onChange={e => setNewAch({...newAch, description: e.target.value})} />
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label>Impact Metric (Critical)</Label>
+                                    <Input placeholder="e.g. Reduced load time by 40%" value={newAch.impactMetric} onChange={e => setNewAch({...newAch, impactMetric: e.target.value})} />
+                                  </div>
+                                  <Button onClick={() => handleAddAch(exp.id)} className="w-full brand-gradient text-white">Save Achievement</Button>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
                           </div>
-                        )}
+
+                          <div className="grid gap-4">
+                            {structuredAchievements.map((ach) => (
+                              <Card key={ach.id} className="border-slate-100 bg-slate-50/50">
+                                <CardContent className="p-4 flex justify-between gap-4">
+                                  <div className="space-y-1">
+                                    <p className="text-xs font-black uppercase tracking-tight text-slate-900">{ach.title}</p>
+                                    <p className="text-[11px] text-slate-500 leading-relaxed italic">{ach.description}</p>
+                                    {ach.impactMetric && (
+                                      <Badge className="mt-2 bg-indigo-50 text-indigo-600 border-indigo-100 font-bold text-[9px] uppercase">
+                                        <TrendingUp className="h-3 w-3 mr-1" /> {ach.impactMetric}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-300 hover:text-red-500" onClick={() => { deleteWorkAchievement(ach.id); fetchData(); }}>
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </CardContent>
+                              </Card>
+                            ))}
+                            {structuredAchievements.length === 0 && (
+                              <p className="text-xs text-slate-400 italic text-center py-4">No structured achievements recorded for this role yet.</p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="space-y-4 pt-4 border-t border-dashed">
+                          <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                            <Sparkles className="h-3.5 w-3.5" /> AI Refined Statements
+                          </h4>
+                          {exp.achievements.length > 0 ? (
+                            <ul className="space-y-3">
+                              {exp.achievements.map((a, i) => (
+                                <li key={i} className="text-sm flex gap-3 text-slate-700 leading-relaxed font-medium">
+                                  <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" /> {a}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <div className="flex flex-col items-center justify-center py-6 text-center space-y-2">
+                              <Sparkles className="h-5 w-5 text-slate-200" />
+                              <p className="text-xs text-slate-400 italic">No refined statements generated yet.</p>
+                            </div>
+                          )}
+                        </div>
                       </TabsContent>
 
                       <TabsContent value="projects" className="p-6 m-0 animate-in fade-in duration-300">

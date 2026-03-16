@@ -6,6 +6,7 @@ import {
   Education, 
   Skill, 
   WorkExperience,
+  WorkAchievement,
   Certification,
   Language,
   Award,
@@ -55,7 +56,7 @@ export const saveLog = async (logData: Partial<WorkLog>) => {
       content: logData.content,
       project_id: logData.projectId,
       technologies: logData.technologies || [],
-      github_url: logData.githubUrl,
+      github_url: logData.github_url,
       live_url: logData.liveUrl,
       user_id: userId,
       created_at: new Date().toISOString()
@@ -380,6 +381,41 @@ export const updateWorkExperience = async (id: string, updates: Partial<WorkExpe
 
 export const deleteWorkExperience = async (id: string) => {
   const { error } = await supabase.from('work_experience').delete().eq('id', id);
+  if (error) throw error;
+};
+
+// --- STRUCTURED ACHIEVEMENTS ---
+export const getWorkAchievements = async (workId?: string): Promise<WorkAchievement[]> => {
+  let query = supabase.from('work_achievements').select('*').order('created_at', { ascending: true });
+  if (workId) query = query.eq('work_id', workId);
+  
+  const { data, error } = await query;
+  if (error) return [];
+  return (data || []).map(a => ({
+    id: a.id,
+    workId: a.work_id,
+    title: a.title,
+    description: a.description,
+    impactMetric: a.impact_metric
+  }));
+};
+
+export const saveWorkAchievement = async (achievement: Partial<WorkAchievement>) => {
+  const userId = await getUserId();
+  if (!userId || !achievement.workId) return;
+  
+  const { error } = await supabase.from('work_achievements').insert([{
+    work_id: achievement.workId,
+    user_id: userId,
+    title: achievement.title,
+    description: achievement.description,
+    impact_metric: achievement.impactMetric
+  }]);
+  if (error) throw error;
+};
+
+export const deleteWorkAchievement = async (id: string) => {
+  const { error } = await supabase.from('work_achievements').delete().eq('id', id);
   if (error) throw error;
 };
 
