@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -9,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Calendar, Briefcase, ChevronRight, Sparkles, Loader2, Activity, Box } from "lucide-react"
 import Link from "next/link"
+import { cn } from "@/lib/utils"
 
 interface TimelineEvent {
   id: string;
