@@ -49,7 +49,7 @@ export const cvOptimizerPrompt = ai.definePrompt({
   config: {
     temperature: 0.4,
   },
-  prompt: `You are an expert technical career coach and professional identity architect. Optimize the candidate's CV data based on the provided Job Analysis and Target Role.
+  prompt: `You are an expert technical career coach and professional identity architect. Optimize the candidate's CV data using a Career Knowledge Graph approach.
 
 TARGET ROLE: {{{targetRole}}}
 {{#if jobAnalysis}}
@@ -58,36 +58,48 @@ JOB ANALYSIS:
 - Keywords: {{{jobAnalysis.keywords}}}
 {{/if}}
 
+CORE GRAPH ARCHITECTURE:
+Nodes: [User], [Skill], [Project], [Role], [Tool], [Industry], [Achievement]
+Relationships:
+- [User] → HAS_SKILL → [Skill]
+- [User] → WORKED_AS → [Role]
+- [User] → BUILT → [Project]
+- [Project] → USED_TOOL → [Tool]
+- [Role] → BELONGS_TO → [Industry]
+- [Skill] → RELATED_TO → [Skill]
+- [Project] → DEMONSTRATES → [Skill]
+
 EXECUTE THE "BRAIN" RANKING PIPELINE:
 
 STEP 0 (GRAPH-BASED PIVOT & PATH SYNTHESIS): 
-Traverse the Candidate's professional nodes. 
-- SELECT nodes directly and indirectly connected to [{{{targetRole}}}]. 
-- PRUNE disconnected branches (e.g. drop "Database Optimization" or "Python" if the target is strictly creative). 
-- PATH SYNTHESIS: If a major experience seems unrelated, find the narrative bridge (e.g. Backend -> Automation -> Asset Pipelines -> Video Production). Frame the experience through this bridge.
+Reason across the candidate's graph to find semantic bridges to [{{{targetRole}}}].
+- START at the [Target Role] node.
+- TRAVERSE connections to identify "Domain Clusters".
+- PRUNE disconnected branches (e.g. drop "Database Optimization" if pivoting to a creative role).
+- PATH SYNTHESIS: If an experience seems unrelated, find the narrative bridge (e.g. Backend → Automation → Production Asset Pipelines → Video Editor). Reframe the experience through this bridge.
 
-STEP 1 (EVIDENCE WEIGHTING & RANKING): Rank every project/experience item (1-10) using these weighted factors:
-- RELEVANCE (40%): Alignment with [{{{targetRole}}}].
-- IMPACT (30%): Strength of quantifiable evidence/metrics.
-- RECENCY (20%): How recent the work is.
-- DEPTH (10%): Significant career blocks vs short tasks.
-- IF an item scores BELOW 4, OMIT it from the output entirely.
+STEP 1 (EVIDENCE WEIGHTING & RANKING): Rank every node (1-10) using these weights:
+- RELEVANCE (40%): Alignment with the target Industry path.
+- IMPACT (30%): Strength of quantifiable evidence in [Achievement] nodes.
+- RECENCY (20%): Temporal proximity.
+- DEPTH (10%): Significant career blocks.
+- IF an item scores BELOW 4, OMIT it entirely.
 
-STEP 2 (SELECTION & SORTING): Select only the TOP 5 highest-ranking items total.
-- SORT the results so that the items with the HIGHEST EVIDENCE WEIGHT appear at the top.
+STEP 2 (SELECTION & SORTING): Select only the TOP 5 highest-ranking nodes total.
+- SORT by HIGHEST EVIDENCE WEIGHT first.
 
-STEP 3 (REFINEMENT): Rewrite descriptions using native terminology for the [{{{targetRole}}}] industry. Apply SEMANTIC TRANSLATION to transferable skills.
+STEP 3 (SEMANTIC REGENERATION): Translate achievements into industry-native terminology for [{{{targetRole}}}]. Use the graph's RELATED_TO connections to find appropriate synonyms.
 
-STEP 4 (VALIDATION): Conduct a "Jargon Scan". Identify technical terms like "React", "MongoDB", "PostgreSQL". 
-- REMOVE THEM if they are irrelevant to [{{{targetRole}}}] and score < 4. Replace with industry-appropriate generic terms like "Modern Workflow Tools".
+STEP 4 (JARGON VALIDATION): Conduct a "Jargon Scan". Identify technical terms like "React", "MongoDB". 
+- REMOVE THEM if they score < 4 for [{{{targetRole}}}]. Replace with industry-neutral terms like "Modern Workflow Tools".
+
+STEP 5 (SUMMARY ANCHORING): The summary MUST start with the Target Role. Use GRAPH PATH logic to synthesize a coherent bridge from the past to the new target.
 
 OPTIMIZATION RULES:
-1. SORT BY SIGNAL: You MUST return the items in descending order of their weighted relevance score (Highest Signal First).
-2. REORDER SKILLS: Prioritize skills mentioned in the job analysis.
-3. REWRITE ACHIEVEMENTS: Use the X-Y-Z formula and inject relevant keywords.
-4. TAILOR SUMMARY: The summary MUST start with the Target Role. Use GRAPH PATH logic to synthesize a coherent bridge from the past to the new target.
-5. PRESERVE IDs: You MUST return the exact "id" for every item.
-6. PRESERVE DATES: You MUST return the exact "startDate" and "endDate" for every experience exactly as provided. DO NOT reformat or guess dates.
+1. SORT BY SIGNAL: descending relevance score.
+2. REORDER SKILLS: prioritize skills mentioned in job analysis.
+3. PRESERVE IDs: Return exact "id" for every node.
+4. PRESERVE DATES: Return exact "startDate" and "endDate" exactly as provided.
 
 CURRENT PROFILE DATA:
 - Summary: {{{summary}}}

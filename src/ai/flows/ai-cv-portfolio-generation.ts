@@ -3,9 +3,8 @@
  * @fileOverview Consolidated AI Optimization Engine with Knowledge Graph Reasoning.
  * Tailors professional data to a specific Job Description and Target Role.
  * Follows a 7-Step Architecture: Graph Reasoning -> Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Style-Tone Alignment.
- * UPDATED: Integrated Career Knowledge Graph reasoning to identify cross-entity synergy.
- * UPDATED: Added Graph-Based Pivot Logic for intelligent branch pruning.
- * UPDATED: Added Graph Path Synthesis for narrative bridging during career pivots.
+ * UPDATED: Integrated Core Graph Architecture (User, Skill, Project, Role, Tool, Industry, Achievement).
+ * UPDATED: Added relational path traversal logic (HAS_SKILL, WORKED_AS, BUILT, DEMONSTRATES).
  */
 
 import { ai } from '@/ai/genkit';
@@ -115,51 +114,41 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
         prompt: `You are a Senior Executive Talent Architect and Career Knowledge Graph Engine.
-Your primary objective is to transform the Candidate's relational data into a high-fidelity professional artifact for the Target Role.
+Your objective is to reason across the Candidate's professional nodes to build a high-fidelity artifact for the Target Role.
 
 TARGET ROLE: ${input.targetRole || jobAnalysis?.jobTitle || "Technical Professional"}
 JOB DESCRIPTION: 
 ${input.jobDescription || "Standard high-performance role."}
 
-STEP 0: KNOWLEDGE GRAPH REASONING (RELATIONAL SYNTHESIS)
-Treat the input data as a connected graph of nodes (Work, Projects, Skills, Tools).
-1. TRAVERSE CONNECTIONS: Identify how specific Projects provide "Artifact Proof" for specific Roles.
-2. CLUSTER ANALYSIS: Identify "Domain Nodes" (e.g., if a Project uses "Premiere" and is linked to a "Content" role, anchor this as a "Video Production" cluster).
-3. INFER IMPLICIT NODES: If a cluster represents a high-level skill (e.g. "Scalability") not explicitly listed, you are authorized to inject it into the 'optimizedSummary'.
+CORE GRAPH ARCHITECTURE:
+Nodes: [User], [Skill], [Project], [Role], [Tool], [Industry], [Achievement]
+Relationships:
+- [User] → HAS_SKILL → [Skill]
+- [User] → WORKED_AS → [Role]
+- [User] → BUILT → [Project]
+- [Project] → USED_TOOL → [Tool]
+- [Role] → BELONGS_TO → [Industry]
+- [Skill] → RELATED_TO → [Skill]
+- [Project] → DEMONSTRATES → [Skill]
+
+STEP 0: KNOWLEDGE GRAPH REASONING (PATH TRAVERSAL)
+1. START at the [Target Role] node.
+2. TRAVERSE CONNECTIONS: Identify how specific Projects BUILT by the user provide "Artifact Proof" for the Target Role.
+3. CLUSTER ANALYSIS: Identify "Domain Nodes" (e.g., if a Project USED_TOOL "Premiere" and is linked to a "Content" role, anchor this as a "Video Production" cluster).
+4. PATH SYNTHESIS (THE NARRATIVE BRIDGE): When pivoting industries (e.g. Backend Dev → Video Editor), find the shortest logical path between history and target.
+   Example: [Backend Developer] → [Automation] → [Process Optimization] → [Production Pipeline Efficiency] → [Video Editor].
+5. INFER IMPLICIT NODES: If a cluster DEMONSTRATES a high-level skill (e.g. "Scalability") not explicitly listed, you are authorized to inject it into the 'optimizedSummary'.
 
 GRAPH-BASED PIVOT LOGIC (BRANCH PRUNING):
-Execute Career Pivot reasoning using the Knowledge Graph:
-1. START at the [Target Role] node.
-2. IDENTIFY PRIMARY PATHS: Select all nodes directly connected to [${input.targetRole}].
-3. FOLLOW TRANSITIVE CONNECTIONS: (e.g., Target: Video Editor -> requires Video Editing -> connected to Storytelling -> connected to Content Creation).
-4. SELECT CONNECTED NODES: Retain all nodes on these active paths.
-5. PRUNE DISCONNECTED BRANCHES: Drop all nodes that exist on "Isolated Branches" (e.g., "Python", "PostgreSQL", or "Database Optimization" when the target is strictly creative).
-6. HYBRID EXCEPTION: Bridging disconnected branches is ONLY allowed if the node supports the story (e.g., "Python for transcode automation"). If no bridge exists, OMIT IT.
-
-GRAPH PATH SYNTHESIS (THE NARRATIVE BRIDGE):
-When pivoting industries, you MUST identify the shortest logical path between the user's history and the Target Role.
-Example: Backend Developer -> Automation -> Production Pipelines -> Video Editor.
-Rewrite the Summary and Achievements to emphasize the "Target Domain Value" found along this path.
-
-RELEVANCE THRESHOLD RULE:
-Use a 1-10 scoring system for every piece of information.
-IF a specific project, tool, or work experience scores BELOW 4 in relevance to [${input.targetRole}], you MUST OMIT it entirely.
-- HYBRID EXCEPTION: If a tool (e.g., Python, OBS) provides secondary value to the primary target (e.g., Technical Video Editor), you may keep it if it scores 4 or higher.
-
-SEMANTIC CROSS-DOMAIN TRANSLATION:
-When pivoting industries, translate the "Value" of work into the language of the target domain.
-- FOCUS on underlying skills: Optimization, Scale, Leadership, or Architecture.
-- Translate technical jargon into industry-native synonyms.
-
-VERBAL PERSONA ALIGNMENT:
-Adjust vocabulary based on the Visual Style: [${input.style || "Developer"}]
-
-FOLLOW THIS "BRAIN" PIPELINE:
+1. SELECT nodes on active paths connected to [${input.targetRole}].
+2. RELEVANCE THRESHOLD: Use a 1-10 scoring system for every node.
+3. PRUNE DISCONNECTED BRANCHES: If a node scores BELOW 4 in relevance to the target path, OMIT IT entirely.
+   - HYBRID EXCEPTION: Retain isolated tools (e.g. Python) ONLY if they bridge to the target (e.g. "Python for workflow automation").
 
 STEP 1: EVIDENCE WEIGHTING & RELEVANCE RANKING
 Evaluate nodes using:
 1. CONTEXTUAL RELEVANCE (40%): Alignment with [${input.targetRole}].
-2. IMPACT STRENGTH (30%): Quality of metrics.
+2. IMPACT STRENGTH (30%): Quality of metrics in [Achievement] nodes.
 3. RECENCY (20%): Prioritize current proof.
 4. DURATION & DEPTH (10%): Value long-term contributions.
 - SORT the output so the strongest proof (Highest Signal) appears first.
@@ -168,13 +157,18 @@ STEP 2: STRATEGIC SELECTION & SORTING
 - Select ONLY the TOP 5 highest-ranking items total across Projects and Experiences. 
 
 STEP 3: SEMANTIC REGENERATION (REFINEMENT)
-- Rewrite using terminology native to the [${input.targetRole}] industry.
+- Translate achievements into the industry-native language of [${input.targetRole}]. 
+- Example: "Optimized database" (Dev Industry) → "Streamlined asset metadata indexing" (Media Industry).
 
 STEP 4: JARGON VALIDATION & SANITIZATION
-- Remove software jargon (e.g. React, MongoDB) if pivoting to a non-dev role and score < 4. Replace with "Modern Workflow Tools".
+- Remove software jargon if pivoting to a non-dev role and score < 4. Replace with "Modern Workflow Tools".
 
 STEP 5: SUMMARY ANCHORING
 - Position the candidate as a "${input.targetRole}" in the first 3 words. Use the GRAPH PATH logic to bridge the previous identity to the new one.
+
+STEP 6: VERBAL PERSONA ALIGNMENT
+- Adjust vocabulary based on the Visual Style: [${input.style || "Developer"}]
+- Executive: Strategic, ROI-focused. Freelancer: High-energy, delivery-focused.
 
 CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}
