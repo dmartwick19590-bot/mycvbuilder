@@ -234,6 +234,52 @@ CREATE TABLE public.career_analysis (
   insights JSONB NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
+
+-- 4. CAREER KNOWLEDGE GRAPH TABLES
+-- INDUSTRIES TAXONOMY
+CREATE TABLE public.industries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT UNIQUE NOT NULL,
+  description TEXT
+);
+
+-- TOOLS TAXONOMY
+CREATE TABLE public.tools (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT UNIQUE NOT NULL,
+  category TEXT
+);
+
+-- SKILL RELATIONS (The Graph Edges)
+CREATE TABLE public.skill_relations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  skill_a TEXT NOT NULL,
+  skill_b TEXT NOT NULL,
+  relation_type TEXT NOT NULL DEFAULT 'related_to', -- 'related_to', 'requires', 'parent_of'
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()),
+  UNIQUE(skill_a, skill_b, relation_type)
+);
+
+-- PROJECT SKILLS LINK (Many-to-Many)
+CREATE TABLE public.project_skills (
+  project_id UUID REFERENCES public.projects(id) ON DELETE CASCADE,
+  skill_id UUID REFERENCES public.skills(id) ON DELETE CASCADE,
+  PRIMARY KEY (project_id, skill_id)
+);
+
+-- ROLE SKILLS LINK (Many-to-Many)
+CREATE TABLE public.role_skills (
+  work_id UUID REFERENCES public.work_experience(id) ON DELETE CASCADE,
+  skill_id UUID REFERENCES public.skills(id) ON DELETE CASCADE,
+  PRIMARY KEY (work_id, skill_id)
+);
+
+-- PROJECT TOOLS LINK (Many-to-Many)
+CREATE TABLE public.project_tools (
+  project_id UUID REFERENCES public.projects(id) ON DELETE CASCADE,
+  tool_name TEXT NOT NULL,
+  PRIMARY KEY (project_id, tool_name)
+);
 ```
 
 ## 2. Row Level Security (RLS)
@@ -258,6 +304,14 @@ ALTER TABLE public.ai_cache ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.debug_ai_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.career_analysis ENABLE ROW LEVEL SECURITY;
 
+-- Graph Tables RLS
+ALTER TABLE public.industries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tools ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.skill_relations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.project_skills ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.role_skills ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.project_tools ENABLE ROW LEVEL SECURITY;
+
 -- Generic Policy for User Data
 DO $$ 
 DECLARE 
@@ -267,12 +321,30 @@ BEGIN
         SELECT table_name 
         FROM information_schema.tables 
         WHERE table_schema = 'public' 
-        AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'work_achievements', 'certifications', 'languages', 'ai_jobs', 'ai_requests', 'ai_errors', 'ai_cache', 'debug_ai_requests', 'career_analysis')
+        AND table_name IN ('projects', 'work_logs', 'education', 'skills', 'work_experience', 'work_achievements', 'certifications', 'languages', 'ai_jobs', 'ai_requests', 'ai_errors', 'ai_cache', 'debug_ai_requests', 'career_analysis', 'project_skills', 'role_skills', 'project_tools')
     LOOP
         EXECUTE format('DROP POLICY IF EXISTS "Users can manage their own %I" ON public.%I;', t, t);
         EXECUTE format('CREATE POLICY "Users can manage their own %I" ON public.%I FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);', t, t);
     END LOOP;
 END $$;
+
+-- Exceptions for link tables that don't have user_id but link to entities that do
+DROP POLICY IF EXISTS "Users can manage project_skills" ON public.project_skills;
+CREATE POLICY "Users can manage project_skills" ON public.project_skills FOR ALL 
+USING (EXISTS (SELECT 1 FROM public.projects WHERE id = project_id AND user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "Users can manage role_skills" ON public.role_skills;
+CREATE POLICY "Users can manage role_skills" ON public.role_skills FOR ALL 
+USING (EXISTS (SELECT 1 FROM public.work_experience WHERE id = work_id AND user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "Users can manage project_tools" ON public.project_tools;
+CREATE POLICY "Users can manage project_tools" ON public.project_tools FOR ALL 
+USING (EXISTS (SELECT 1 FROM public.projects WHERE id = project_id AND user_id = auth.uid()));
+
+-- Global taxonomy tables (Read Only for everyone)
+CREATE POLICY "Anyone can view industries" ON public.industries FOR SELECT USING (true);
+CREATE POLICY "Anyone can view tools" ON public.tools FOR SELECT USING (true);
+CREATE POLICY "Anyone can view skill_relations" ON public.skill_relations FOR SELECT USING (true);
 
 -- Special policy for user_profiles (Primary Key is user_id)
 DROP POLICY IF EXISTS "Users can manage their own profile" ON public.user_profiles;
@@ -313,4 +385,6 @@ CREATE INDEX idx_ai_logs_job_id ON public.ai_logs(job_id);
 CREATE INDEX idx_debug_ai_requests_user_id ON public.debug_ai_requests(user_id);
 CREATE INDEX idx_career_analysis_user_id ON public.career_analysis(user_id);
 CREATE INDEX idx_work_achievements_work_id ON public.work_achievements(work_id);
+CREATE INDEX idx_skill_relations_a ON public.skill_relations(skill_a);
+CREATE INDEX idx_skill_relations_b ON public.skill_relations(skill_b);
 ```

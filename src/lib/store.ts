@@ -14,7 +14,8 @@ import {
   Publication,
   AIJob,
   ProjectLink,
-  ProjectMedia
+  ProjectMedia,
+  SkillRelation
 } from './types';
 
 const supabase = createPagesBrowserClient()
@@ -367,10 +368,10 @@ export const saveWorkExperience = async (exp: WorkExperience) => {
     internal_projects: exp.internalProjects,
     achievements: exp.achievements || [],
     technologies: exp.technologies || [],
-    users_impacted: exp.usersImpacted,
+    users_impacted: exp.users_impacted,
     revenue_generated: exp.revenueGenerated,
     community_size: exp.communitySize,
-    performance_improvement: exp.performanceImprovement,
+    performance_improvement: exp.performance_improvement,
     user_id: userId 
   }]);
   if (error) throw error;
@@ -502,6 +503,18 @@ export const updateAIJob = async (id: string, updates: Partial<AIJob>) => {
     })
     .eq('id', id);
   if (error) throw error;
+};
+
+// --- CAREER KNOWLEDGE GRAPH FETCHERS ---
+export const getSkillRelations = async (): Promise<SkillRelation[]> => {
+  const { data, error } = await supabase.from('skill_relations').select('*');
+  if (error) return [];
+  return (data || []).map(r => ({
+    id: r.id,
+    skillA: r.skill_a,
+    skill_b: r.skill_b,
+    relationType: r.relation_type
+  }));
 };
 
 // --- ADDITIONAL DATA ---

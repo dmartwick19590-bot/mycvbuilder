@@ -180,3 +180,23 @@ export interface Publication {
   date: string;
   url?: string;
 }
+
+// CAREER KNOWLEDGE GRAPH TYPES
+export interface SkillRelation {
+  id: string;
+  skillA: string;
+  skill_b: string;
+  relationType: string;
+}
+
+export interface IndustryTaxonomy {
+  id: string;
+  name: string;
+  description?: string;
+}
+
+export interface ToolTaxonomy {
+  id: string;
+  name: string;
+  category?: string;
+}

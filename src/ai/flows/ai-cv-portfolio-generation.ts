@@ -6,6 +6,7 @@
  * UPDATED: Integrated Core Graph Architecture (User, Skill, Project, Role, Tool, Industry, Achievement).
  * UPDATED: Added relational path traversal logic (HAS_SKILL, WORKED_AS, BUILT, DEMONSTRATES).
  * UPDATED: Added Skill Gap Detection and Bridge Project Recommendations.
+ * UPDATED: Integrated Supabase Skill Relations into Graph Reasoning.
  */
 
 import { ai } from '@/ai/genkit';
@@ -76,6 +77,7 @@ export type AiCvPortfolioGenerationInput = {
   projects: any[];
   skills: any[];
   education: any[];
+  skillRelations: any[];
   outputFormat: string;
   style?: string;
 };
@@ -131,6 +133,9 @@ Relationships:
 - [Role] → BELONGS_TO → [Industry]
 - [Skill] → RELATED_TO → [Skill]
 - [Project] → DEMONSTRATES → [Skill]
+
+GLOBAL SKILL RELATIONS DATA:
+${input.skillRelations.map(r => `- ${r.skill_a} is ${r.relation_type} to ${r.skill_b}`).join('\n')}
 
 STEP 0: KNOWLEDGE GRAPH REASONING (PATH TRAVERSAL)
 1. START at the [Target Role] node.
@@ -229,12 +234,13 @@ export async function processQueuedJob(jobId: string) {
     const payload = typeof job.payload === 'string' ? JSON.parse(job.payload) : job.payload;
     const minimalPayload = payload || {};
 
-    const [profileRes, experiencesRes, projectsRes, skillsRes, educationRes] = await Promise.all([
+    const [profileRes, experiencesRes, projectsRes, skillsRes, educationRes, relationsRes] = await Promise.all([
       supabase.from('user_profiles').select('*').eq('user_id', userId).maybeSingle(),
       supabase.from('work_experience').select('*').eq('user_id', userId).in('id', minimalPayload.selectedExperienceIds || []).limit(10),
       supabase.from('projects').select('*').eq('user_id', userId).in('id', minimalPayload.selectedProjectIds || []).limit(10),
       supabase.from('skills').select('*').eq('user_id', userId),
-      supabase.from('education').select('*').eq('user_id', userId)
+      supabase.from('education').select('*').eq('user_id', userId),
+      supabase.from('skill_relations').select('*') // GLOBAL GRAPH DATA
     ]);
 
     const profile = profileRes.data;
@@ -270,6 +276,11 @@ export async function processQueuedJob(jobId: string) {
         institution: edu.institution,
         degree: edu.degree,
         endDate: edu.end_date
+      })),
+      skillRelations: (relationsRes.data || []).map(r => ({
+        skill_a: r.skill_a,
+        skill_b: r.skill_b,
+        relation_type: r.relation_type
       })),
       outputFormat: minimalPayload.outputFormat || "CV",
       style: minimalPayload.style
