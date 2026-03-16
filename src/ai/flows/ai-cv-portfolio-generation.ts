@@ -1,13 +1,9 @@
 'use server';
 /**
- * @fileOverview Consolidated AI Optimization Engine.
+ * @fileOverview Consolidated AI Optimization Engine with Knowledge Graph Reasoning.
  * Tailors professional data to a specific Job Description and Target Role.
- * Follows a 7-Step Architecture: Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Project Suggestions -> Style-Tone Alignment.
- * Updated with Step 2 Score Breakdown for the Job Match Dashboard.
- * UPDATED: Integrated Strict Relevance Filtering, Semantic Cross-Domain Translation, Target Role Anchoring, and Verbal Style Alignment.
- * FINAL LAYER: Multi-Step "Brain" Ranking Pipeline for Relevance, Selection, and Jargon Sanitization.
- * REFINEMENT: Replaced hard-omission rules with a Relevance Threshold (Score < 4) to support hybrid professional roles.
- * NEW: Integrated EVIDENCE WEIGHTING (Relevance, Impact, Recency, Duration) to ensure better signals rise to the top.
+ * Follows a 7-Step Architecture: Graph Reasoning -> Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Style-Tone Alignment.
+ * UPDATED: Integrated Career Knowledge Graph reasoning to identify cross-entity synergy.
  */
 
 import { ai } from '@/ai/genkit';
@@ -24,6 +20,7 @@ const ProjectInputSchema = z.object({
   techStack: z.string(),
   role: z.string(),
   achievements: z.array(z.string()),
+  workId: z.string().optional().nullable(),
 });
 
 const ExperienceInputSchema = z.object({
@@ -34,6 +31,7 @@ const ExperienceInputSchema = z.object({
   endDate: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
   achievements: z.array(z.string()).optional().default([]),
+  linkedProjectIds: z.array(z.string()).optional(),
 });
 
 const SkillInputSchema = z.object({
@@ -81,13 +79,10 @@ export type AiCvPortfolioGenerationInput = {
 };
 
 /**
- * Tailors the candidate profile using a refined 7-step pipeline.
- * Explicitly optimized for Step 2: Scoring, Step 4: Semantic Translation, Step 5: Target Anchoring, and Step 7: Style Alignment.
- * Includes the "Brain" Ranking steps for Relevance and Jargon Sanitization.
- * Implements Evidence Weighting to ensure the strongest professional proof rises to the top.
+ * Tailors the candidate profile using a Career Knowledge Graph pipeline.
+ * Explicitly optimized for Cross-Entity Signal Synthesis and Semantic Domain Translation.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
-  // Step 1: Extraction (Smarter Analysis)
   let jobAnalysis = null;
   if (input.jobDescription && input.jobDescription.trim().length > 10) {
     const analysisResult = await analyzeJob(input.jobDescription);
@@ -117,76 +112,67 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Executive Talent Architect and industry-specific CV Tailoring Engine.
-Your primary objective is to transform the Candidate's data into a high-fidelity professional artifact for the Target Role.
+        prompt: `You are a Senior Executive Talent Architect and Career Knowledge Graph Engine.
+Your primary objective is to transform the Candidate's relational data into a high-fidelity professional artifact for the Target Role.
 
 TARGET ROLE: ${input.targetRole || jobAnalysis?.jobTitle || "Technical Professional"}
 JOB DESCRIPTION: 
 ${input.jobDescription || "Standard high-performance role."}
 
-RELEVANCE THRESHOLD RULE:
-You must act as a strategic gatekeeper. Use a 1-10 scoring system for every piece of information.
-IF a specific project, tool, or work experience scores BELOW 4 in relevance to [${input.targetRole}], you MUST OMIT it entirely.
-- HYBRID EXCEPTION: If a tool (e.g., Python, OBS) or skill provides secondary value to the primary target (e.g., Technical Video Editor), you may keep it if it scores 4 or higher.
+STEP 0: KNOWLEDGE GRAPH REASONING (RELATIONAL SYNTHESIS)
+Treat the input data as a connected graph of nodes (Work, Projects, Skills, Tools).
+1. TRAVERSE CONNECTIONS: Identify how specific Projects provide "Artifact Proof" for specific Roles.
+2. CLUSTER ANALYSIS: Identify "Domain Nodes" (e.g., if a Project uses "Premiere" and is linked to a "Content" role, anchor this as a "Video Production" cluster).
+3. INFER IMPLICIT NODES: If a cluster represents a high-level skill (e.g. "Scalability") not explicitly listed, you are authorized to inject it into the 'optimizedSummary'.
 
-SEMANTIC CROSS-DOMAIN TRANSLATION RULE:
-When the candidate is pivoting industries, you MUST translate the "Value" of their work into the language of the target domain.
+RELEVANCE THRESHOLD RULE:
+Use a 1-10 scoring system for every piece of information.
+IF a specific project, tool, or work experience scores BELOW 4 in relevance to [${input.targetRole}], you MUST OMIT it entirely.
+- HYBRID EXCEPTION: If a tool (e.g., Python, OBS) provides secondary value to the primary target (e.g., Technical Video Editor), you may keep it if it scores 4 or higher.
+
+SEMANTIC CROSS-DOMAIN TRANSLATION:
+When pivoting industries, translate the "Value" of work into the language of the target domain.
 - FOCUS on underlying skills: Optimization, Scale, Leadership, or Architecture.
 - Translate technical jargon into industry-native synonyms.
 
-TARGET ROLE ANCHORING (THE NARRATIVE LENS):
-Every sentence must be refracted through the lens of the Target Role.
-1. FIRST-SENTENCE ANCHOR: The Summary MUST start with the Target Role. 
-2. KEYWORD DOMINANCE: Ensure top 10 industry keywords are dominant in 'optimizedSkills' and woven into 'optimizedSummary'.
+VERBAL PERSONA ALIGNMENT:
+Adjust vocabulary based on the Visual Style: [${input.style || "Developer"}]
 
-STYLE-TONE ALIGNMENT (VERBAL PERSONA) RULE:
-You MUST adjust your vocabulary and sentence structure based on the selected Visual Style: [${input.style || "Developer"}]
-
-FOLLOW THIS 7-STEP "BRAIN" PIPELINE ARCHITECTURE:
+FOLLOW THIS "BRAIN" PIPELINE:
 
 STEP 1: EVIDENCE WEIGHTING & RELEVANCE RANKING
-Evaluate every project and experience item using a multi-factor weighting system:
-1. CONTEXTUAL RELEVANCE (40%): How well the role/project aligns with [${input.targetRole}].
-2. IMPACT STRENGTH (30%): Quality and magnitude of quantifiable proof/metrics provided in 'achievements' or 'description'.
-3. RECENCY (20%): Prioritize recent achievements over historical ones.
-4. DURATION & DEPTH (10%): Value significant career blocks and complex projects over short-term blips.
-- Assign a weighted final score (1-10).
-- OMIT any items scoring < 4 unless they contain high transferable value.
+Evaluate nodes using:
+1. CONTEXTUAL RELEVANCE (40%): Alignment with [${input.targetRole}].
+2. IMPACT STRENGTH (30%): Quality of metrics.
+3. RECENCY (20%): Prioritize current proof.
+4. DURATION & DEPTH (10%): Value long-term contributions.
+- SORT the output so the strongest proof (Highest Signal) appears first.
 
 STEP 2: STRATEGIC SELECTION & SORTING
-- Select ONLY the TOP 5 highest-ranking items total across both Projects and Experiences. 
-- SORT the output so the items with the HIGHEST scores (The Strongest Proof) appear first.
-- Omit all low-signal entries.
+- Select ONLY the TOP 5 highest-ranking items total across Projects and Experiences. 
 
 STEP 3: SEMANTIC REGENERATION (REFINEMENT)
-- Rewrite the descriptions and achievements for the selected items using terminology native to the [${input.targetRole}] industry.
+- Rewrite using terminology native to the [${input.targetRole}] industry.
 
-STEP 4: JARGON VALIDATION & SANITIZATION (VALIDATION)
-- Check for high-threshold technical terms mismatch. 
-- REMOVE THEM if they score < 4. Replace with generic industry-standard synonyms.
+STEP 4: JARGON VALIDATION & SANITIZATION
+- Remove software jargon (e.g. React, MongoDB) if pivoting to a non-dev role and score < 4. Replace with "Modern Workflow Tools".
 
 STEP 5: SUMMARY ANCHORING
-- Position the candidate as a "${input.targetRole}" in the very first sentence.
+- Position the candidate as a "${input.targetRole}" in the first 3 words.
 
-STEP 6: PROJECT GAP BRIDGING
-- Suggest 3 concrete technical projects to bridge "Missing Keywords".
-
-STEP 7: STYLE-TONE POLISH
-- Final pass to ensure vocabulary matches the [${input.style || "Developer"}] persona.
-
-CANDIDATE BASELINE DATA:
+CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}
 - Summary: ${input.summary}
 - Skills: ${input.skills.map(s => s.name).join(', ')}
-- History: ${input.experiences.map(e => `${e.role} at ${e.company} (ID: ${e.id}, Dates: ${e.startDate} - ${e.endDate || 'Present'}, Achievements: ${e.achievements?.join('; ')})`).join(' | ')}
-- Projects: ${input.projects.map(p => `${p.name} (ID: ${p.id}, Description: ${p.description}, Stack: ${p.techStack}, Achievements: ${p.achievements?.join('; ')})`).join(' | ')}
+- History Nodes: ${input.experiences.map(e => `${e.role} at ${e.company} (ID: ${e.id}, Dates: ${e.startDate} - ${e.endDate || 'Present'}, Achievements: ${e.achievements?.join('; ')})`).join(' | ')}
+- Artifact Nodes: ${input.projects.map(p => `${p.name} (ID: ${p.id}, LinkedToJob: ${p.workId || 'None'}, Stack: ${p.techStack}, Achievements: ${p.achievements?.join('; ')})`).join(' | ')}
 - Education: ${input.education.map(edu => `${edu.degree} from ${edu.institution} (${edu.endDate})`).join(' | ')}
 
-STRICT DATA INTEGRITY RULES:
-1. PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
-2. PRESERVE DATES: You MUST return the exact "startDate" and "endDate" provided.
-3. PRESERVE NAMES: You MUST return the exact "company" and "role" names for the history items.
-4. SORT BY SIGNAL: The 'optimizedExperiences' and 'optimizedProjects' arrays MUST be sorted by their relevance/evidence score (Highest first).`,
+STRICT DATA INTEGRITY:
+1. PRESERVE IDs: Return exact "id".
+2. PRESERVE DATES: Return exact "startDate" and "endDate" exactly as provided.
+3. PRESERVE NAMES: Return exact "company" and "role" names.
+4. SORT BY SIGNAL: Output must be in descending order of weighted relevance score.`,
         output: { schema: FullOptimizationOutputSchema },
       });
 
@@ -207,7 +193,7 @@ STRICT DATA INTEGRITY RULES:
 
 /**
  * Worker for background tailoring jobs.
- * Hardened against serialization faults and payload destructuring errors.
+ * Updated to enrich data with Knowledge Graph relationships.
  */
 export async function processQueuedJob(jobId: string) {
   const supabase = await createClient();
@@ -223,7 +209,6 @@ export async function processQueuedJob(jobId: string) {
     if (fetchError || !job) throw new Error(`Job not found or inaccessible: ${fetchError?.message || 'Empty'}`);
 
     const userId = job.user_id;
-    // Robust payload parsing to handle potential stringified JSON from Supabase
     const payload = typeof job.payload === 'string' ? JSON.parse(job.payload) : job.payload;
     const minimalPayload = payload || {};
 
@@ -238,6 +223,7 @@ export async function processQueuedJob(jobId: string) {
     const profile = profileRes.data;
     if (!profile) throw new Error("Profile record not found for user.");
 
+    // Knowledge Graph Mapping: Associate Projects with their Experiences for the AI
     const aiInput: AiCvPortfolioGenerationInput = {
       userName: profile.name || "Candidate",
       userRole: profile.title || "",
@@ -259,7 +245,8 @@ export async function processQueuedJob(jobId: string) {
         description: p.description,
         techStack: p.tech_stack,
         role: p.role,
-        achievements: p.achievements || []
+        achievements: p.achievements || [],
+        workId: p.work_id // THE GRAPH LINK
       })),
       skills: (skillsRes.data || []).map(s => ({ id: s.id, name: s.name, category: s.category })),
       education: (educationRes.data || []).map(edu => ({
@@ -273,7 +260,6 @@ export async function processQueuedJob(jobId: string) {
 
     const result = await aiCvPortfolioGeneration(aiInput);
     
-    // CRITICAL: Force serialization to prevent "Unexpected response" faults in Next.js 15
     const serializableResult = JSON.parse(JSON.stringify(result));
 
     await supabase
