@@ -26,6 +26,7 @@ CREATE TABLE public.user_profiles (
 CREATE TABLE public.projects (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) NOT NULL,
+  work_id UUID REFERENCES public.work_experience(id) ON DELETE SET NULL, -- Linked Work Experience
   name TEXT NOT NULL,
   description TEXT NOT NULL,
   type TEXT, -- e.g., 'Software Development', 'Community Management'
@@ -76,7 +77,7 @@ CREATE TABLE public.education (
 -- SKILLS
 CREATE TABLE public.skills (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id REFERENCES auth.users(id) NOT NULL,
+  user_id UUID REFERENCES auth.users(id) NOT NULL,
   name TEXT NOT NULL,
   category TEXT NOT NULL, -- e.g., 'Frontend', 'Backend'
   level TEXT -- 'Beginner', 'Intermediate', 'Expert'
@@ -302,6 +303,7 @@ CREATE POLICY "Users can view their own server logs" ON public.server_logs FOR S
 ```sql
 CREATE INDEX idx_work_logs_user_id ON public.work_logs(user_id);
 CREATE INDEX idx_projects_user_id ON public.projects(user_id);
+CREATE INDEX idx_projects_work_id ON public.projects(work_id);
 CREATE INDEX idx_skills_user_id ON public.skills(user_id);
 CREATE INDEX idx_ai_requests_user_id ON public.ai_requests(user_id);
 CREATE INDEX idx_ai_jobs_user_id ON public.ai_jobs(user_id);

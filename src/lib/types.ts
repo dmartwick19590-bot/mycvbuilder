@@ -41,6 +41,8 @@ export interface ProjectMedia {
 
 export interface Project {
   id: string;
+  user_id: string;
+  workId?: string;
   name: string;
   description: string;
   type: ProjectType;

@@ -108,6 +108,8 @@ export const getProjects = async (): Promise<Project[]> => {
 
     return {
       id: p.id,
+      user_id: p.user_id,
+      workId: p.work_id,
       name: p.name,
       description: p.description,
       type: p.type || 'Software Development',
@@ -160,6 +162,7 @@ export const saveProject = async (project: Partial<Project>) => {
       image_url: mediaJson,
       start_date: project.startDate,
       end_date: project.endDate,
+      work_id: project.workId,
       user_id: userId,
       created_at: new Date().toISOString(),
       status: 'draft'
@@ -185,6 +188,7 @@ export const updateProject = async (id: string, updates: Partial<Project>) => {
   if (updates.startDate !== undefined) mappedUpdates.start_date = updates.startDate;
   if (updates.endDate !== undefined) mappedUpdates.end_date = updates.endDate;
   if (updates.aiGeneratedAt !== undefined) mappedUpdates.ai_generated_at = updates.aiGeneratedAt;
+  if (updates.workId !== undefined) mappedUpdates.work_id = updates.workId;
   
   if (updates.links !== undefined) {
     mappedUpdates.github_url = JSON.stringify(updates.links);

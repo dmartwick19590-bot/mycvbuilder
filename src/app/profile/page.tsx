@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
@@ -34,11 +33,13 @@ import {
   savePublication,
   deletePublication,
   createAIJob,
-  getAIJob
+  getAIJob,
+  getProjects,
+  updateProject
 } from "@/lib/store"
 import { 
   UserProfile, Education, Skill, WorkExperience, SkillCategory,
-  WorkAchievement, Certification, Language, Award, VolunteerWork, Publication
+  WorkAchievement, Certification, Language, Award, VolunteerWork, Publication, Project
 } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -48,6 +49,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Checkbox } from "@/components/ui/checkbox"
 import { useToast } from "@/hooks/use-toast"
 import { 
   User, 
@@ -83,7 +85,8 @@ import {
   FileText,
   Activity,
   DollarSign,
-  Users
+  Users,
+  Box
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -111,6 +114,7 @@ export default function ProfilePage() {
   const [education, setEducation] = useState<Education[]>([])
   const [skills, setSkills] = useState<Skill[]>([])
   const [experiences, setExperiences] = useState<WorkExperience[]>([])
+  const [allProjects, setAllProjects] = useState<Project[]>([])
   const [achievementsMap, setAchievementsMap] = useState<Record<string, WorkAchievement[]>>({})
   const [certs, setCerts] = useState<Certification[]>([])
   const [langs, setLangs] = useState<Language[]>([])
@@ -168,7 +172,7 @@ export default function ProfilePage() {
 
   const fetchData = async () => {
     setLoading(true)
-    const [prof, edu, sk, exp, achs, c, l, a, v, p] = await Promise.all([
+    const [prof, edu, sk, exp, achs, c, l, a, v, p, projects] = await Promise.all([
       getProfile(),
       getEducation(),
       getSkills(),
@@ -178,12 +182,14 @@ export default function ProfilePage() {
       getLanguages(),
       getAwards(),
       getVolunteerWork(),
-      getPublications()
+      getPublications(),
+      getProjects()
     ])
     if (prof) setProfile(prof)
     setEducation(edu)
     setSkills(sk)
     setExperiences(exp)
+    setAllProjects(projects)
     
     const achMap = achs.reduce((acc, ach) => {
       if (!acc[ach.workId]) acc[ach.workId] = []
@@ -375,6 +381,16 @@ export default function ProfilePage() {
     toast({ title: "Achievement captured" })
   }
 
+  const handleToggleProjectLink = async (projectId: string, currentWorkId: string, isLinked: boolean) => {
+    try {
+      await updateProject(projectId, { workId: isLinked ? null : currentWorkId })
+      fetchData()
+      toast({ title: isLinked ? "Artifact Unlinked" : "Artifact Linked" })
+    } catch (error: any) {
+      toast({ title: "Update failed", variant: "destructive" })
+    }
+  }
+
   const handleSaveExpOverview = async (expId: string, data: Partial<WorkExperience>) => {
     await updateWorkExperience(expId, data)
     fetchData()
@@ -520,6 +536,7 @@ export default function ProfilePage() {
                   <TabsTrigger value="overview" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><Target className="h-3 w-3 mr-2" /> Overview</TabsTrigger>
                   <TabsTrigger value="responsibilities" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><ListChecks className="h-3 w-3 mr-2" /> Responsibilities</TabsTrigger>
                   <TabsTrigger value="achievements" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><Rocket className="h-3 w-3 mr-2" /> Achievements</TabsTrigger>
+                  <TabsTrigger value="projects" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><Box className="h-3 w-3 mr-2" /> Projects</TabsTrigger>
                   <TabsTrigger value="tools" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><Wrench className="h-3 w-3 mr-2" /> Tools</TabsTrigger>
                 </TabsList>
                 
@@ -626,6 +643,8 @@ export default function ProfilePage() {
               const hasRefinedAchievements = exp.achievements.length > 0;
               const processingThis = isRefining === exp.id;
               const structuredAchievements = achievementsMap[exp.id] || [];
+              const linkedProjects = allProjects.filter(p => p.workId === exp.id);
+              
               return (
                 <Card key={exp.id} className="glass-card border-l-4 border-l-primary hover:shadow-lg transition-all overflow-hidden">
                   <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 gap-4 bg-slate-50/30">
@@ -819,7 +838,7 @@ export default function ProfilePage() {
                         </div>
                       </TabsContent>
 
-                      <TabsContent value="projects" className="p-6 m-0 animate-in fade-in duration-300">
+                      <TabsContent value="projects" className="p-6 m-0 animate-in fade-in duration-300 space-y-8">
                         <div className="space-y-3">
                           <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Internal Key Projects</Label>
                           <Textarea 
@@ -827,6 +846,39 @@ export default function ProfilePage() {
                             onBlur={(e) => handleSaveExpOverview(exp.id, { internalProjects: e.target.value })}
                             className="min-h-[120px] bg-slate-50/30 text-sm"
                           />
+                        </div>
+
+                        <div className="space-y-4 pt-4 border-t border-dashed">
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-500">Linked Artifacts</h4>
+                            <Tooltip>
+                              <TooltipTrigger asChild><Info className="h-3.5 w-3.5 text-slate-300 cursor-help" /></TooltipTrigger>
+                              <TooltipContent><p>Link existing professional artifacts to this role to build a cohesive narrative.</p></TooltipContent>
+                            </Tooltip>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            {allProjects.map(p => {
+                              const isLinked = p.workId === exp.id;
+                              const isLinkedToOther = p.workId && p.workId !== exp.id;
+                              if (isLinkedToOther) return null;
+
+                              return (
+                                <div key={p.id} className="flex items-center space-x-3 p-3 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-white transition-colors">
+                                  <Checkbox 
+                                    id={`link-${exp.id}-${p.id}`}
+                                    checked={isLinked}
+                                    onCheckedChange={() => handleToggleProjectLink(p.id, exp.id, isLinked)}
+                                  />
+                                  <label htmlFor={`link-${exp.id}-${p.id}`} className="flex-1 text-xs font-bold text-slate-700 cursor-pointer">{p.name}</label>
+                                  <Badge variant="outline" className="text-[8px] font-black uppercase">{p.type.split(' ')[0]}</Badge>
+                                </div>
+                              );
+                            })}
+                            {allProjects.length === 0 && (
+                              <p className="text-xs text-slate-400 italic text-center py-4">No artifacts created yet. Visit Projects to add one.</p>
+                            )}
+                          </div>
                         </div>
                       </TabsContent>
 
