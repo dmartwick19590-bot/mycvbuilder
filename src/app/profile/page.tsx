@@ -63,6 +63,7 @@ import {
   Linkedin, 
   Globe, 
   Briefcase,
+  History,
   Sparkles,
   Loader2,
   X,
@@ -880,7 +881,7 @@ export default function ProfilePage() {
                           {exp.achievements.length > 0 ? (
                             <ul className="space-y-3">
                               {exp.achievements.map((a, i) => (
-                                <li key={i} className="text-sm flex gap-3 text-slate-700 leading-relaxed font-medium">
+                                li key={i} className="text-sm flex gap-3 text-slate-700 leading-relaxed font-medium">
                                   <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" /> {a}
                                 </li>
                               ))}
