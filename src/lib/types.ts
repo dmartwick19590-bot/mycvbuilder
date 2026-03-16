@@ -107,7 +107,9 @@ export interface WorkExperience {
   startDate: string;
   endDate?: string;
   current: boolean;
-  description: string;
+  description: string; // Role Summary
+  responsibilities?: string;
+  internalProjects?: string;
   achievements: string[];
   technologies: string[];
   aiGeneratedAt?: string;

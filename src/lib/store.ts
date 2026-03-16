@@ -334,6 +334,8 @@ export const getWorkExperience = async (): Promise<WorkExperience[]> => {
     endDate: exp.end_date,
     current: exp.current,
     description: exp.description,
+    responsibilities: exp.responsibilities,
+    internalProjects: exp.internal_projects,
     achievements: exp.achievements || [],
     technologies: exp.technologies || [],
     aiGeneratedAt: exp.ai_generated_at
@@ -352,6 +354,8 @@ export const saveWorkExperience = async (exp: WorkExperience) => {
     end_date: exp.endDate,
     current: exp.current,
     description: exp.description,
+    responsibilities: exp.responsibilities,
+    internal_projects: exp.internalProjects,
     achievements: exp.achievements || [],
     technologies: exp.technologies || [],
     user_id: userId 
@@ -363,6 +367,9 @@ export const updateWorkExperience = async (id: string, updates: Partial<WorkExpe
   const mappedUpdates: any = {};
   if (updates.achievements !== undefined) mappedUpdates.achievements = updates.achievements;
   if (updates.aiGeneratedAt !== undefined) mappedUpdates.ai_generated_at = updates.aiGeneratedAt;
+  if (updates.responsibilities !== undefined) mappedUpdates.responsibilities = updates.responsibilities;
+  if (updates.internalProjects !== undefined) mappedUpdates.internal_projects = updates.internalProjects;
+  if (updates.technologies !== undefined) mappedUpdates.technologies = updates.technologies;
   
   const { error } = await supabase
     .from('work_experience')

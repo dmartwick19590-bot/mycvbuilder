@@ -12,6 +12,9 @@ import { MAX_AI_DURATION } from '@/ai/config';
 const AchievementBuilderInputSchema = z.object({
   rawWorkDescription: z.string().describe("Context about the role or company."),
   existingBulletPoints: z.array(z.string()).optional(),
+  responsibilities: z.string().optional(),
+  technologies: z.array(z.string()).optional(),
+  internalProjects: z.string().optional(),
 });
 export type AchievementBuilderInput = z.infer<typeof AchievementBuilderInputSchema>;
 
@@ -29,17 +32,22 @@ export async function buildAchievements(input: AchievementBuilderInput, options:
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `Generate 3 high-impact CV achievements for this role.
+        prompt: `Generate 3 high-impact CV achievements for this role using the X-Y-Z formula: Accomplished [X] as measured by [Y], by doing [Z].
 
-CONTEXT:
+ROLE SUMMARY:
 ${input.rawWorkDescription}
+
+${input.responsibilities ? `CORE RESPONSIBILITIES:\n${input.responsibilities}` : ''}
+${input.technologies?.length ? `TOOLS & TECH STACK: ${input.technologies.join(', ')}` : ''}
+${input.internalProjects ? `INTERNAL KEY PROJECTS:\n${input.internalProjects}` : ''}
 
 ${input.existingBulletPoints?.length ? `REFINEMENT TARGETS:\n- ${input.existingBulletPoints.join('\n- ')}` : ''}
 
 RULES:
 1. Use strong action verbs.
-2. Focus on quantifiable results.
-3. Be concise.`,
+2. Focus on quantifiable results and business impact.
+3. Inject the provided technologies naturally into the achievements.
+4. Be concise and professional.`,
         output: { schema: AchievementBuilderOutputSchema },
       });
       
@@ -91,6 +99,9 @@ export async function processAchievementRefinementJob(jobId: string) {
     
     const result = await buildAchievements({
       rawWorkDescription: context,
+      responsibilities: exp.responsibilities,
+      technologies: exp.technologies,
+      internalProjects: exp.internal_projects,
       existingBulletPoints: exp.achievements || []
     }, { jobId, forceRegenerate, experienceId });
 

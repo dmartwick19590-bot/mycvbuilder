@@ -85,7 +85,7 @@ CREATE TABLE public.skills (
 -- WORK EXPERIENCE
 CREATE TABLE public.work_experience (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id REFERENCES auth.users(id) NOT NULL,
+  user_id UUID REFERENCES auth.users(id) NOT NULL,
   company TEXT NOT NULL,
   role TEXT NOT NULL,
   employment_type TEXT,
@@ -93,7 +93,9 @@ CREATE TABLE public.work_experience (
   start_date TEXT NOT NULL,
   end_date TEXT,
   current BOOLEAN DEFAULT false,
-  description TEXT,
+  description TEXT, -- Role Summary
+  responsibilities TEXT, -- Structured Layer 2
+  internal_projects TEXT, -- Structured Layer 4
   achievements TEXT[] DEFAULT '{}',
   technologies TEXT[] DEFAULT '{}',
   ai_generated_at TIMESTAMP WITH TIME ZONE
