@@ -60,10 +60,16 @@ JOB ANALYSIS:
 
 EXECUTE THE "BRAIN" RANKING PIPELINE:
 
-STEP 1 (RANKING): Rank every project/experience item (1-10) based on relevance to [{{{targetRole}}}].
+STEP 1 (RANKING & THRESHOLD): Rank every project/experience item (1-10) based on relevance to [{{{targetRole}}}]. 
+- IF an item scores BELOW 4, OMIT it from the output entirely.
+- HYBRID ROLES: Only keep technical tools (e.g., Python, Automation) if they score 4 or higher by supporting the target role's primary objective.
+
 STEP 2 (SELECTION): Select only the TOP 5 highest-ranking items total. Omit all others. Quality and relevance are paramount.
+
 STEP 3 (REFINEMENT): Rewrite descriptions using native terminology for the [{{{targetRole}}}] industry. Apply SEMANTIC TRANSLATION to transferable skills.
-STEP 4 (VALIDATION): Conduct a "Jargon Scan". If target role is NOT software development, replace terms like "React", "MongoDB", "PostgreSQL" with "Modern Workflow Tools" or "Technical Infrastructure".
+
+STEP 4 (VALIDATION): Conduct a "Jargon Scan". Identify technical terms like "React", "MongoDB", "PostgreSQL". 
+- REMOVE THEM if they are irrelevant to [{{{targetRole}}}] and score < 4. Replace with "Modern Workflow Tools" or "Technical Infrastructure".
 
 OPTIMIZATION RULES:
 1. PRESERVE PROJECT ORDER: You MUST return the projects in the exact order they are provided in the input, as they have been pre-ranked by relevance.

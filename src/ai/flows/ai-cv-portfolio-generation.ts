@@ -6,6 +6,7 @@
  * Updated with Step 2 Score Breakdown for the Job Match Dashboard.
  * UPDATED: Integrated Strict Relevance Filtering, Semantic Cross-Domain Translation, Target Role Anchoring, and Verbal Style Alignment.
  * FINAL LAYER: Multi-Step "Brain" Ranking Pipeline for Relevance, Selection, and Jargon Sanitization.
+ * REFINEMENT: Replaced hard-omission rules with a Relevance Threshold (Score < 4) to support hybrid professional roles.
  */
 
 import { ai } from '@/ai/genkit';
@@ -121,11 +122,11 @@ TARGET ROLE: ${input.targetRole || jobAnalysis?.jobTitle || "Technical Professio
 JOB DESCRIPTION: 
 ${input.jobDescription || "Standard high-performance role."}
 
-STRICT RELEVANCE FILTERING RULE (THE PRUNING LAYER):
-You must act as a gatekeeper. Your profile data is a "Raw Ingredient Pool," not a mandatory list. 
-IF a specific project, tool, or work experience provides ZERO relevance or signal for the Target Role, you MUST OMIT it entirely from the output.
-- EXCEPTION: If a skill is transferable, proceed to SEMANTIC TRANSLATION.
-- CRITICAL: Do NOT include software engineering tools (PostgreSQL, gRPC, Docker) on a Creative/Media CV unless explicitly requested in the JD.
+RELEVANCE THRESHOLD RULE:
+You must act as a strategic gatekeeper. Use a 1-10 scoring system for every piece of information.
+IF a specific project, tool, or work experience scores BELOW 4 in relevance to [${input.targetRole}], you MUST OMIT it entirely.
+- HYBRID EXCEPTION: If a tool (e.g., Python, OBS) or skill provides secondary value to the primary target (e.g., Technical Video Editor), you may keep it if it scores 4 or higher.
+- CRITICAL: Purely software engineering tools (PostgreSQL, gRPC, Docker) should be removed if they provide no direct signal for the target role, unless they can be SEMANTICALLY TRANSLATED.
 
 SEMANTIC CROSS-DOMAIN TRANSLATION RULE:
 When the candidate is pivoting industries, you MUST translate the "Value" of their work into the language of the target domain.
@@ -147,13 +148,14 @@ You MUST adjust your vocabulary and sentence structure based on the selected Vis
 
 FOLLOW THIS 7-STEP "BRAIN" PIPELINE ARCHITECTURE:
 
-STEP 1: RELEVANCE RANKING (RANKING)
+STEP 1: RELEVANCE RANKING & THRESHOLDING
 - Evaluate every project and work experience item provided. 
 - Assign an internal relevance score (1-10) based on how strongly it signals competence for a [${input.targetRole}].
+- OMIT any items scoring < 4 unless they contain high transferable value.
 
 STEP 2: STRATEGIC SELECTION (SELECTION)
 - Select ONLY the TOP 5 highest-ranking items total across both Projects and Experiences. 
-- Omit all low-signal entries. If the candidate has 10 items but only 3 are relevant to [${input.targetRole}], show only those 3.
+- Omit all low-signal entries.
 
 STEP 3: SEMANTIC REGENERATION (REFINEMENT)
 - Rewrite the descriptions and achievements for the selected items using terminology native to the [${input.targetRole}] industry.
@@ -161,8 +163,8 @@ STEP 3: SEMANTIC REGENERATION (REFINEMENT)
 
 STEP 4: JARGON VALIDATION & SANITIZATION (VALIDATION)
 - Check the final text for technical mismatch. 
-- IF the target role is NOT a software developer, you MUST remove words like "React", "MongoDB", "PostgreSQL", "Next.js", "Docker", "gRPC". 
-- Replace them with the general term "Modern Workflow Tools", "Industry-Standard Platforms", or "Technical Infrastructure".
+- IF the target role is NOT a software developer, look for high-threshold technical terms like "React", "MongoDB", "PostgreSQL".
+- REMOVE THEM if they score < 4. Replace with "Modern Workflow Tools", "Industry-Standard Platforms", or "Technical Infrastructure".
 
 STEP 5: SUMMARY ANCHORING
 - Position the candidate as a "${input.targetRole}" in the very first sentence.
