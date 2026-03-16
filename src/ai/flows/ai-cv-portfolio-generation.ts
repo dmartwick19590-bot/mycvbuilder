@@ -5,6 +5,7 @@
  * Follows a 7-Step Architecture: Graph Reasoning -> Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Style-Tone Alignment.
  * UPDATED: Integrated Core Graph Architecture (User, Skill, Project, Role, Tool, Industry, Achievement).
  * UPDATED: Added relational path traversal logic (HAS_SKILL, WORKED_AS, BUILT, DEMONSTRATES).
+ * UPDATED: Added Skill Gap Detection and Bridge Project Recommendations.
  */
 
 import { ai } from '@/ai/genkit';
@@ -155,6 +156,7 @@ Evaluate nodes using:
 
 STEP 2: STRATEGIC SELECTION & SORTING
 - Select ONLY the TOP 5 highest-ranking items total across Projects and Experiences. 
+- SMART HIGHLIGHTING: Ensure selected Projects are those that explicitly DEMONSTRATE skills required by the [Target Role].
 
 STEP 3: SEMANTIC REGENERATION (REFINEMENT)
 - Translate achievements into the industry-native language of [${input.targetRole}]. 
@@ -169,6 +171,11 @@ STEP 5: SUMMARY ANCHORING
 STEP 6: VERBAL PERSONA ALIGNMENT
 - Adjust vocabulary based on the Visual Style: [${input.style || "Developer"}]
 - Executive: Strategic, ROI-focused. Freelancer: High-energy, delivery-focused.
+
+STEP 7: INTELLIGENCE LAYER (GAP DETECTION & RECOMMENDATIONS)
+1. SKILL GAP DETECTION: Compare the candidate graph to the [Target Role] requirements. Identify missing high-priority keywords.
+2. CAREER PATH SUGGESTIONS: Identify the next logical professional step after mastering the [Target Role].
+3. BRIDGE PROJECTS: Suggest 3 specific projects the user can build to prove mastery of the "Missing Keywords".
 
 CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}

@@ -397,7 +397,7 @@ export default function GeneratorPage() {
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Execute the 6-Step Tailoring Pipeline to match your profile to the job requirements.</p>
+              <p>Execute the 7-Step Tailoring Pipeline to match your profile to the job requirements.</p>
             </TooltipContent>
           </Tooltip>
         </div>
@@ -456,7 +456,7 @@ export default function GeneratorPage() {
                     {optimizedData.missingKeywords && optimizedData.missingKeywords.length > 0 && (
                       <div className="space-y-3">
                         <h4 className="text-[10px] font-black uppercase tracking-widest text-red-500 flex items-center gap-2">
-                          <XCircle className="h-3 w-3" /> Missing Skills
+                          <XCircle className="h-3 w-3" /> Missing Skills (Gaps)
                         </h4>
                         <div className="space-y-1.5">
                           {optimizedData.missingKeywords.slice(0, 6).map((kw: string, i: number) => (
@@ -475,7 +475,7 @@ export default function GeneratorPage() {
                   <Card className="border-indigo-900 bg-indigo-900 text-white overflow-hidden shadow-xl">
                     <CardHeader className="p-4 pb-2">
                       <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-indigo-300">
-                        <Lightbulb className="h-3.5 w-3.5" /> Recommended learning path
+                        <Lightbulb className="h-3.5 w-3.5" /> Strategic Learning Path
                       </div>
                     </CardHeader>
                     <CardContent className="p-4 pt-2 space-y-3">
@@ -489,6 +489,27 @@ export default function GeneratorPage() {
                       ))}
                     </CardContent>
                   </Card>
+                )}
+
+                {optimizedData.suggestedBridgeProjects && (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                      <Rocket className="h-3.5 w-3.5" /> Bridge Project Ideas
+                    </div>
+                    {optimizedData.suggestedBridgeProjects.map((proj: any, i: number) => (
+                      <Card key={i} className="border-slate-200 bg-white hover:border-primary/30 transition-all group cursor-default">
+                        <CardContent className="p-4 space-y-2">
+                          <div className="flex justify-between items-start gap-2">
+                            <h5 className="text-[11px] font-black uppercase tracking-tight text-slate-900 group-hover:text-primary transition-colors">{proj.title}</h5>
+                            <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-100">{proj.difficulty}</Badge>
+                          </div>
+                          <p className="text-[10px] text-slate-500 leading-relaxed font-medium italic">
+                            {proj.description}
+                          </p>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
                 )}
               </section>
             )}
@@ -696,7 +717,7 @@ export default function GeneratorPage() {
                       {extracting ? "Magic Extraction..." : jobStatus === 'pending' ? "Queuing Pipeline" : "Optimizing CV for job..."}
                     </h3>
                     <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">
-                      {extracting ? "Scraping Job Requirements…" : jobStatus === 'pending' ? "Initializing background worker..." : "Tailoring professional summary and achievements…"}
+                      {extracting ? "Scraping Job Requirements…" : jobStatus === 'pending' ? "Initializing background worker..." : "Analyzing Career Knowledge Graph and identifying skill gaps…"}
                     </p>
                   </div>
                 </div>
