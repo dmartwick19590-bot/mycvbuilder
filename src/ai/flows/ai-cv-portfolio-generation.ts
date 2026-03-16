@@ -2,9 +2,9 @@
 /**
  * @fileOverview Consolidated AI Optimization Engine.
  * Tailors professional data to a specific Job Description and Target Role.
- * Follows a 6-Step Architecture: Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Project Suggestions.
+ * Follows a 7-Step Architecture: Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Project Suggestions -> Style-Tone Alignment.
  * Updated with Step 2 Score Breakdown for the Job Match Dashboard.
- * UPDATED: Integrated Strict Relevance Filtering, Semantic Cross-Domain Translation, and Target Role Anchoring.
+ * UPDATED: Integrated Strict Relevance Filtering, Semantic Cross-Domain Translation, Target Role Anchoring, and Verbal Style Alignment.
  */
 
 import { ai } from '@/ai/genkit';
@@ -78,8 +78,8 @@ export type AiCvPortfolioGenerationInput = {
 };
 
 /**
- * Tailors the candidate profile using a refined 6-step pipeline.
- * Explicitly optimized for Step 2: Scoring, Step 4: Semantic Translation, and Step 5: Target Anchoring.
+ * Tailors the candidate profile using a refined 7-step pipeline.
+ * Explicitly optimized for Step 2: Scoring, Step 4: Semantic Translation, Step 5: Target Anchoring, and Step 7: Style Alignment.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
@@ -121,26 +121,29 @@ ${input.jobDescription || "Standard high-performance role."}
 
 STRICT RELEVANCE FILTERING RULE (THE PRUNING LAYER):
 You must act as a gatekeeper. Your profile data is a "Raw Ingredient Pool," not a mandatory list. 
-IF a specific project, tool (e.g. Redis, MongoDB), or work experience is purely technical/software-focused and provides ZERO relevance or signal for a non-technical role (e.g. Video Editor), you MUST OMIT it entirely from the output.
-- EXCEPTION: If a skill is transferable (e.g. "Project Management" or "Agile"), proceed to SEMANTIC TRANSLATION.
+IF a specific project, tool, or work experience provides ZERO relevance or signal for the Target Role, you MUST OMIT it entirely from the output.
+- EXCEPTION: If a skill is transferable, proceed to SEMANTIC TRANSLATION.
 - CRITICAL: Do NOT include software engineering tools (PostgreSQL, gRPC, Docker) on a Creative/Media CV unless explicitly requested in the JD.
 
 SEMANTIC CROSS-DOMAIN TRANSLATION RULE:
-When the candidate is pivoting industries (e.g. Developer -> Video Editor), you MUST translate the "Value" of their work into the language of the target domain.
-- IF candidate "Optimized database queries for speed" AND target is "Video Editor":
-  REWRITE AS: "Architected efficient digital asset management workflows to reduce rendering bottlenecks and accelerate production turnarounds."
-- IF candidate "Built scalable microservices" AND target is "Social Media Strategist":
-  REWRITE AS: "Developed multi-channel content distribution systems to handle high-volume audience engagement and ensure consistent brand delivery."
-- FOCUS on the underlying skill: Optimization, Scale, Leadership, or Architecture.
+When the candidate is pivoting industries, you MUST translate the "Value" of their work into the language of the target domain.
+- FOCUS on underlying skills: Optimization, Scale, Leadership, or Architecture.
+- Translate technical jargon into industry-native synonyms (e.g. "Post-production pipeline" instead of "CI/CD pipeline").
 
 TARGET ROLE ANCHORING (THE NARRATIVE LENS):
 Every sentence must be refracted through the lens of the Target Role.
 1. FIRST-SENTENCE ANCHOR: The Summary MUST start with the Target Role. 
    - Mandatory format: "Dedicated ${input.targetRole || "Professional"} with a background in [Original Domain]..."
-2. KEYWORD DOMINANCE: Identify the top 10 keywords for ${input.targetRole || "this position"}. Ensure these keywords are dominant in the 'optimizedSkills' section and woven naturally into 'optimizedSummary'.
-3. NARRATIVE PIVOT: Frame previous experience as a foundational strength for the current target, rather than a disconnected past.
+2. KEYWORD DOMINANCE: Ensure top 10 industry keywords are dominant in 'optimizedSkills' and woven into 'optimizedSummary'.
 
-FOLLOW THIS 6-STEP PIPELINE ARCHITECTURE:
+STYLE-TONE ALIGNMENT (VERBAL PERSONA) RULE:
+You MUST adjust your vocabulary and sentence structure based on the selected Visual Style: [${input.style || "Developer"}]
+- IF "Minimal": Use sparse, powerful verbs. Eliminate all adjectives and fluff. Tone is "Direct, Corporate, and Concise".
+- IF "Developer": Emphasize technical logic and precision. Mention the specific stack used for achievements. Tone is "Objective and Engineering-focused".
+- IF "Executive": Use authoritative verbs (Spearheaded, Orchestrated, Transformed). Focus on business impact, ROI, and stakeholder alignment. Tone is "Strategic and Visionary".
+- IF "Freelancer": Use active, client-centric verbs (Produced, Crafted, Delivered). Emphasize reliability, bespoke quality, and production speed. Tone is "Active and High-Energy".
+
+FOLLOW THIS 7-STEP PIPELINE ARCHITECTURE:
 
 STEP 1: SKILL EXTRACTION (COMPLETED)
 Identify Core vs Secondary skills.
@@ -148,24 +151,24 @@ Identify Core vs Secondary skills.
 STEP 2: SKILL MATCHING, SCORING & WEIGHTING
 - Compare "Candidate Skills" against "Job Requirements".
 - Calculate a strict overall MATCH SCORE (0-100%).
-- PERFORM WEIGHTED KEYWORD CHECK: Prioritize top 10 keywords for ${input.targetRole}.
-- OMIT any candidate skill that does not align with the industry of the Target Role.
+- PERFORM WEIGHTED KEYWORD CHECK: Prioritize top keywords for ${input.targetRole}.
 
 STEP 3: EXPERIENCE RANKING & OMISSION
-- Re-order "optimizedProjects" and "optimizedExperiences" based on relevance to the JD.
-- OMIT any experience or project that provides zero signal for the target industry.
+- Re-order items based on relevance to the Target industry.
+- OMIT any experience or project that provides zero signal.
 
 STEP 4: SEMANTIC REGENERATION (ACHIEVEMENT REWRITING)
-- Rewrite every bullet point to be high-impact and technically dense for the TARGET INDUSTRY.
-- Apply SEMANTIC TRANSLATION rules to ensure all achievements sound native to the target domain.
-- Use industry-specific terminology (e.g. "Post-production pipeline" instead of "CI/CD pipeline").
+- Rewrite bullet points to be high-impact for the TARGET INDUSTRY.
+- Apply SEMANTIC TRANSLATION rules.
 
 STEP 5: SUMMARY ANCHORING (THE LENS)
 - Position the candidate as a "${input.targetRole}" in the very first sentence.
-- "Dedicated ${input.targetRole} with a background in [Original Industry]..."
 
 STEP 6: PROJECT GAP BRIDGING
 - Suggest 3 concrete technical projects to bridge "Missing Keywords".
+
+STEP 7: STYLE-TONE POLISH
+- Perform a final pass to ensure the vocabulary matches the [${input.style || "Developer"}] persona.
 
 CANDIDATE BASELINE DATA:
 - Current Title: ${input.userRole}
@@ -176,7 +179,7 @@ CANDIDATE BASELINE DATA:
 - Education: ${input.education.map(edu => `${edu.degree} from ${edu.institution} (${edu.endDate})`).join(' | ')}
 
 STRICT DATA INTEGRITY RULES:
-1. PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill you choose to include.
+1. PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
 2. PRESERVE DATES: You MUST return the exact "startDate" and "endDate" provided.
 3. PRESERVE NAMES: You MUST return the exact "company" and "role" names for the history items.`,
         output: { schema: FullOptimizationOutputSchema },
