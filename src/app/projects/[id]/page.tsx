@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef, use } from "react"
@@ -7,6 +8,7 @@ import { Project, WorkLog, ProjectMedia } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { 
   ChevronLeft, 
   Wand2, 

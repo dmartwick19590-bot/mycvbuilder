@@ -45,7 +45,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
@@ -544,7 +544,7 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
-                <TabsContent value="tools" className="p-6 m-0 animate-in fade-in duration-300">
+                <TabsContent value="tools" className="p-6 m-0 animate-in fade-in duration-300 space-y-4">
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
                       <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-accent">Layer 3: Tools & Skills Used</Label>
