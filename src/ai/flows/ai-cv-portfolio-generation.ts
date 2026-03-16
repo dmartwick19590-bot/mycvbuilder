@@ -4,6 +4,7 @@
  * Tailors professional data to a specific Job Description and Target Role.
  * Follows a 7-Step Architecture: Graph Reasoning -> Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Style-Tone Alignment.
  * UPDATED: Integrated Career Knowledge Graph reasoning to identify cross-entity synergy.
+ * UPDATED: Added Graph-Based Pivot Logic for intelligent branch pruning.
  */
 
 import { ai } from '@/ai/genkit';
@@ -124,6 +125,15 @@ Treat the input data as a connected graph of nodes (Work, Projects, Skills, Tool
 1. TRAVERSE CONNECTIONS: Identify how specific Projects provide "Artifact Proof" for specific Roles.
 2. CLUSTER ANALYSIS: Identify "Domain Nodes" (e.g., if a Project uses "Premiere" and is linked to a "Content" role, anchor this as a "Video Production" cluster).
 3. INFER IMPLICIT NODES: If a cluster represents a high-level skill (e.g. "Scalability") not explicitly listed, you are authorized to inject it into the 'optimizedSummary'.
+
+GRAPH-BASED PIVOT LOGIC (BRANCH PRUNING):
+Execute Career Pivot reasoning using the Knowledge Graph:
+1. START at the [Target Role] node.
+2. IDENTIFY PRIMARY PATHS: Select all nodes directly connected to [${input.targetRole}].
+3. FOLLOW TRANSITIVE CONNECTIONS: (e.g., Target: Video Editor -> requires Video Editing -> connected to Storytelling -> connected to Content Creation).
+4. SELECT CONNECTED NODES: Retain all nodes on these active paths.
+5. PRUNE DISCONNECTED BRANCHES: Drop all nodes that exist on "Isolated Branches" (e.g., "Python", "PostgreSQL", or "Database Optimization" when the target is strictly creative).
+6. HYBRID EXCEPTION: Bridging disconnected branches is ONLY allowed if the node supports the story (e.g., "Python for transcode automation"). If no bridge exists, OMIT IT.
 
 RELEVANCE THRESHOLD RULE:
 Use a 1-10 scoring system for every piece of information.

@@ -60,6 +60,12 @@ JOB ANALYSIS:
 
 EXECUTE THE "BRAIN" RANKING PIPELINE:
 
+STEP 0 (GRAPH-BASED PIVOT): 
+Traverse the Candidate's professional nodes. 
+- SELECT nodes directly and indirectly connected to [{{{targetRole}}}]. 
+- PRUNE disconnected branches (e.g. drop "Database Optimization" or "Python" if the target is strictly creative). 
+- Only bridge a disconnected branch if it supports the story (e.g. "Asset pipeline automation").
+
 STEP 1 (EVIDENCE WEIGHTING & RANKING): Rank every project/experience item (1-10) using these weighted factors:
 - RELEVANCE (40%): Alignment with [{{{targetRole}}}].
 - IMPACT (30%): Strength of quantifiable evidence/metrics.
