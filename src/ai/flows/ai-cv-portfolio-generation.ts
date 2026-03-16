@@ -153,10 +153,14 @@ CANDIDATE BASELINE DATA:
 - Current Title: ${input.userRole}
 - Summary: ${input.summary}
 - Skills: ${input.skills.map(s => s.name).join(', ')}
-- History: ${input.experiences.map(e => `${e.role} at ${e.company} (ID: ${e.id})`).join(' | ')}
+- History: ${input.experiences.map(e => `${e.role} at ${e.company} (ID: ${e.id}, Dates: ${e.startDate} - ${e.endDate || 'Present'})`).join(' | ')}
 - Projects: ${input.projects.map(p => `${p.name} (ID: ${p.id})`).join(' | ')}
+- Education: ${input.education.map(edu => `${edu.degree} from ${edu.institution} (${edu.endDate})`).join(' | ')}
 
-PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.`,
+STRICT DATA INTEGRITY RULES:
+1. PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
+2. PRESERVE DATES: You MUST return the exact "startDate" and "endDate" for every experience exactly as provided in the baseline data. DO NOT reformat or guess dates.
+3. PRESERVE NAMES: You MUST return the exact "company" and "role" for every experience. Only optimize the achievement bullets.`,
         output: { schema: FullOptimizationOutputSchema },
       });
 
@@ -232,7 +236,11 @@ export async function processQueuedJob(jobId: string) {
         achievements: p.achievements || []
       })),
       skills: (skillsRes.data || []).map(s => ({ id: s.id, name: s.name, category: s.category })),
-      education: educationRes.data || [],
+      education: (educationRes.data || []).map(edu => ({
+        institution: edu.institution,
+        degree: edu.degree,
+        endDate: edu.end_date
+      })),
       outputFormat: minimalPayload.outputFormat || "CV",
       style: minimalPayload.style
     };

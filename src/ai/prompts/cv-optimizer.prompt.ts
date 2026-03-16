@@ -14,6 +14,8 @@ const ExperienceInputSchema = z.object({
   id: z.string(),
   company: z.string(),
   role: z.string(),
+  startDate: z.string(),
+  endDate: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
   achievements: z.array(z.string()),
 });
@@ -62,10 +64,11 @@ OPTIMIZATION RULES:
 3. REWRITE ACHIEVEMENTS: Use the X-Y-Z formula and inject relevant keywords.
 4. TAILOR SUMMARY: Include top 3 keywords from the job analysis naturally in the first sentence.
 5. PRESERVE IDs: You MUST return the exact "id" for every item.
+6. PRESERVE DATES: You MUST return the exact "startDate" and "endDate" for every experience exactly as provided. DO NOT reformat or guess dates.
 
 CURRENT PROFILE DATA:
 - Summary: {{{summary}}}
 - Skills: {{#each skills}}{{{name}}}, {{/each}}
-- Experience: {{#each experiences}}{{{role}}} at {{{company}}}, {{/each}}
+- Experience: {{#each experiences}}{{{role}}} at {{{company}}} ({{{startDate}}} - {{{#if endDate}}}{{{endDate}}}{{{else}}}Present{{{/if}}}), {{/each}}
 - Projects (Pre-ranked): {{#each projects}}{{{name}}}, {{/each}}`,
 });
