@@ -5,6 +5,7 @@
  * Follows a 7-Step Architecture: Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Project Suggestions -> Style-Tone Alignment.
  * Updated with Step 2 Score Breakdown for the Job Match Dashboard.
  * UPDATED: Integrated Strict Relevance Filtering, Semantic Cross-Domain Translation, Target Role Anchoring, and Verbal Style Alignment.
+ * FINAL LAYER: Multi-Step "Brain" Ranking Pipeline for Relevance, Selection, and Jargon Sanitization.
  */
 
 import { ai } from '@/ai/genkit';
@@ -80,6 +81,7 @@ export type AiCvPortfolioGenerationInput = {
 /**
  * Tailors the candidate profile using a refined 7-step pipeline.
  * Explicitly optimized for Step 2: Scoring, Step 4: Semantic Translation, Step 5: Target Anchoring, and Step 7: Style Alignment.
+ * Includes the "Brain" Ranking steps for Relevance and Jargon Sanitization.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
@@ -143,25 +145,26 @@ You MUST adjust your vocabulary and sentence structure based on the selected Vis
 - IF "Executive": Use authoritative verbs (Spearheaded, Orchestrated, Transformed). Focus on business impact, ROI, and stakeholder alignment. Tone is "Strategic and Visionary".
 - IF "Freelancer": Use active, client-centric verbs (Produced, Crafted, Delivered). Emphasize reliability, bespoke quality, and production speed. Tone is "Active and High-Energy".
 
-FOLLOW THIS 7-STEP PIPELINE ARCHITECTURE:
+FOLLOW THIS 7-STEP "BRAIN" PIPELINE ARCHITECTURE:
 
-STEP 1: SKILL EXTRACTION (COMPLETED)
-Identify Core vs Secondary skills.
+STEP 1: RELEVANCE RANKING (RANKING)
+- Evaluate every project and work experience item provided. 
+- Assign an internal relevance score (1-10) based on how strongly it signals competence for a [${input.targetRole}].
 
-STEP 2: SKILL MATCHING, SCORING & WEIGHTING
-- Compare "Candidate Skills" against "Job Requirements".
-- Calculate a strict overall MATCH SCORE (0-100%).
-- PERFORM WEIGHTED KEYWORD CHECK: Prioritize top keywords for ${input.targetRole}.
+STEP 2: STRATEGIC SELECTION (SELECTION)
+- Select ONLY the TOP 5 highest-ranking items total across both Projects and Experiences. 
+- Omit all low-signal entries. If the candidate has 10 items but only 3 are relevant to [${input.targetRole}], show only those 3.
 
-STEP 3: EXPERIENCE RANKING & OMISSION
-- Re-order items based on relevance to the Target industry.
-- OMIT any experience or project that provides zero signal.
+STEP 3: SEMANTIC REGENERATION (REFINEMENT)
+- Rewrite the descriptions and achievements for the selected items using terminology native to the [${input.targetRole}] industry.
+- Apply SEMANTIC TRANSLATION rules to pivot the narrative.
 
-STEP 4: SEMANTIC REGENERATION (ACHIEVEMENT REWRITING)
-- Rewrite bullet points to be high-impact for the TARGET INDUSTRY.
-- Apply SEMANTIC TRANSLATION rules.
+STEP 4: JARGON VALIDATION & SANITIZATION (VALIDATION)
+- Check the final text for technical mismatch. 
+- IF the target role is NOT a software developer, you MUST remove words like "React", "MongoDB", "PostgreSQL", "Next.js", "Docker", "gRPC". 
+- Replace them with the general term "Modern Workflow Tools", "Industry-Standard Platforms", or "Technical Infrastructure".
 
-STEP 5: SUMMARY ANCHORING (THE LENS)
+STEP 5: SUMMARY ANCHORING
 - Position the candidate as a "${input.targetRole}" in the very first sentence.
 
 STEP 6: PROJECT GAP BRIDGING

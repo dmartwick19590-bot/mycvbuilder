@@ -58,11 +58,18 @@ JOB ANALYSIS:
 - Keywords: {{{jobAnalysis.keywords}}}
 {{/if}}
 
+EXECUTE THE "BRAIN" RANKING PIPELINE:
+
+STEP 1 (RANKING): Rank every project/experience item (1-10) based on relevance to [{{{targetRole}}}].
+STEP 2 (SELECTION): Select only the TOP 5 highest-ranking items total. Omit all others. Quality and relevance are paramount.
+STEP 3 (REFINEMENT): Rewrite descriptions using native terminology for the [{{{targetRole}}}] industry. Apply SEMANTIC TRANSLATION to transferable skills.
+STEP 4 (VALIDATION): Conduct a "Jargon Scan". If target role is NOT software development, replace terms like "React", "MongoDB", "PostgreSQL" with "Modern Workflow Tools" or "Technical Infrastructure".
+
 OPTIMIZATION RULES:
 1. PRESERVE PROJECT ORDER: You MUST return the projects in the exact order they are provided in the input, as they have been pre-ranked by relevance.
 2. REORDER SKILLS: Prioritize skills mentioned in the job analysis.
 3. REWRITE ACHIEVEMENTS: Use the X-Y-Z formula and inject relevant keywords.
-4. TAILOR SUMMARY: Include top 3 keywords from the job analysis naturally in the first sentence.
+4. TAILOR SUMMARY: Include top 3 keywords from the job analysis naturally in the first sentence. The summary MUST start with the Target Role.
 5. PRESERVE IDs: You MUST return the exact "id" for every item.
 6. PRESERVE DATES: You MUST return the exact "startDate" and "endDate" for every experience exactly as provided. DO NOT reformat or guess dates.
 
