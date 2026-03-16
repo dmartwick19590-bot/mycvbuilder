@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
@@ -44,7 +45,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
@@ -83,6 +84,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog"
 
 const SKILL_CATEGORIES: SkillCategory[] = [
   'Frontend', 'Backend', 'Mobile', 'Database', 'DevOps', 'Tools', 'Soft Skills', 'Other'
@@ -146,6 +148,7 @@ export default function ProfilePage() {
   
   const [newAch, setNewAch] = useState({ title: "", description: "", impactMetric: "" })
   const [techInput, setTechInput] = useState("")
+  const [editTechInputs, setEditTechInputs] = useState<Record<string, string>>({})
   const [newCert, setNewCert] = useState<Partial<Certification>>({ name: "", issuer: "", issueDate: "" })
   const [newLang, setNewLang] = useState<Partial<Language>>({ name: "", proficiency: 'Conversational' })
   const [newAward, setNewAward] = useState<Partial<Award>>({ title: "", issuer: "", date: "" })
@@ -312,6 +315,22 @@ export default function ProfilePage() {
 
   const handleRemoveTechTag = (tech: string) => {
     setNewExp({ ...newExp, technologies: newExp.technologies?.filter(t => t !== tech) })
+  }
+
+  const handleAddEditTechTag = async (exp: WorkExperience) => {
+    const input = editTechInputs[exp.id] || ""
+    if (input.trim() && !exp.technologies.includes(input.trim())) {
+      const newTechs = [...exp.technologies, input.trim()]
+      await updateWorkExperience(exp.id, { technologies: newTechs })
+      setEditTechInputs({ ...editTechInputs, [exp.id]: "" })
+      fetchData()
+    }
+  }
+
+  const handleRemoveEditTechTag = async (exp: WorkExperience, tech: string) => {
+    const newTechs = exp.technologies.filter(t => t !== tech)
+    await updateWorkExperience(exp.id, { technologies: newTechs })
+    fetchData()
   }
 
   const handleAddExp = async () => {
@@ -528,7 +547,11 @@ export default function ProfilePage() {
                 <TabsContent value="tools" className="p-6 m-0 animate-in fade-in duration-300">
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
-                      <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-accent">Layer 3: Tools & Stack Used</Label>
+                      <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-accent">Layer 3: Tools & Skills Used</Label>
+                      <Tooltip>
+                        <TooltipTrigger asChild><Info className="h-3 w-3 text-slate-300 cursor-help" /></TooltipTrigger>
+                        <TooltipContent><p>Track the specific tools used in this job. Helps AI build your skill frequency profile.</p></TooltipContent>
+                      </Tooltip>
                     </div>
                     <div className="flex gap-2">
                       <Input placeholder="Add a tool (e.g. Redis, Figma)..." value={techInput} onChange={e => setTechInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddTechTag()} className="h-11" />
@@ -702,17 +725,32 @@ export default function ProfilePage() {
                         <p className="text-sm font-medium leading-relaxed text-slate-600 whitespace-pre-wrap">{exp.internalProjects || "No internal projects listed."}</p>
                       </TabsContent>
 
-                      <TabsContent value="tools" className="p-6 m-0 animate-in fade-in duration-300">
-                        <div className="flex flex-wrap gap-1.5">
-                          {exp.technologies && exp.technologies.length > 0 ? (
-                            exp.technologies.map(t => (
-                              <Badge key={t} variant="secondary" className="text-[10px] font-bold uppercase border-slate-200 bg-white text-slate-500">
-                                {t}
-                              </Badge>
-                            ))
-                          ) : (
-                            <p className="text-xs text-slate-400 italic">No tools specified for this role.</p>
-                          )}
+                      <TabsContent value="tools" className="p-6 m-0 animate-in fade-in duration-300 space-y-6">
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-2">
+                            <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-accent">Manage Tools / Skills Used</Label>
+                          </div>
+                          <div className="flex gap-2">
+                            <Input 
+                              placeholder="Add a tool (e.g. Next.js, Figma)..." 
+                              value={editTechInputs[exp.id] || ""} 
+                              onChange={e => setEditTechInputs({ ...editTechInputs, [exp.id]: e.target.value })} 
+                              onKeyDown={e => e.key === 'Enter' && handleAddEditTechTag(exp)} 
+                              className="h-10" 
+                            />
+                            <Button variant="outline" onClick={() => handleAddEditTechTag(exp)} className="h-10 w-10 p-0 border-slate-200"><Plus className="h-4 w-4" /></Button>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {exp.technologies && exp.technologies.length > 0 ? (
+                              exp.technologies.map(t => (
+                                <Badge key={t} className="bg-slate-50 border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 group transition-colors py-1.5 px-3 cursor-default">
+                                  {t} <button onClick={() => handleRemoveEditTechTag(exp, t)} className="ml-2 hover:text-red-500 opacity-40 group-hover:opacity-100"><X className="h-3 w-3" /></button>
+                                </Badge>
+                              ))
+                            ) : (
+                              <p className="text-xs text-slate-400 italic">No tools specified for this role.</p>
+                            )}
+                          </div>
                         </div>
                       </TabsContent>
                     </Tabs>
