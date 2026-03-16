@@ -15,6 +15,12 @@ const AchievementBuilderInputSchema = z.object({
   responsibilities: z.string().optional(),
   technologies: z.array(z.string()).optional(),
   internalProjects: z.string().optional(),
+  metrics: z.object({
+    usersImpacted: z.string().optional(),
+    revenueGenerated: z.string().optional(),
+    communitySize: z.string().optional(),
+    performanceImprovement: z.string().optional(),
+  }).optional(),
 });
 export type AchievementBuilderInput = z.infer<typeof AchievementBuilderInputSchema>;
 
@@ -41,12 +47,18 @@ ${input.responsibilities ? `CORE RESPONSIBILITIES:\n${input.responsibilities}` :
 ${input.technologies?.length ? `TOOLS & TECH STACK: ${input.technologies.join(', ')}` : ''}
 ${input.internalProjects ? `INTERNAL KEY PROJECTS:\n${input.internalProjects}` : ''}
 
-${input.existingBulletPoints?.length ? `REFINEMENT TARGETS:\n- ${input.existingBulletPoints.join('\n- ')}` : ''}
+${input.metrics ? `STRATEGIC IMPACT METRICS:
+- Users Impacted: ${input.metrics.usersImpacted || 'N/A'}
+- Revenue Generated: ${input.metrics.revenueGenerated || 'N/A'}
+- Performance Improvements: ${input.metrics.performanceImprovement || 'N/A'}
+- Community Size: ${input.metrics.communitySize || 'N/A'}` : ''}
+
+${input.existingBulletPoints?.length ? `REFINEMENT TARGETS (Transform these into X-Y-Z statements):\n- ${input.existingBulletPoints.join('\n- ')}` : ''}
 
 RULES:
 1. Use strong action verbs.
 2. Focus on quantifiable results and business impact.
-3. Inject the provided technologies naturally into the achievements.
+3. Inject the provided technologies and metrics naturally into the achievements.
 4. Be concise and professional.`,
         output: { schema: AchievementBuilderOutputSchema },
       });
@@ -102,7 +114,13 @@ export async function processAchievementRefinementJob(jobId: string) {
       responsibilities: exp.responsibilities,
       technologies: exp.technologies,
       internalProjects: exp.internal_projects,
-      existingBulletPoints: exp.achievements || []
+      existingBulletPoints: exp.achievements || [],
+      metrics: {
+        usersImpacted: exp.users_impacted,
+        revenueGenerated: exp.revenue_generated,
+        communitySize: exp.community_size,
+        performanceImprovement: exp.performance_improvement
+      }
     }, { jobId, forceRegenerate, experienceId });
 
     // 2. PERSIST

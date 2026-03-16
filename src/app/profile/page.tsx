@@ -669,7 +669,7 @@ export default function ProfilePage() {
                             onClick={() => handleRefineExperience(exp, hasRefinedAchievements)} 
                             disabled={!!isRefining} 
                             className={cn(
-                              "border-primary/20 text-primary hover:bg-primary/5 min-w-[140px] font-bold uppercase text-[10px] tracking-widest",
+                              "border-primary/20 text-primary hover:bg-primary/5 min-w-[160px] font-bold uppercase text-[10px] tracking-widest",
                               hasRefinedAchievements && "bg-primary/5 border-primary/40",
                               processingThis && "border-indigo-500 animate-pulse"
                             )}
@@ -677,11 +677,11 @@ export default function ProfilePage() {
                             {processingThis ? (
                               <><Loader2 className="h-3 w-3 animate-spin mr-2" />{jobStatus === 'pending' ? "Queuing..." : "Generating..."}</>
                             ) : (
-                              <>{hasRefinedAchievements ? <RotateCcw className="h-3.5 w-3.5 mr-2" /> : <Sparkles className="h-3.5 w-3.5 mr-2" />}{hasRefinedAchievements ? "Regenerate" : "Refine Bullets"}</>
+                              <>{hasRefinedAchievements ? <RotateCcw className="h-3.5 w-3.5 mr-2" /> : <Sparkles className="h-3.5 w-3.5 mr-2" />} {hasRefinedAchievements ? "Regenerate" : "✨ Generate Achievements"}</>
                             )}
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent><p>Transforms structured layers into 3 high-impact CV achievements.</p></TooltipContent>
+                        <TooltipContent><p>Transforms structured layers and metrics into high-impact CV achievement bullets.</p></TooltipContent>
                       </Tooltip>
                       <Button variant="ghost" size="icon" onClick={() => { deleteWorkExperience(exp.id); setExperiences(experiences.filter(e => e.id !== exp.id)) }} className="text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"><Trash2 className="h-4 w-4" /></Button>
                     </div>
@@ -818,9 +818,21 @@ export default function ProfilePage() {
                         </div>
 
                         <div className="space-y-4 pt-4 border-t border-dashed">
-                          <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                            <Sparkles className="h-3.5 w-3.5" /> AI Refined Statements
-                          </h4>
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                              <Sparkles className="h-3.5 w-3.5" /> AI Refined Statements
+                            </h4>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => handleRefineExperience(exp, true)}
+                              disabled={!!isRefining}
+                              className="text-[9px] font-black uppercase tracking-widest h-7 border-primary/20 text-primary hover:bg-primary/5"
+                            >
+                              {processingThis ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Sparkles className="h-3 w-3 mr-1" />}
+                              ✨ Generate Achievements
+                            </Button>
+                          </div>
                           {exp.achievements.length > 0 ? (
                             <ul className="space-y-3">
                               {exp.achievements.map((a, i) => (
@@ -832,7 +844,7 @@ export default function ProfilePage() {
                           ) : (
                             <div className="flex flex-col items-center justify-center py-6 text-center space-y-2">
                               <Sparkles className="h-5 w-5 text-slate-200" />
-                              <p className="text-xs text-slate-400 italic">No refined statements generated yet.</p>
+                              <p className="text-xs text-slate-400 italic">No refined statements generated yet. Click "Generate Achievements" to start.</p>
                             </div>
                           )}
                         </div>
