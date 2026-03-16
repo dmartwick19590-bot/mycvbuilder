@@ -4,6 +4,7 @@
  * Tailors professional data to a specific Job Description and Target Role.
  * Follows a 6-Step Architecture: Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Project Suggestions.
  * Updated with Step 2 Score Breakdown for the Job Match Dashboard.
+ * UPDATED: Integrated Strict Relevance Filtering Layer (Industry Omission Logic).
  */
 
 import { ai } from '@/ai/genkit';
@@ -79,6 +80,7 @@ export type AiCvPortfolioGenerationInput = {
 /**
  * Tailors the candidate profile using a refined 6-step pipeline.
  * Explicitly optimized for Step 2: Scoring and Step 5: Summary Anchoring.
+ * Now includes Strict Relevance Filtering to prune data irrelevant to the target industry.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   // Step 1: Extraction (Smarter Analysis)
@@ -111,12 +113,18 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Career Architect and high-fidelity CV Regeneration Engine. 
-Your goal is to perform a rigorous transformation of the Candidate's profile to align perfectly with the Job Description.
+        prompt: `You are a Senior Executive Talent Architect and industry-specific CV Tailoring Engine.
+Your primary objective is to transform the Candidate's data into a high-fidelity professional artifact for the Target Role.
 
 TARGET ROLE: ${input.targetRole || jobAnalysis?.jobTitle || "Technical Professional"}
 JOB DESCRIPTION: 
 ${input.jobDescription || "Standard high-performance role."}
+
+STRICT RELEVANCE FILTERING RULE (THE PRUNING LAYER):
+You must act as a gatekeeper. Your profile data is a "Raw Ingredient Pool," not a mandatory list. 
+IF a specific project, tool (e.g. Redis, MongoDB), or work experience is purely technical/software-focused and provides ZERO relevance or signal for a non-technical role (e.g. Video Editor), you MUST OMIT it entirely from the output.
+- EXCEPTION: If a skill is transferable (e.g. "Project Management" or "Agile"), translate it to the target domain's language.
+- CRITICAL: Do NOT include software engineering tools (PostgreSQL, gRPC, Docker) on a Creative/Media CV unless explicitly requested in the JD.
 
 FOLLOW THIS 6-STEP PIPELINE ARCHITECTURE:
 
@@ -126,25 +134,20 @@ Identify Core vs Secondary skills.
 STEP 2: SKILL MATCHING & SCORING
 - Compare "Candidate Skills" against "Job Requirements".
 - Calculate a strict overall MATCH SCORE (0-100%).
-- Breakdown the score into three distinct metrics:
-  1. Skills Match: Alignment of primary technical keywords.
-  2. Experience Match: Alignment of role history, seniority, and scale.
-  3. Tools Match: Alignment of secondary tools, software, and processes.
-- Identify MATCHED, PARTIAL, and MISSING keywords.
+- Breakdown the score.
+- OMIT any candidate skill that does not align with the industry of the Target Role.
 
-STEP 3: EXPERIENCE RANKING
-- Re-order "optimizedProjects" and "optimizedExperiences" arrays based on relevance to the JD.
-- The most relevant evidence MUST appear first in the array.
+STEP 3: EXPERIENCE RANKING & OMISSION
+- Re-order "optimizedProjects" and "optimizedExperiences" based on relevance to the JD.
+- OMIT any experience or project that dilutes the industry-specific narrative. If the candidate has 10 items but only 3 are relevant, return ONLY 3.
 
 STEP 4: CV REGENERATION (ACHIEVEMENT REWRITING)
-- Rewrite every bullet point (achievement) to be high-impact and technically dense.
-- EXAMPLE: Instead of "Built dashboard for DeFi platform", use "Developed high-performance React dashboard using Next.js and modern UI architecture to optimize financial data visualization".
-- Use strong action verbs and inject Job Keywords naturally.
-- Focus on scale, performance, and impact.
+- Rewrite every bullet point to be high-impact and technically dense for the TARGET INDUSTRY.
+- EXAMPLE ( pivoting from Dev to Video): Instead of "Optimized database performance", use "Streamlined technical asset management and rendering pipelines to ensure 100% on-time delivery of high-bitrate deliverables".
+- Use industry-specific terminology.
 
 STEP 5: SUMMARY ANCHORING
-- Rewrite the professional summary to act as a contextual mirror for the JD.
-- Position the candidate as a "${input.targetRole}" in the first sentence.
+- Position the candidate as a "${input.targetRole}" in the very first sentence.
 
 STEP 6: PROJECT GAP BRIDGING
 - Suggest 3 concrete technical projects to bridge "Missing Keywords".
@@ -158,9 +161,9 @@ CANDIDATE BASELINE DATA:
 - Education: ${input.education.map(edu => `${edu.degree} from ${edu.institution} (${edu.endDate})`).join(' | ')}
 
 STRICT DATA INTEGRITY RULES:
-1. PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill.
-2. PRESERVE DATES: You MUST return the exact "startDate" and "endDate" for every experience exactly as provided in the baseline data. DO NOT reformat or guess dates.
-3. PRESERVE NAMES: You MUST return the exact "company" and "role" for every experience. Only optimize the achievement bullets.`,
+1. PRESERVE IDs: You MUST return the exact "id" for every experience, project, and skill you choose to include.
+2. PRESERVE DATES: You MUST return the exact "startDate" and "endDate" provided.
+3. PRESERVE NAMES: You MUST return the exact "company" and "role" names for the history items.`,
         output: { schema: FullOptimizationOutputSchema },
       });
 
