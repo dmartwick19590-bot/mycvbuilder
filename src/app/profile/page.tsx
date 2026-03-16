@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
@@ -72,7 +73,9 @@ import {
   Wrench,
   Target,
   Layers,
-  ChevronRight
+  ChevronRight,
+  ListChecks,
+  Rocket
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -424,12 +427,12 @@ export default function ProfilePage() {
         </TabsContent>
 
         <TabsContent value="experience" className="space-y-10">
-          <Card className="glass-card border-indigo-100 bg-indigo-50/5 shadow-xl">
+          <Card className="glass-card border-indigo-100 bg-indigo-50/5 shadow-xl overflow-hidden">
             <CardHeader className="bg-slate-50/50 border-b">
               <CardTitle className="flex items-center gap-2 uppercase tracking-tight">
                 <Layers className="h-5 w-5 text-primary" /> Add Career Intelligence Layer
               </CardTitle>
-              <CardDescription>Providing 4 layers of data (Summary, Responsibilities, Achievements, Projects) allows the AI to generate senior-level resumes.</CardDescription>
+              <CardDescription>Capture structured data across 4 layers to power senior-level AI synthesis.</CardDescription>
             </CardHeader>
             <CardContent className="pt-8 space-y-8">
               <div className="grid gap-6 md:grid-cols-2">
@@ -452,57 +455,72 @@ export default function ProfilePage() {
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">End Date</Label><Input value={newExp.endDate || ""} onChange={e => setNewExp({...newExp, endDate: e.target.value})} placeholder="Present" className="h-11" /></div>
               </div>
 
-              <div className="space-y-6 pt-4 border-t border-slate-100">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Layer 1: Role Summary</Label>
-                    <Tooltip>
-                      <TooltipTrigger asChild><Info className="h-3 w-3 text-slate-300 cursor-help" /></TooltipTrigger>
-                      <TooltipContent><p>A 1-sentence strategic overview of your purpose in this role.</p></TooltipContent>
-                    </Tooltip>
+              <Tabs defaultValue="overview" className="border rounded-2xl overflow-hidden bg-white shadow-sm">
+                <TabsList className="w-full justify-start rounded-none border-b h-12 bg-slate-50/50 p-0">
+                  <TabsTrigger value="overview" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><Target className="h-3 w-3 mr-2" /> Overview</TabsTrigger>
+                  <TabsTrigger value="responsibilities" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><ListChecks className="h-3 w-3 mr-2" /> Responsibilities</TabsTrigger>
+                  <TabsTrigger value="projects" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><Rocket className="h-3 w-3 mr-2" /> Projects</TabsTrigger>
+                  <TabsTrigger value="tools" className="flex-1 rounded-none data-[state=active]:bg-white data-[state=active]:shadow-none border-r font-bold text-xs"><Wrench className="h-3 w-3 mr-2" /> Tools</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="overview" className="p-6 m-0 animate-in fade-in duration-300">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Layer 1: Role Summary</Label>
+                      <Tooltip>
+                        <TooltipTrigger asChild><Info className="h-3 w-3 text-slate-300 cursor-help" /></TooltipTrigger>
+                        <TooltipContent><p>A 1-sentence strategic overview of your purpose in this role.</p></TooltipContent>
+                      </Tooltip>
+                    </div>
+                    <Textarea value={newExp.description || ""} onChange={e => setNewExp({...newExp, description: e.target.value})} placeholder="Describe your core mission and primary objective..." className="min-h-[100px] border-none focus-visible:ring-0 text-md leading-relaxed resize-none p-0" />
                   </div>
-                  <Textarea value={newExp.description || ""} onChange={e => setNewExp({...newExp, description: e.target.value})} placeholder="Describe your core mission and primary objective..." className="min-h-[80px]" />
-                </div>
+                </TabsContent>
 
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400">Layer 2: Core Responsibilities</Label>
-                    <Tooltip>
-                      <TooltipTrigger asChild><Info className="h-3 w-3 text-slate-300 cursor-help" /></TooltipTrigger>
-                      <TooltipContent><p>List your primary duties. This helps the AI extract skills and keywords for ATS matching.</p></TooltipContent>
-                    </Tooltip>
+                <TabsContent value="responsibilities" className="p-6 m-0 animate-in fade-in duration-300">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400">Layer 2: Core Responsibilities</Label>
+                      <Tooltip>
+                        <TooltipTrigger asChild><Info className="h-3 w-3 text-slate-300 cursor-help" /></TooltipTrigger>
+                        <TooltipContent><p>List your primary duties. This helps the AI extract skills and keywords for ATS matching.</p></TooltipContent>
+                      </Tooltip>
+                    </div>
+                    <Textarea value={newExp.responsibilities || ""} onChange={e => setNewExp({...newExp, responsibilities: e.target.value})} placeholder="e.g. Managed a team of 5, led architectural decisions, architected the CI/CD pipeline..." className="min-h-[100px] border-none focus-visible:ring-0 text-md leading-relaxed resize-none p-0" />
                   </div>
-                  <Textarea value={newExp.responsibilities || ""} onChange={e => setNewExp({...newExp, responsibilities: e.target.value})} placeholder="e.g. Managed a team of 5, led architectural decisions, architected the CI/CD pipeline..." className="min-h-[100px]" />
-                </div>
+                </TabsContent>
 
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-accent">Layer 3: Tools & Stack Used</Label>
+                <TabsContent value="projects" className="p-6 m-0 animate-in fade-in duration-300">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500">Layer 4: Internal Key Projects</Label>
+                      <Tooltip>
+                        <TooltipTrigger asChild><Info className="h-3 w-3 text-slate-300 cursor-help" /></TooltipTrigger>
+                        <TooltipContent><p>List high-impact initiatives you completed during this tenure.</p></TooltipContent>
+                      </Tooltip>
+                    </div>
+                    <Textarea value={newExp.internalProjects || ""} onChange={e => setNewExp({...newExp, internalProjects: e.target.value})} placeholder="e.g. Successfully migrated legacy monolithic system to microservices..." className="min-h-[100px] border-none focus-visible:ring-0 text-md leading-relaxed resize-none p-0" />
                   </div>
-                  <div className="flex gap-2">
-                    <Input placeholder="Add a tool (e.g. Redis, Figma)..." value={techInput} onChange={e => setTechInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddTechTag()} className="h-11" />
-                    <Button variant="outline" onClick={handleAddTechTag} className="h-11 w-11 p-0 border-slate-200"><Plus className="h-4 w-4" /></Button>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {newExp.technologies?.map(tech => (
-                      <Badge key={tech} className="bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200 py-1 px-3">
-                        {tech} <button onClick={() => handleRemoveTechTag(tech)} className="ml-2 hover:text-red-500"><X className="h-3 w-3" /></button>
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
+                </TabsContent>
 
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500">Layer 4: Internal Key Projects</Label>
-                    <Tooltip>
-                      <TooltipTrigger asChild><Info className="h-3 w-3 text-slate-300 cursor-help" /></TooltipTrigger>
-                      <TooltipContent><p>List high-impact initiatives you completed during this tenure.</p></TooltipContent>
-                    </Tooltip>
+                <TabsContent value="tools" className="p-6 m-0 animate-in fade-in duration-300">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2">
+                      <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-accent">Layer 3: Tools & Stack Used</Label>
+                    </div>
+                    <div className="flex gap-2">
+                      <Input placeholder="Add a tool (e.g. Redis, Figma)..." value={techInput} onChange={e => setTechInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddTechTag()} className="h-11" />
+                      <Button variant="outline" onClick={handleAddTechTag} className="h-11 w-11 p-0 border-slate-200"><Plus className="h-4 w-4" /></Button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {newExp.technologies?.map(tech => (
+                        <Badge key={tech} className="bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200 py-1 px-3">
+                          {tech} <button onClick={() => handleRemoveTechTag(tech)} className="ml-2 hover:text-red-500"><X className="h-3 w-3" /></button>
+                        </Badge>
+                      ))}
+                    </div>
                   </div>
-                  <Textarea value={newExp.internalProjects || ""} onChange={e => setNewExp({...newExp, internalProjects: e.target.value})} placeholder="e.g. Successfully migrated legacy monolithic system to microservices..." className="min-h-[80px]" />
-                </div>
-              </div>
+                </TabsContent>
+              </Tabs>
 
               <Button onClick={handleAddExp} className="w-full brand-gradient text-white font-black uppercase tracking-widest h-12 shadow-xl shadow-indigo-500/20"><Plus className="mr-2 h-4 w-4" /> Add Structured Experience</Button>
             </CardContent>
@@ -556,54 +574,59 @@ export default function ProfilePage() {
                       <Button variant="ghost" size="icon" onClick={() => { deleteWorkExperience(exp.id); setExperiences(experiences.filter(e => e.id !== exp.id)) }} className="text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   </CardHeader>
-                  <CardContent className="pt-6 space-y-6">
-                    <div className="grid gap-6 md:grid-cols-2">
-                      <div className="space-y-4">
-                        <div className="space-y-1.5">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Role Summary</p>
-                          <p className="text-sm font-medium leading-relaxed text-slate-700 italic">{exp.description}</p>
-                        </div>
-                        {exp.responsibilities && (
-                          <div className="space-y-1.5">
-                            <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Core Responsibilities</p>
-                            <p className="text-sm font-medium leading-relaxed text-slate-600 line-clamp-3">{exp.responsibilities}</p>
-                          </div>
-                        )}
-                      </div>
-                      <div className="space-y-4">
-                        {exp.technologies && exp.technologies.length > 0 && (
-                          <div className="space-y-2">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Stack Expertise</p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {exp.technologies.map(t => (
-                                <span key={t} className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 border border-slate-200">{t}</span>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {exp.internalProjects && (
-                          <div className="space-y-1.5">
-                            <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest">Internal Projects</p>
-                            <p className="text-xs font-medium text-slate-500 italic line-clamp-2">{exp.internalProjects}</p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                  <CardContent className="p-0">
+                    <Tabs defaultValue="overview" className="w-full">
+                      <TabsList className="w-full justify-start rounded-none border-y bg-slate-50/20 h-10 px-4">
+                        <TabsTrigger value="overview" className="text-[10px] font-black uppercase tracking-widest px-4">Overview</TabsTrigger>
+                        <TabsTrigger value="responsibilities" className="text-[10px] font-black uppercase tracking-widest px-4">Responsibilities</TabsTrigger>
+                        <TabsTrigger value="achievements" className="text-[10px] font-black uppercase tracking-widest px-4">Achievements</TabsTrigger>
+                        <TabsTrigger value="projects" className="text-[10px] font-black uppercase tracking-widest px-4">Projects</TabsTrigger>
+                        <TabsTrigger value="tools" className="text-[10px] font-black uppercase tracking-widest px-4">Tools</TabsTrigger>
+                      </TabsList>
+                      
+                      <TabsContent value="overview" className="p-6 m-0 animate-in fade-in duration-300">
+                        <p className="text-sm font-medium leading-relaxed text-slate-700 italic">{exp.description || "No summary provided."}</p>
+                      </TabsContent>
 
-                    {exp.achievements.length > 0 && (
-                      <div className="space-y-3 pt-4 border-t border-slate-100">
-                        <p className="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-2">
-                          <Sparkles className="h-3 w-3" /> Impact-Focused Achievements
-                        </p>
-                        <ul className="space-y-3">
-                          {exp.achievements.map((a, i) => (
-                            <li key={i} className="text-sm flex gap-3 text-slate-700 leading-relaxed font-medium">
-                              <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" /> {a}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                      <TabsContent value="responsibilities" className="p-6 m-0 animate-in fade-in duration-300">
+                        <p className="text-sm font-medium leading-relaxed text-slate-600 whitespace-pre-wrap">{exp.responsibilities || "No responsibilities documented."}</p>
+                      </TabsContent>
+
+                      <TabsContent value="achievements" className="p-6 m-0 animate-in fade-in duration-300">
+                        {exp.achievements.length > 0 ? (
+                          <ul className="space-y-3">
+                            {exp.achievements.map((a, i) => (
+                              <li key={i} className="text-sm flex gap-3 text-slate-700 leading-relaxed font-medium">
+                                <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" /> {a}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <div className="flex flex-col items-center justify-center py-6 text-center space-y-2">
+                            <Sparkles className="h-5 w-5 text-slate-200" />
+                            <p className="text-xs text-slate-400 italic">No achievements generated yet. Use "Refine Bullets" to build impact statements.</p>
+                          </div>
+                        )}
+                      </TabsContent>
+
+                      <TabsContent value="projects" className="p-6 m-0 animate-in fade-in duration-300">
+                        <p className="text-sm font-medium leading-relaxed text-slate-600 whitespace-pre-wrap">{exp.internalProjects || "No internal projects listed."}</p>
+                      </TabsContent>
+
+                      <TabsContent value="tools" className="p-6 m-0 animate-in fade-in duration-300">
+                        <div className="flex flex-wrap gap-1.5">
+                          {exp.technologies && exp.technologies.length > 0 ? (
+                            exp.technologies.map(t => (
+                              <Badge key={t} variant="secondary" className="text-[10px] font-bold uppercase border-slate-200 bg-white text-slate-500">
+                                {t}
+                              </Badge>
+                            ))
+                          ) : (
+                            <p className="text-xs text-slate-400 italic">No tools specified for this role.</p>
+                          )}
+                        </div>
+                      </TabsContent>
+                    </Tabs>
                   </CardContent>
                 </Card>
               )
