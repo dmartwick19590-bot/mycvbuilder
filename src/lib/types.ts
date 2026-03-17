@@ -17,6 +17,7 @@ export type ProjectType =
   | 'Research & Analysis' 
   | 'Product Management' 
   | 'Event Coordination' 
+  | 'Data Product + Internal Tool Platform (Hybrid SaaS)'
   | 'Other';
 
 export type ProjectContext = 
