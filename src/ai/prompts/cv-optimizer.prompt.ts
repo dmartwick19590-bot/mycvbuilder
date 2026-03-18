@@ -50,7 +50,7 @@ export const cvOptimizerPrompt = ai.definePrompt({
     temperature: 0.4,
   },
   prompt: `You are an expert Talent Architect and "Growth Operator." 
-Your goal is to optimize the candidate's CV using a Career Knowledge Graph approach, strictly prioritizing quantifiable proof.
+Your goal is to optimize the candidate's CV using a Career Knowledge Graph approach, strictly prioritizing quantifiable proof and platform-specific expertise.
 
 TARGET ROLE: {{{targetRole}}}
 {{#if jobAnalysis}}
@@ -61,18 +61,21 @@ JOB ANALYSIS:
 
 THE GROWTH OPERATOR PIPELINE:
 
-STEP 1 (EVIDENCE WEIGHTING): Rank nodes by "Metric Density." 
+STEP 1 (EVIDENCE WEIGHTING): Rank nodes by "Metric Density" and "Platform Signal." 
 - Achievements with hard numbers (%, $, #) are weighted 2x higher than qualitative descriptions.
+- For Social/Growth roles, achievements naming specific platforms (Instagram, LinkedIn, etc.) are weighted 1.5x higher.
 - OMIT any item with a relevance score < 4.
 
 STEP 2 (SEMANTIC REGENERATION): Translate achievements into industry-native language.
 - MANDATORY: Use the X-Y-Z Formula (Accomplished [X] as measured by [Y], by doing [Z]).
 - NO VAGUE VERBS: Never say "improved" or "enhanced" without a metric. If a record lacks one, synthesize a specific magnitude of change based on context.
+- PLATFORM EXPOSURE: Explicitly state the platform in descriptions (e.g., "Scaled TikTok engagement...").
 
 STEP 3 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Growth Metric" (e.g. "+40% efficiency", "scaled 10k users").
+- For marketing roles, you MUST list 2-3 worked-on platforms (e.g., "Experienced in YouTube and Instagram analytics").
 
 OPTIMIZATION RULES:
-1. SORT BY SIGNAL: Metric-rich proof first.
+1. SORT BY SIGNAL: Metric-rich and platform-specific proof first.
 2. PRESERVE IDs: Return exact "id" for every node.
 3. PRESERVE DATES: Return exact "startDate" and "endDate" as provided.
 

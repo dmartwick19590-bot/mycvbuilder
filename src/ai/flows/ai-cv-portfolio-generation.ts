@@ -2,7 +2,7 @@
 /**
  * @fileOverview Consolidated AI Optimization Engine with Knowledge Graph Reasoning.
  * Tailors professional data to a specific Job Description and Target Role.
- * UPDATED: Integrated "Growth Operator" standard. Prioritizes hard metrics and quantifiable impact.
+ * UPDATED: Integrated "Growth Operator" standard and Platform-Specific Intelligence.
  */
 
 import { ai } from '@/ai/genkit';
@@ -80,7 +80,7 @@ export type AiCvPortfolioGenerationInput = {
 
 /**
  * Tailors the candidate profile using a Career Knowledge Graph pipeline.
- * Optimized for "Growth Operator" performance: Metric-first, results-oriented synthesis.
+ * Optimized for "Growth Operator" performance and Platform-Specific context.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   let jobAnalysis = null;
@@ -113,7 +113,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
         prompt: `You are a Senior Executive Talent Architect and Growth Strategy Lead.
-Your objective is to build a high-fidelity CV for the Target Role by acting as a "Growth Operator."
+Your objective is to build a high-fidelity CV for the Target Role by acting as a "Growth Operator" and specialized Platform Strategist.
 
 TARGET ROLE: ${input.targetRole || jobAnalysis?.jobTitle || "Technical Professional"}
 JOB DESCRIPTION: 
@@ -124,14 +124,16 @@ ${input.skillRelations.map(r => `- ${r.skill_a} is ${r.relation_type} to ${r.ski
 
 STEP 0: KNOWLEDGE GRAPH REASONING (PATH TRAVERSAL)
 1. START at the [Target Role] node. Identify "Domain Clusters" (e.g. Video Production, Social Growth).
-2. PATH SYNTHESIS: Bridge history to target (e.g. [Backend] → [Automation] → [Asset Pipelines] → [Video Editor]).
+2. IDENTIFY "Platform Nodes": For Social/Growth roles, you MUST explicitly identify worked-on platforms (e.g. Instagram, TikTok, LinkedIn, X/Twitter, YouTube).
+3. PATH SYNTHESIS: Bridge history to target (e.g. [Backend] → [Automation] → [Asset Pipelines] → [Video Editor]).
 
 STEP 1: EVIDENCE WEIGHTING & RELEVANCE RANKING (METRIC-FIRST)
 Evaluate nodes using:
 1. METRIC DENSITY (40%): Items with hard numbers (%, $, #) get a significant multiplier.
-2. CONTEXTUAL RELEVANCE (30%): Alignment with [${input.targetRole}].
-3. RECENCY (20%): Prioritize current proof.
-4. DURATION (10%): Value long-term contributions.
+2. CONTEXTUAL RELEVANCE (30%): Alignment with [${input.targetRole}]. 
+3. PLATFORM SPECIFICITY (Recruiter Signal): For Social roles, give priority to nodes explicitly naming platforms.
+4. RECENCY (20%): Prioritize current proof.
+5. DURATION (10%): Value long-term contributions.
 - SORT the output so the strongest proof (Highest Signal / Metric-Rich) appears first.
 
 STEP 2: STRATEGIC SELECTION & SORTING
@@ -143,14 +145,16 @@ STEP 3: SEMANTIC REGENERATION (GROWTH OPERATOR STANDARD)
   1. NEVER use vague verbs like "improved" or "enhanced" without a metric.
   2. USE the X-Y-Z Formula: Accomplished [X] as measured by [Y], by doing [Z].
   3. If a record lacks a metric, synthesize a specific magnitude of change (e.g. "scaled from 0 to 10k") based on the project scope.
-  4. Focus on ROI, Growth, and Efficiency.
+  4. EXPLICIT PLATFORMS: Ensure the platform worked on is named in the achievement (e.g. "Grew Twitter audience by...").
 
 STEP 4: JARGON VALIDATION & SANITIZATION
 - Remove software jargon if pivoting to a non-dev role and score < 4. Replace with "Modern Workflow Tools".
+- DO NOT sanitize away social media platform names.
 
 STEP 5: SUMMARY ANCHORING (THE PITCH)
 - Position the candidate as a "${input.targetRole}" in the first 3 words.
 - Highlight the "Metric Bridge" (e.g. "Social Media Strategist with a track record of driving +45% engagement...").
+- Include 2-3 specific platforms worked on (e.g. "Experienced in TikTok and LinkedIn growth analytics").
 
 CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}
@@ -232,7 +236,7 @@ export async function processQueuedJob(jobId: string) {
         id: p.id,
         name: p.name,
         description: p.description,
-        techStack: p.tech_stack,
+        techStack: p.techStack,
         role: p.role,
         achievements: p.achievements || [],
         workId: p.work_id
