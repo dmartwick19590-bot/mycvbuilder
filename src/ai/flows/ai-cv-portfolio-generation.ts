@@ -3,6 +3,7 @@
  * @fileOverview Consolidated AI Optimization Engine with Knowledge Graph Reasoning.
  * Tailors professional data to a specific Job Description and Target Role.
  * UPDATED: Integrated "Growth Operator" standard, Platform-Specific Intelligence, and Content Strategy Synthesis.
+ * REFINED: Explicitly surfaces Marketing/Growth Tool Stacks for non-dev roles.
  */
 
 import { ai } from '@/ai/genkit';
@@ -125,13 +126,14 @@ ${input.skillRelations.map(r => `- ${r.skill_a} is ${r.relation_type} to ${r.ski
 STEP 0: KNOWLEDGE GRAPH REASONING (PATH TRAVERSAL)
 1. START at the [Target Role] node. Identify "Domain Clusters" (e.g. Video Production, Social Growth).
 2. IDENTIFY "Platform Nodes": For Social/Growth roles, you MUST explicitly identify worked-on platforms (e.g. Instagram, TikTok, LinkedIn, X/Twitter, YouTube).
-3. PATH SYNTHESIS: Bridge history to target (e.g. [Backend] → [Automation] → [Asset Pipelines] → [Video Editor]).
+3. IDENTIFY "Marketing/Growth Tools": For non-dev roles, explicitly surface tools like Meta Business Suite, Google Analytics, Hootsuite, Sprout Social, TikTok Analytics.
+4. PATH SYNTHESIS: Bridge history to target (e.g. [Backend] → [Automation] → [Asset Pipelines] → [Video Editor]).
 
 STEP 1: EVIDENCE WEIGHTING & RELEVANCE RANKING (METRIC-FIRST)
 Evaluate nodes using:
 1. METRIC DENSITY (40%): Items with hard numbers (%, $, #) get a significant multiplier.
 2. CONTEXTUAL RELEVANCE (30%): Alignment with [${input.targetRole}]. 
-3. PLATFORM SPECIFICITY (Recruiter Signal): For Social roles, give priority to nodes explicitly naming platforms.
+3. PLATFORM SPECIFICITY (Recruiter Signal): For Social roles, give priority to nodes explicitly naming platforms and marketing tools.
 4. RECENCY (20%): Prioritize current proof.
 5. DURATION (10%): Value long-term contributions.
 - SORT the output so the strongest proof (Highest Signal / Metric-Rich) appears first.
@@ -145,18 +147,18 @@ STEP 3: SEMANTIC REGENERATION (CONTENT & GROWTH STANDARD)
   1. NEVER use vague verbs like "improved" or "enhanced" without a metric.
   2. USE the X-Y-Z Formula: Accomplished [X] as measured by [Y], by doing [Z].
   3. CONTENT STRATEGY (CRITICAL): For marketing/social roles, you MUST identify 'Content Pillars' (e.g. Education, Community, Product) and 'Audience Targeting' (e.g. 'Gen-Z developers'). 
-  4. EXAMPLE: "Developed a 3-pillar content strategy (Educational, Community, Product) that increased engagement by 38% on Instagram."
+  4. EXAMPLE: "Developed a 3-pillar content strategy (Educational, Community, Product) that increased engagement by 38% on Instagram using Meta Business Suite."
   5. If a record lacks a metric, synthesize a specific magnitude of change based on scope.
-  6. EXPLICIT PLATFORMS: Ensure the platform worked on is named in the achievement.
+  6. EXPLICIT PLATFORMS & TOOLS: Ensure the platform and primary marketing tools worked on are named in the achievement.
 
 STEP 4: JARGON VALIDATION & SANITIZATION
 - Remove software jargon if pivoting to a non-dev role and score < 4. Replace with "Modern Workflow Tools".
-- DO NOT sanitize away social media platform names or marketing frameworks.
+- DO NOT sanitize away social media platform names, marketing frameworks, or MarTech tools (e.g. Google Analytics).
 
 STEP 5: SUMMARY ANCHORING (THE PITCH)
 - Position the candidate as a "${input.targetRole}" in the first 3 words.
 - Highlight the "Metric Bridge" (e.g. "Social Media Strategist with a track record of driving +45% engagement...").
-- Include 2-3 specific platforms worked on and mention 'Content Pillar' strategy expertise if applicable.
+- Include 2-3 specific platforms worked on and mention expertise in growth tool stacks if applicable.
 
 CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}

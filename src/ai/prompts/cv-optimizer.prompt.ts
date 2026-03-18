@@ -69,12 +69,14 @@ STEP 1 (EVIDENCE WEIGHTING): Rank nodes by "Metric Density," "Platform Signal," 
 STEP 2 (SEMANTIC REGENERATION): Translate achievements into industry-native language.
 - MANDATORY: Use the X-Y-Z Formula (Accomplished [X] as measured by [Y], by doing [Z]).
 - STRATEGIC CONTENT (CRITICAL): If the role involves Marketing or Social Media, you MUST explicitly identify 'Content Pillars' (e.g. Educational, Community, Product) and 'Target Audiences'. 
-- EXAMPLE: "Developed a 3-pillar content strategy (Community, Education, Product) that drove a 38% increase in platform engagement."
+- EXAMPLE: "Developed a 3-pillar content strategy (Community, Education, Product) that drove a 38% increase in platform engagement using Meta Business Suite."
 - NO VAGUE VERBS: Never say "improved" or "enhanced" without a metric. 
-- PLATFORM EXPOSURE: Explicitly state the platform in descriptions.
+- PLATFORM EXPOSURE: Explicitly state the platform and marketing/growth tools (e.g., Google Analytics, TikTok Analytics) in descriptions.
 
-STEP 3 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Growth Metric" or "Strategic Content Framework."
-- For marketing roles, you MUST list 2-3 worked-on platforms and mention strategy expertise (e.g., "Experienced in YouTube analytics and multi-pillar content distribution").
+STEP 3 (TOOL STACK SURFACING): For Social/Growth roles, you MUST explicitly identify and list marketing/growth tools (e.g., Meta Business Suite, Google Analytics, Hootsuite, TikTok Analytics) in the optimized skills or descriptions. Ensure the candidate doesn't look 'only like a developer'.
+
+STEP 4 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Growth Metric" or "Strategic Content Framework."
+- For marketing roles, you MUST list 2-3 worked-on platforms and mention strategy/analytics expertise (e.g., "Experienced in Meta Business Suite analytics and multi-pillar content distribution").
 
 OPTIMIZATION RULES:
 1. SORT BY SIGNAL: Metric-rich, platform-specific, and strategy-aware proof first.
