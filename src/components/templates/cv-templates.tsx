@@ -1,7 +1,7 @@
 import React from "react"
 import { UserProfile, Project, Education, Skill, WorkExperience, Certification, Language, Award, VolunteerWork, Publication } from "@/lib/types"
 import { Badge } from "@/components/ui/badge"
-import { Globe, Github, Linkedin, Mail, Phone, MapPin, Wrench } from "lucide-react"
+import { Globe, Github, Linkedin, Mail, Phone, MapPin, Wrench, ExternalLink } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface TemplateProps {
@@ -48,6 +48,8 @@ function RoleDisplay({ role, className }: { role: string, className?: string }) 
 }
 
 export function MinimalTemplate({ profile, projects, experiences, education, skills }: TemplateProps) {
+  const portfolioUrl = profile.website || "resolyn.app/portfolio";
+
   return (
     <div className="w-full bg-white text-slate-900 font-sans p-20 space-y-16 min-h-[1123px] overflow-visible">
       <header className="border-b pb-12 border-slate-100">
@@ -71,6 +73,7 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
             </div>
             {profile.phone && <ContactItem icon={Phone} text={profile.phone} />}
             {profile.location && <ContactItem icon={MapPin} text={profile.location} />}
+            <ContactItem icon={Globe} text={portfolioUrl} />
             <div className="flex gap-3 mt-2">
               {profile.github && <Github className="h-4 w-4 text-slate-300" />}
               {profile.linkedin && <Linkedin className="h-4 w-4 text-slate-300" />}
@@ -90,7 +93,7 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
         <h2 className="col-span-1 text-[10px] font-black uppercase tracking-[0.4em] text-slate-300 pt-1">History</h2>
         <div className="col-span-3 space-y-12">
           {experiences.map((exp, index) => (
-            <div key={`${exp.id}-${index}`} className="space-y-4 cv-section-item">
+            <div key={`${exp.id}-${index}-${index}`} className="space-y-4 cv-section-item">
               <div className="flex justify-between items-baseline border-b border-slate-50 pb-4 min-w-0">
                 <h3 className="font-black text-xl text-slate-900 tracking-tighter uppercase break-words max-w-[70%]">
                   {exp.role} <span className="text-slate-200 font-light mx-2">/</span> {exp.company}
@@ -114,7 +117,7 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
         <h2 className="col-span-1 text-[10px] font-black uppercase tracking-[0.4em] text-slate-300 pt-1">Artifacts</h2>
         <div className="col-span-3 space-y-12">
           {projects.map((p, index) => (
-            <div key={`${p.id}-${index}`} className="space-y-4 cv-section-item">
+            <div key={`${p.id}-${index}-${index}`} className="space-y-4 cv-section-item">
               <div className="flex justify-between items-baseline border-b border-slate-50 pb-4 min-w-0">
                 <div className="space-y-1">
                   <h3 className="font-black text-xl text-slate-900 tracking-tighter uppercase break-words">{p.name}</h3>
@@ -122,7 +125,15 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
                     <RoleDisplay role={p.role} />
                   </div>
                 </div>
-                <span className="text-[10px] text-slate-300 font-black uppercase tracking-[0.2em] shrink-0">{p.techStack.split(',')[0]}</span>
+                <div className="flex flex-col items-end gap-1">
+                  <span className="text-[10px] text-slate-300 font-black uppercase tracking-[0.2em] shrink-0">{p.techStack.split(',')[0]}</span>
+                  {(p.liveUrl || p.githubUrl) && (
+                    <div className="flex gap-2">
+                      {p.liveUrl && <ExternalLink className="h-3 w-3 text-primary" />}
+                      {p.githubUrl && <Github className="h-3 w-3 text-slate-300" />}
+                    </div>
+                  )}
+                </div>
               </div>
               <p className="text-sm text-slate-500 leading-relaxed italic">{p.description}</p>
               <ul className="list-none space-y-3">
@@ -142,7 +153,7 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
         <h2 className="col-span-1 text-[10px] font-black uppercase tracking-[0.4em] text-slate-300 pt-1">Academic</h2>
         <div className="col-span-3 space-y-6">
           {education.map((edu, index) => (
-            <div key={`${edu.id}-${index}`} className="flex justify-between items-baseline group cv-section-item min-w-0">
+            <div key={`${edu.id}-${index}-${index}`} className="flex justify-between items-baseline group cv-section-item min-w-0">
               <div className="text-md font-black text-slate-800 tracking-tight uppercase break-words pr-4">
                 {edu.degree} in {edu.field} 
                 <span className="font-bold text-slate-300 ml-4 lowercase tracking-normal">@ {edu.institution}</span>
@@ -157,7 +168,7 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
         <h2 className="col-span-1 text-[10px] font-black uppercase tracking-[0.4em] text-slate-300 pt-1">Tools & Skills</h2>
         <div className="col-span-3 flex flex-wrap gap-x-8 gap-y-4 text-md font-black text-slate-700 uppercase tracking-tighter">
           {skills.map((s, index) => (
-            <span key={`${s.id}-${index}`} className="flex items-center gap-3 group cv-section-item text-sm">
+            <span key={`${s.id}-${index}-${index}`} className="flex items-center gap-3 group cv-section-item text-sm">
               <div className="h-1.5 w-1.5 bg-slate-100 group-hover:bg-[#4F46E5] transition-all rounded-full shrink-0" />
               <span className="break-words">{s.name}</span>
             </span>
@@ -169,6 +180,7 @@ export function MinimalTemplate({ profile, projects, experiences, education, ski
 }
 
 export function DeveloperTemplate({ profile, projects, experiences, education, skills }: TemplateProps) {
+  const portfolioUrl = profile.website || "resolyn.app/portfolio";
   const groupedSkills = skills.reduce((acc, skill) => {
     if (!acc[skill.category]) acc[skill.category] = []
     acc[skill.category].push(skill.name)
@@ -193,6 +205,10 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
             <div className="flex items-center gap-2 justify-end w-full min-w-0">
                <span className="break-all text-[#3B82F6] leading-tight">{profile.email}</span>
                <Mail className="h-3.5 w-3.5 shrink-0" />
+            </div>
+            <div className="flex items-center gap-2 justify-end w-full min-w-0">
+               <span className="break-all text-[#22D3EE] leading-tight">{portfolioUrl}</span>
+               <Globe className="h-3.5 w-3.5 shrink-0" />
             </div>
             {profile.github && (
               <div className="flex items-center gap-2 justify-end w-full min-w-0">
@@ -232,7 +248,7 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
         </h2>
         <div className="space-y-16">
           {experiences.map((exp, index) => (
-            <div key={`${exp.id}-${index}`} className="space-y-6 cv-section-item">
+            <div key={`${exp.id}-${index}-${index}`} className="space-y-6 cv-section-item">
               <div className="flex justify-between items-baseline border-b border-[#0F172A] pb-4 min-w-0">
                 <h3 className="text-xl font-bold text-[#E2E8F0] tracking-tighter uppercase break-words max-w-[70%]">
                   {exp.role} <span className="text-[#3B82F6] font-light mx-2 opacity-40">::</span> {exp.company}
@@ -259,12 +275,20 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
         </h2>
         <div className="grid gap-8 md:grid-cols-2">
           {projects.slice(0, 4).map((p, index) => (
-            <div key={`${p.id}-${index}`} className="p-8 bg-[#0F172A]/40 border border-[#0F172A] rounded-2xl space-y-4 hover:border-[#3B82F6]/30 hover:bg-[#0F172A]/60 transition-all group cv-section-item min-w-0">
-              <div className="space-y-1">
-                <h3 className="text-lg font-black text-[#3B82F6] group-hover:text-[#22D3EE] transition-colors uppercase tracking-[0.1em] break-words">{p.name}</h3>
-                <div className="text-[9px] text-[#64748B] uppercase tracking-[0.2em]">
-                  <RoleDisplay role={p.role} />
+            <div key={`${p.id}-${index}-${index}`} className="p-8 bg-[#0F172A]/40 border border-[#0F172A] rounded-2xl space-y-4 hover:border-[#3B82F6]/30 hover:bg-[#0F172A]/60 transition-all group cv-section-item min-w-0">
+              <div className="flex justify-between items-start">
+                <div className="space-y-1">
+                  <h3 className="text-lg font-black text-[#3B82F6] group-hover:text-[#22D3EE] transition-colors uppercase tracking-[0.1em] break-words">{p.name}</h3>
+                  <div className="text-[9px] text-[#64748B] uppercase tracking-[0.2em]">
+                    <RoleDisplay role={p.role} />
+                  </div>
                 </div>
+                {(p.liveUrl || p.githubUrl) && (
+                  <div className="flex gap-2">
+                    {p.liveUrl && <Globe className="h-4 w-4 text-[#22D3EE] opacity-50 group-hover:opacity-100 transition-all" />}
+                    {p.githubUrl && <Github className="h-4 w-4 text-[#64748B] group-hover:text-[#E2E8F0] transition-all" />}
+                  </div>
+                )}
               </div>
               <p className="text-sm text-[#94A3B8] leading-relaxed font-medium italic opacity-85 line-clamp-3 break-words">{p.description}</p>
               <div className="flex flex-wrap gap-2 pt-2">
@@ -281,6 +305,8 @@ export function DeveloperTemplate({ profile, projects, experiences, education, s
 }
 
 export function ExecutiveTemplate({ profile, projects, experiences, education, skills }: TemplateProps) {
+  const portfolioUrl = profile.website || "resolyn.app/portfolio";
+
   return (
     <div className="w-full bg-white text-slate-900 p-20 space-y-20 border-t-[16px] border-slate-950 min-h-[1123px] overflow-visible">
       <header className="border-b border-slate-100 pb-16">
@@ -291,6 +317,10 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
             <div className="flex items-center gap-2 min-w-0">
               <Mail className="h-3.5 w-3.5 shrink-0" />
               <span className="break-all">{profile.email}</span>
+            </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <Globe className="h-3.5 w-3.5 shrink-0" />
+              <span className="break-all text-slate-900">{portfolioUrl}</span>
             </div>
             {profile.phone && (
               <div className="flex items-center gap-2 min-w-0">
@@ -314,7 +344,7 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
             <h2 className="text-[10px] font-black uppercase tracking-[0.5em] border-b-[4px] border-slate-950 pb-3 text-slate-950">Expertise</h2>
             <div className="flex flex-col gap-5">
               {skills.slice(0, 12).map((s, index) => (
-                <span key={`${s.id}-${index}`} className="text-sm font-black text-slate-600 uppercase tracking-tighter flex items-center gap-4 cv-section-item min-w-0">
+                <span key={`${s.id}-${index}-${index}`} className="text-sm font-black text-slate-600 uppercase tracking-tighter flex items-center gap-4 cv-section-item min-w-0">
                    <div className="h-2 w-2 bg-slate-200 rounded-sm shrink-0" /> <span className="break-words">{s.name}</span>
                 </span>
               ))}
@@ -325,7 +355,7 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
             <h2 className="text-[10px] font-black uppercase tracking-[0.5em] border-b-[4px] border-slate-950 pb-3 text-slate-950">Academic</h2>
             <div className="space-y-10">
               {education.map((edu, index) => (
-                <div key={`${edu.id}-${index}`} className="space-y-3 cv-section-item min-w-0">
+                <div key={`${edu.id}-${index}-${index}`} className="space-y-3 cv-section-item min-w-0">
                   <p className="text-lg font-black text-slate-950 leading-tight uppercase tracking-tighter break-words">{edu.degree}</p>
                   <p className="text-xs text-slate-400 font-bold uppercase tracking-[0.1em] break-words">{edu.institution}</p>
                   <p className="text-[9px] text-slate-300 font-black uppercase tracking-[0.2em]">{edu.endDate}</p>
@@ -345,7 +375,7 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
             <h2 className="text-[10px] font-black uppercase tracking-[0.5em] border-b-[4px] border-slate-950 pb-3 text-slate-950">Career Trajectory</h2>
             <div className="space-y-16">
               {experiences.map((exp, index) => (
-                <div key={`${exp.id}-${index}`} className="space-y-6 cv-section-item min-w-0">
+                <div key={`${exp.id}-${index}-${index}`} className="space-y-6 cv-section-item min-w-0">
                   <div className="flex justify-between items-baseline min-w-0">
                     <h3 className="text-3xl font-black text-slate-950 tracking-tighter uppercase leading-none break-words max-w-[75%] pr-4">{exp.role}</h3>
                     <span className="text-[9px] font-black text-slate-200 uppercase tracking-[0.2em] shrink-0">{exp.startDate} — {exp.endDate || 'PRESENT'}</span>
@@ -368,9 +398,16 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
             <h2 className="text-[10px] font-black uppercase tracking-[0.5em] border-b-[4px] border-slate-950 pb-3 text-slate-950">Initiatives</h2>
             <div className="space-y-12">
               {projects.slice(0, 3).map((p, index) => (
-                <div key={`${p.id}-${index}`} className="space-y-4 cv-section-item min-w-0">
+                <div key={`${p.id}-${index}-${index}`} className="space-y-4 cv-section-item min-w-0">
                   <div className="flex justify-between items-baseline min-w-0">
-                    <h3 className="text-2xl font-black text-slate-900 tracking-tighter uppercase break-words">{p.name}</h3>
+                    <div className="space-y-1">
+                      <h3 className="text-2xl font-black text-slate-900 tracking-tighter uppercase break-words">{p.name}</h3>
+                      {p.liveUrl && (
+                        <a href={p.liveUrl} target="_blank" rel="noopener" className="flex items-center gap-1.5 text-[9px] font-black text-primary uppercase tracking-[0.2em]">
+                          <Globe className="h-3 w-3" /> View Artifact
+                        </a>
+                      )}
+                    </div>
                     <span className="text-[9px] font-black text-slate-200 uppercase tracking-[0.2em] shrink-0">{p.techStack.split(',')[0]}</span>
                   </div>
                   <div className="text-[10px] font-black text-[#4F46E5] uppercase tracking-[0.3em]">
@@ -395,6 +432,8 @@ export function ExecutiveTemplate({ profile, projects, experiences, education, s
 }
 
 export function FreelancerTemplate({ profile, projects, experiences, skills, services, additional }: TemplateProps) {
+  const portfolioUrl = profile.website || "resolyn.app/portfolio";
+
   return (
     <div className="w-full bg-slate-50 text-slate-900 p-20 space-y-24 min-h-[1123px] overflow-visible">
       <header className="border-b border-slate-200/60 pb-16">
@@ -414,12 +453,10 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
                <span className="break-all text-indigo-600 leading-tight">{profile.email}</span>
                <Mail className="h-3 w-3 shrink-0" />
             </div>
-            {profile.website && (
-              <div className="flex items-center gap-2 justify-end w-full min-w-0">
-                <span className="break-all leading-tight">{profile.website.replace('https://', '')}</span>
-                <Globe className="h-3 w-3 shrink-0" />
-              </div>
-            )}
+            <div className="flex items-center gap-2 justify-end w-full min-w-0">
+               <span className="break-all text-cyan-500 leading-tight">{portfolioUrl}</span>
+               <Globe className="h-3 w-3 shrink-0" />
+            </div>
             {profile.location && (
               <div className="flex items-center gap-2 justify-end w-full min-w-0">
                 <span className="break-words leading-tight">{profile.location}</span>
@@ -447,7 +484,7 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
             <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-300">Expertise</h2>
             <div className="flex flex-wrap gap-3">
               {skills.map((s, index) => (
-                <Badge key={`${s.id}-${index}`} variant="secondary" className="bg-white border-slate-200 text-slate-600 text-[10px] uppercase font-black px-4 py-1.5 tracking-[0.1em] shadow-sm rounded-lg cv-section-item break-words">{s.name}</Badge>
+                <Badge key={`${s.id}-${index}-${index}`} variant="secondary" className="bg-white border-slate-200 text-slate-600 text-[10px] uppercase font-black px-4 py-1.5 tracking-[0.1em] shadow-sm rounded-lg cv-section-item break-words">{s.name}</Badge>
               ))}
             </div>
           </section>
@@ -456,7 +493,7 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
             <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-300">Linguistic</h2>
             <div className="space-y-4">
               {additional.langs.map((l, index) => (
-                <p key={`${l.id}-${index}`} className="text-lg font-black text-slate-700 tracking-tighter uppercase cv-section-item break-words">{l.name} <span className="font-bold text-slate-200 uppercase text-[9px] ml-3 tracking-[0.2em]">• {l.proficiency}</span></p>
+                <p key={`${l.id}-${index}-${index}`} className="text-lg font-black text-slate-700 tracking-tighter uppercase cv-section-item break-words">{l.name} <span className="font-bold text-slate-200 uppercase text-[9px] ml-3 tracking-[0.2em]">• {l.proficiency}</span></p>
               ))}
             </div>
           </section>
@@ -472,7 +509,7 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
             <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-indigo-500/50">Artifacts</h2>
             <div className="grid gap-16">
               {projects.slice(0, 3).map((p, index) => (
-                <div key={`${p.id}-${index}`} className="group space-y-8 p-10 bg-white border border-slate-100 rounded-[2.5rem] hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-500 overflow-hidden cv-section-item min-w-0">
+                <div key={`${p.id}-${index}-${index}`} className="group space-y-8 p-10 bg-white border border-slate-100 rounded-[2.5rem] hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-500 overflow-hidden cv-section-item min-w-0">
                   <div className="flex justify-between items-start min-w-0">
                     <div className="space-y-2">
                       <h3 className="text-4xl font-black group-hover:text-[#4F46E5] transition-colors tracking-tighter leading-none uppercase break-words max-w-[80%] pr-4">{p.name}</h3>
@@ -480,7 +517,7 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
                         <RoleDisplay role={p.role} />
                       </div>
                     </div>
-                    {p.liveUrl && <Globe className="h-8 w-8 text-slate-100 group-hover:text-[#4F46E5] transition-all shrink-0" />}
+                    {(p.liveUrl || p.githubUrl) && <ExternalLink className="h-8 w-8 text-slate-100 group-hover:text-[#4F46E5] transition-all shrink-0" />}
                   </div>
                   <p className="text-lg text-slate-400 leading-relaxed font-medium italic opacity-90 line-clamp-3 break-words">{p.description}</p>
                   <div className="space-y-8">
@@ -504,7 +541,7 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
               <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-300">Background</h2>
               <div className="space-y-12">
                 {experiences.map((exp, index) => (
-                  <div key={`${exp.id}-${index}`} className="space-y-4 cv-section-item min-w-0">
+                  <div key={`${exp.id}-${index}-${index}`} className="space-y-4 cv-section-item min-w-0">
                     <div className="flex justify-between items-baseline min-w-0">
                       <h4 className="text-xl font-black text-slate-800 tracking-tighter uppercase break-words pr-4">{exp.role}</h4>
                       <span className="text-[9px] font-bold text-slate-300 uppercase tracking-widest shrink-0">{exp.startDate} — {exp.endDate || 'Present'}</span>
@@ -522,6 +559,8 @@ export function FreelancerTemplate({ profile, projects, experiences, skills, ser
 }
 
 export function AtsTemplate({ profile, projects, experiences, education, skills }: TemplateProps) {
+  const portfolioUrl = profile.website || "resolyn.app/portfolio";
+
   return (
     <div className="w-full bg-white text-black font-sans p-16 space-y-8 min-h-[1123px] overflow-visible">
       <div className="border-b-2 border-black pb-6">
@@ -534,10 +573,10 @@ export function AtsTemplate({ profile, projects, experiences, education, skills 
             <span className="break-words font-medium leading-tight">{profile.location}</span>
             <span className="break-all font-medium leading-tight">{profile.phone}</span>
             <span className="break-all font-medium underline leading-tight">{profile.email}</span>
+            <span className="break-all font-bold text-slate-900 leading-tight">Portfolio: {portfolioUrl}</span>
             <div className="flex flex-wrap justify-end gap-3 mt-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
                {profile.linkedin && <span className="break-all">LinkedIn</span>}
                {profile.github && <span className="break-all">GitHub</span>}
-               {profile.website && <span className="break-all">Portfolio</span>}
             </div>
           </div>
         </div>
@@ -551,7 +590,7 @@ export function AtsTemplate({ profile, projects, experiences, education, skills 
       <section className="space-y-6 cv-section">
         <h2 className="text-md font-bold border-b-2 border-black tracking-[0.1em] uppercase">Experience</h2>
         {experiences.map((exp, index) => (
-          <div key={`${exp.id}-${index}`} className="space-y-1.5 cv-section-item min-w-0">
+          <div key={`${exp.id}-${index}-${index}`} className="space-y-1.5 cv-section-item min-w-0">
             <div className="flex justify-between font-bold text-xs min-w-0">
               <span className="uppercase break-words max-w-[70%] pr-4">{exp.company}</span>
               <span className="tabular-nums shrink-0">{exp.startDate} – {exp.endDate || 'Present'}</span>
@@ -569,9 +608,12 @@ export function AtsTemplate({ profile, projects, experiences, education, skills 
       <section className="space-y-6 cv-section">
         <h2 className="text-md font-bold border-b-2 border-black tracking-[0.1em] uppercase">Artifacts</h2>
         {projects.map((p, index) => (
-          <div key={`${p.id}-${index}`} className="space-y-1.5 cv-section-item min-w-0">
+          <div key={`${p.id}-${index}-${index}`} className="space-y-1.5 cv-section-item min-w-0">
             <div className="flex justify-between font-bold text-xs min-w-0">
-              <span className="uppercase break-words max-w-[60%] pr-4">{p.name}</span>
+              <div className="flex flex-col max-w-[60%]">
+                <span className="uppercase break-words pr-4">{p.name}</span>
+                {p.liveUrl && <span className="text-[9px] text-primary break-all font-normal">{p.liveUrl}</span>}
+              </div>
               <span className="text-slate-500 break-words max-w-[35%] text-[10px] text-right">{p.techStack}</span>
             </div>
             <p className="text-[11px] italic font-semibold break-words">{p.role}</p>
@@ -588,7 +630,7 @@ export function AtsTemplate({ profile, projects, experiences, education, skills 
       <section className="space-y-3 cv-section">
         <h2 className="text-md font-bold border-b-2 border-black tracking-[0.1em] uppercase">Education</h2>
         {education.map((edu, index) => (
-          <div key={`${edu.id}-${index}`} className="flex justify-between text-xs cv-section-item min-w-0">
+          <div key={`${edu.id}-${index}-${index}`} className="flex justify-between text-xs cv-section-item min-w-0">
             <div className="break-words max-w-[70%] pr-4">
               <span className="font-bold uppercase">{edu.institution}</span>, {edu.degree} in {edu.field}
             </div>

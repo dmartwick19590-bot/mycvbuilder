@@ -4,7 +4,7 @@
  * Tailors professional data to a specific Job Description and Target Role.
  * UPDATED: Integrated "Growth Operator" standard, Platform-Specific Intelligence, and Content Strategy Synthesis.
  * REFINED: Added Campaign-Level Thinking and Experimental Logic for growth roles.
- * FINALIZED: Added Audience & Niche Clarity standards for professional sector identification.
+ * FINALIZED: Added Audience & Niche Clarity standards and Social Proof Signaling.
  */
 
 import { ai } from '@/ai/genkit';
@@ -22,6 +22,8 @@ const ProjectInputSchema = z.object({
   role: z.string(),
   achievements: z.array(z.string()),
   workId: z.string().optional().nullable(),
+  liveUrl: z.string().optional().nullable(),
+  githubUrl: z.string().optional().nullable(),
 });
 
 const ExperienceInputSchema = z.object({
@@ -83,7 +85,7 @@ export type AiCvPortfolioGenerationInput = {
 /**
  * Tailors the candidate profile using a Career Knowledge Graph pipeline.
  * Optimized for "Growth Operator" performance, Platform-Specific context, and Campaign-Level thinking.
- * Explicitly identifies Audience Scale and Industry Niche.
+ * Explicitly identifies Audience Scale, Industry Niche, and Social Proof.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   let jobAnalysis = null;
@@ -163,12 +165,17 @@ STEP 5: SUMMARY ANCHORING (THE PITCH)
 - Include the primary NICHE and AUDIENCE victory (e.g. "...track record of scaling Web3 communities to 15k+ members").
 - Highlight the "Metric Bridge" and a primary "Campaign Victory".
 
+STEP 6: SOCIAL PROOF & OUTCOME SIGNALING (CRITICAL)
+- Strategists need proof. 
+- ALWAYS prioritize and surface projects that have associated links (liveUrl, githubUrl).
+- Ensure the outcome signals (the metrics) are directly tied to these proof nodes.
+
 CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}
 - Summary: ${input.summary}
 - Skills: ${input.skills.map(s => s.name).join(', ')}
 - History Nodes: ${input.experiences.map(e => `${e.role} at ${e.company} (ID: ${e.id}, Dates: ${e.startDate} - ${e.endDate || 'Present'}, Achievements: ${e.achievements?.join('; ')})`).join(' | ')}
-- Artifact Nodes: ${input.projects.map(p => `${p.name} (ID: ${p.id}, LinkedToJob: ${p.workId || 'None'}, Stack: ${p.techStack}, Achievements: ${p.achievements?.join('; ')})`).join(' | ')}
+- Artifact Nodes: ${input.projects.map(p => `${p.name} (ID: ${p.id}, LinkedToJob: ${p.workId || 'None'}, Stack: ${p.techStack}, Links: ${p.liveUrl || 'None'}, Achievements: ${p.achievements?.join('; ')})`).join(' | ')}
 
 STRICT DATA INTEGRITY:
 1. PRESERVE IDs: Return exact "id".
@@ -243,10 +250,12 @@ export async function processQueuedJob(jobId: string) {
         id: p.id,
         name: p.name,
         description: p.description,
-        techStack: p.techStack,
+        techStack: p.tech_stack,
         role: p.role,
         achievements: p.achievements || [],
-        workId: p.work_id
+        workId: p.work_id,
+        liveUrl: p.live_url,
+        githubUrl: p.github_url
       })),
       skills: (skillsRes.data || []).map(s => ({ id: s.id, name: s.name, category: s.category })),
       education: (educationRes.data || []).map(edu => ({
