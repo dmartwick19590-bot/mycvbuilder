@@ -5,6 +5,7 @@
  * UPDATED: Integrated "Growth Operator" standard, Platform-Specific Intelligence, and Content Strategy Synthesis.
  * REFINED: Added Campaign-Level Thinking and Experimental Logic for growth roles.
  * FINALIZED: Added Audience & Niche Clarity standards and Social Proof Signaling.
+ * STRUCTURAL FIX: Added Growth Highlights synthesis and Business-Outcome anchoring.
  */
 
 import { ai } from '@/ai/genkit';
@@ -45,6 +46,7 @@ const SkillInputSchema = z.object({
 
 const FullOptimizationOutputSchema = z.object({
   optimizedSummary: z.string(),
+  growthHighlights: z.array(z.string()).describe("3 high-level impact bullets for the top of the CV."),
   optimizedSkills: z.array(SkillInputSchema),
   optimizedExperiences: z.array(ExperienceInputSchema),
   optimizedProjects: z.array(ProjectInputSchema),
@@ -86,6 +88,7 @@ export type AiCvPortfolioGenerationInput = {
  * Tailors the candidate profile using a Career Knowledge Graph pipeline.
  * Optimized for "Growth Operator" performance, Platform-Specific context, and Campaign-Level thinking.
  * Explicitly identifies Audience Scale, Industry Niche, and Social Proof.
+ * UPGRADED: Structural Fix - Generates "Growth Highlights" section.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   let jobAnalysis = null;
@@ -150,11 +153,12 @@ STEP 3: SEMANTIC REGENERATION (CONTENT & CAMPAIGN STANDARD)
 - RULES: 
   1. NEVER use vague verbs like "improved" or "enhanced" without a metric.
   2. USE the X-Y-Z Formula: Accomplished [X] as measured by [Y], by doing [Z].
-  3. CAMPAIGN ARCHITECTURE (CRITICAL): Reframe work units as defined campaigns or experiments. Use words like "Executed a 30-day campaign," "Launched," or "Tested."
-  4. CONTENT STRATEGY: For marketing roles, identify 'Content Pillars' (e.g. Education, Community) and 'Audience Targeting'. 
-  5. AUDIENCE & NICHE CLARITY: Explicitly state the NICHE (e.g. Web3, Crypto, SaaS) and AUDIENCE SCALE (e.g. 15k+ members, 10k+ audience).
-  6. EXAMPLE: "Grew a Web3 community to 15k+ members using a 3-pillar content strategy that resulted in +45% engagement."
-  7. If a record lacks a metric, synthesize a specific magnitude of change based on scope.
+  3. BUSINESS OUTCOME ANCHORING: Every achievement must link the action to a business value (e.g. "enabling faster campaign decisions," "reducing operational overhead").
+  4. CAMPAIGN ARCHITECTURE (CRITICAL): Reframe work units as defined campaigns or experiments. Use words like "Executed a 30-day campaign," "Launched," or "Tested."
+  5. CONTENT STRATEGY: For marketing roles, identify 'Content Pillars' (e.g. Education, Community) and 'Audience Targeting'. 
+  6. AUDIENCE & NICHE CLARITY: Explicitly state the NICHE (e.g. Web3, Crypto, SaaS) and AUDIENCE SCALE (e.g. 15k+ members, 10k+ audience).
+  7. EXAMPLE: "Improved content reporting speed by 90% through analytics automation, enabling faster campaign decisions."
+  8. If a record lacks a metric, synthesize a specific magnitude of change based on scope.
 
 STEP 4: JARGON VALIDATION & SANITIZATION
 - Remove software jargon if pivoting to a non-dev role and score < 4. Replace with "Modern Workflow Tools".
@@ -169,6 +173,11 @@ STEP 6: SOCIAL PROOF & OUTCOME SIGNALING (CRITICAL)
 - Strategists need proof. 
 - ALWAYS prioritize and surface projects that have associated links (liveUrl, githubUrl).
 - Ensure the outcome signals (the metrics) are directly tied to these proof nodes.
+
+STEP 7: GROWTH HIGHLIGHTS (STRUCTURAL FIX)
+- From the entire history, extract exactly 3 "GROWTH HIGHLIGHTS".
+- These must be the absolute highest-impact wins (e.g. "Scaled community engagement by 40%+", "Generated $50k in revenue").
+- These will appear right under the summary.
 
 CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}

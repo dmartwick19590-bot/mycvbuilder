@@ -37,6 +37,7 @@ export const CvOptimizerInputSchema = z.object({
 
 export const CvOptimizerOutputSchema = z.object({
   optimizedSummary: z.string(),
+  growthHighlights: z.array(z.string()).describe("3 high-level impact bullets for the top of the CV."),
   optimizedSkills: z.array(SkillInputSchema),
   optimizedExperiences: z.array(ExperienceInputSchema),
   optimizedProjects: z.array(ProjectInputSchema),
@@ -68,14 +69,19 @@ STEP 1 (EVIDENCE WEIGHTING): Rank nodes by "Metric Density," "Campaign Signal," 
 
 STEP 2 (SEMANTIC REGENERATION): Translate achievements into industry-native language.
 - MANDATORY: Use the X-Y-Z Formula (Accomplished [X] as measured by [Y], by doing [Z]).
+- BUSINESS OUTCOME LINKING (CRITICAL): Every achievement must link the action to a business value (e.g. "enabling faster campaign decisions," "reducing operational overhead").
 - CAMPAIGN LOGIC (CRITICAL): If the role is marketing or growth, reframe work as defined campaigns or experiments.
 - AUDIENCE & NICHE CLARITY: Explicitly identify the NICHE (e.g. Web3, SaaS, Media) and AUDIENCE SCALE (e.g. 15k+ members).
 - STRATEGIC CONTENT: Explicitly identify 'Content Pillars' (e.g. Educational, Community) and 'Target Audiences'. 
 - NO VAGUE VERBS: Never say "improved" or "enhanced" without a metric. 
 
-STEP 3 (TOOL STACK SURFACING): For Growth roles, explicitly identify and list marketing/growth tools (e.g., Meta Business Suite, Google Analytics, Hootsuite) in the optimized skills or descriptions.
+STEP 3 (GROWTH HIGHLIGHTS SYNTHESIS):
+- Extract the top 3 most impressive wins from the entire history to populate the "growthHighlights" field.
+- These should be the absolute highest-impact metrics found in the profile.
 
-STEP 4 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Niche/Audience Victory" and "Growth Metric."
+STEP 4 (TOOL STACK SURFACING): For Growth roles, explicitly identify and list marketing/growth tools (e.g., Meta Business Suite, Google Analytics, Hootsuite) in the optimized skills or descriptions.
+
+STEP 5 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Niche/Audience Victory" and "Growth Metric."
 - Example: "Social Media Strategist with a track record of scaling Web3 communities to 15k+ members resulting in +45% engagement..."
 
 OPTIMIZATION RULES:

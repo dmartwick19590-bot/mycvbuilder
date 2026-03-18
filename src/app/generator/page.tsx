@@ -351,6 +351,7 @@ export default function GeneratorPage() {
     const displayProjects = optimizedData ? optimizedData.optimizedProjects : allProjects.filter(p => selectedProjectIds.includes(p.id))
     const displayExperiences = optimizedData ? optimizedData.optimizedExperiences : allExperiences.filter(e => selectedExperienceIds.includes(e.id))
     const displaySkills = optimizedData ? optimizedData.optimizedSkills : skills
+    const displayGrowthHighlights = optimizedData ? optimizedData.growthHighlights : []
 
     const props = {
       profile: displayProfile,
@@ -358,6 +359,7 @@ export default function GeneratorPage() {
       experiences: displayExperiences,
       education,
       skills: displaySkills,
+      growthHighlights: displayGrowthHighlights,
       additional: additionalData
     }
 
@@ -716,7 +718,7 @@ export default function GeneratorPage() {
                     <h3 className="text-lg lg:text-xl font-black tracking-tight uppercase">
                       {extracting ? "Magic Extraction..." : jobStatus === 'pending' ? "Queuing Pipeline" : "Optimizing CV for job..."}
                     </h3>
-                    <p className="text-xs lg:text-sm text-slate-500 leading-relaxed font-medium">
+                    <p className="text-xs lg:sm text-slate-500 leading-relaxed font-medium">
                       {extracting ? "Scraping Job Requirements…" : jobStatus === 'pending' ? "Initializing background worker..." : "Analyzing Career Knowledge Graph and identifying skill gaps…"}
                     </p>
                   </div>
