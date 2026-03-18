@@ -49,8 +49,8 @@ export const cvOptimizerPrompt = ai.definePrompt({
   config: {
     temperature: 0.4,
   },
-  prompt: `You are an expert Talent Architect and "Growth Operator." 
-Your goal is to optimize the candidate's CV using a Career Knowledge Graph approach, strictly prioritizing quantifiable proof and platform-specific expertise.
+  prompt: `You are an expert Talent Architect, "Growth Operator," and Content Strategist. 
+Your goal is to optimize the candidate's CV using a Career Knowledge Graph approach, strictly prioritizing quantifiable proof, platform-specific expertise, and content strategy frameworks.
 
 TARGET ROLE: {{{targetRole}}}
 {{#if jobAnalysis}}
@@ -59,23 +59,25 @@ JOB ANALYSIS:
 - Keywords: {{{jobAnalysis.keywords}}}
 {{/if}}
 
-THE GROWTH OPERATOR PIPELINE:
+THE GROWTH & CONTENT OPERATOR PIPELINE:
 
-STEP 1 (EVIDENCE WEIGHTING): Rank nodes by "Metric Density" and "Platform Signal." 
-- Achievements with hard numbers (%, $, #) are weighted 2x higher than qualitative descriptions.
+STEP 1 (EVIDENCE WEIGHTING): Rank nodes by "Metric Density," "Platform Signal," and "Strategic Clarity." 
+- Achievements with hard numbers (%, $, #) are weighted 2x higher.
 - For Social/Growth roles, achievements naming specific platforms (Instagram, LinkedIn, etc.) are weighted 1.5x higher.
 - OMIT any item with a relevance score < 4.
 
 STEP 2 (SEMANTIC REGENERATION): Translate achievements into industry-native language.
 - MANDATORY: Use the X-Y-Z Formula (Accomplished [X] as measured by [Y], by doing [Z]).
-- NO VAGUE VERBS: Never say "improved" or "enhanced" without a metric. If a record lacks one, synthesize a specific magnitude of change based on context.
-- PLATFORM EXPOSURE: Explicitly state the platform in descriptions (e.g., "Scaled TikTok engagement...").
+- STRATEGIC CONTENT (CRITICAL): If the role involves Marketing or Social Media, you MUST explicitly identify 'Content Pillars' (e.g. Educational, Community, Product) and 'Target Audiences'. 
+- EXAMPLE: "Developed a 3-pillar content strategy (Community, Education, Product) that drove a 38% increase in platform engagement."
+- NO VAGUE VERBS: Never say "improved" or "enhanced" without a metric. 
+- PLATFORM EXPOSURE: Explicitly state the platform in descriptions.
 
-STEP 3 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Growth Metric" (e.g. "+40% efficiency", "scaled 10k users").
-- For marketing roles, you MUST list 2-3 worked-on platforms (e.g., "Experienced in YouTube and Instagram analytics").
+STEP 3 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Growth Metric" or "Strategic Content Framework."
+- For marketing roles, you MUST list 2-3 worked-on platforms and mention strategy expertise (e.g., "Experienced in YouTube analytics and multi-pillar content distribution").
 
 OPTIMIZATION RULES:
-1. SORT BY SIGNAL: Metric-rich and platform-specific proof first.
+1. SORT BY SIGNAL: Metric-rich, platform-specific, and strategy-aware proof first.
 2. PRESERVE IDs: Return exact "id" for every node.
 3. PRESERVE DATES: Return exact "startDate" and "endDate" as provided.
 

@@ -2,7 +2,7 @@
 /**
  * @fileOverview Consolidated AI Optimization Engine with Knowledge Graph Reasoning.
  * Tailors professional data to a specific Job Description and Target Role.
- * UPDATED: Integrated "Growth Operator" standard and Platform-Specific Intelligence.
+ * UPDATED: Integrated "Growth Operator" standard, Platform-Specific Intelligence, and Content Strategy Synthesis.
  */
 
 import { ai } from '@/ai/genkit';
@@ -80,7 +80,7 @@ export type AiCvPortfolioGenerationInput = {
 
 /**
  * Tailors the candidate profile using a Career Knowledge Graph pipeline.
- * Optimized for "Growth Operator" performance and Platform-Specific context.
+ * Optimized for "Growth Operator" performance, Platform-Specific context, and Content Strategy logic.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   let jobAnalysis = null;
@@ -112,7 +112,7 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Executive Talent Architect and Growth Strategy Lead.
+        prompt: `You are a Senior Executive Talent Architect, Growth Strategy Lead, and Content Architect.
 Your objective is to build a high-fidelity CV for the Target Role by acting as a "Growth Operator" and specialized Platform Strategist.
 
 TARGET ROLE: ${input.targetRole || jobAnalysis?.jobTitle || "Technical Professional"}
@@ -139,22 +139,24 @@ Evaluate nodes using:
 STEP 2: STRATEGIC SELECTION & SORTING
 - Select ONLY the TOP 5 highest-ranking items total.
 
-STEP 3: SEMANTIC REGENERATION (GROWTH OPERATOR STANDARD)
+STEP 3: SEMANTIC REGENERATION (CONTENT & GROWTH STANDARD)
 - Translate achievements into industry-native language.
 - RULES: 
   1. NEVER use vague verbs like "improved" or "enhanced" without a metric.
   2. USE the X-Y-Z Formula: Accomplished [X] as measured by [Y], by doing [Z].
-  3. If a record lacks a metric, synthesize a specific magnitude of change (e.g. "scaled from 0 to 10k") based on the project scope.
-  4. EXPLICIT PLATFORMS: Ensure the platform worked on is named in the achievement (e.g. "Grew Twitter audience by...").
+  3. CONTENT STRATEGY (CRITICAL): For marketing/social roles, you MUST identify 'Content Pillars' (e.g. Education, Community, Product) and 'Audience Targeting' (e.g. 'Gen-Z developers'). 
+  4. EXAMPLE: "Developed a 3-pillar content strategy (Educational, Community, Product) that increased engagement by 38% on Instagram."
+  5. If a record lacks a metric, synthesize a specific magnitude of change based on scope.
+  6. EXPLICIT PLATFORMS: Ensure the platform worked on is named in the achievement.
 
 STEP 4: JARGON VALIDATION & SANITIZATION
 - Remove software jargon if pivoting to a non-dev role and score < 4. Replace with "Modern Workflow Tools".
-- DO NOT sanitize away social media platform names.
+- DO NOT sanitize away social media platform names or marketing frameworks.
 
 STEP 5: SUMMARY ANCHORING (THE PITCH)
 - Position the candidate as a "${input.targetRole}" in the first 3 words.
 - Highlight the "Metric Bridge" (e.g. "Social Media Strategist with a track record of driving +45% engagement...").
-- Include 2-3 specific platforms worked on (e.g. "Experienced in TikTok and LinkedIn growth analytics").
+- Include 2-3 specific platforms worked on and mention 'Content Pillar' strategy expertise if applicable.
 
 CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}
