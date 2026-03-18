@@ -4,6 +4,7 @@
  * Tailors professional data to a specific Job Description and Target Role.
  * UPDATED: Integrated "Growth Operator" standard, Platform-Specific Intelligence, and Content Strategy Synthesis.
  * REFINED: Added Campaign-Level Thinking and Experimental Logic for growth roles.
+ * FINALIZED: Added Audience & Niche Clarity standards for professional sector identification.
  */
 
 import { ai } from '@/ai/genkit';
@@ -82,6 +83,7 @@ export type AiCvPortfolioGenerationInput = {
 /**
  * Tailors the candidate profile using a Career Knowledge Graph pipeline.
  * Optimized for "Growth Operator" performance, Platform-Specific context, and Campaign-Level thinking.
+ * Explicitly identifies Audience Scale and Industry Niche.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   let jobAnalysis = null;
@@ -127,15 +129,15 @@ STEP 0: KNOWLEDGE GRAPH REASONING (PATH TRAVERSAL)
 1. START at the [Target Role] node. Identify "Domain Clusters".
 2. IDENTIFY "Platform Nodes": For Social/Growth roles, you MUST explicitly identify worked-on platforms (e.g. Instagram, TikTok, LinkedIn, YouTube).
 3. IDENTIFY "Marketing/Growth Tools": Explicitly surface tools like Meta Business Suite, Google Analytics, Hootsuite.
-4. PATH SYNTHESIS: Bridge history to target (e.g. [Backend] → [Automation] → [Campaign Systems]).
+4. IDENTIFY "Niche & Audience Nodes": Explicitly identify industry sectors (e.g. Web3, SaaS, Media) and audience scales mentioned in the logs.
+5. PATH SYNTHESIS: Bridge history to target (e.g. [Backend] → [Automation] → [Campaign Systems]).
 
 STEP 1: EVIDENCE WEIGHTING & RELEVANCE RANKING (METRIC-FIRST)
 Evaluate nodes using:
 1. METRIC DENSITY (40%): Items with hard numbers (%, $, #) get a significant multiplier.
 2. CONTEXTUAL RELEVANCE (30%): Alignment with [${input.targetRole}]. 
 3. CAMPAIGN SIGNAL: Prioritize nodes showing experimental execution, launches, or A/B testing.
-4. RECENCY (20%): Prioritize current proof.
-5. DURATION (10%): Value long-term contributions.
+4. NICHE SIGNAL: Prioritize nodes that match the target industry niche.
 - SORT the output so the strongest proof (Highest Signal / Metric-Rich) appears first.
 
 STEP 2: STRATEGIC SELECTION & SORTING
@@ -148,16 +150,18 @@ STEP 3: SEMANTIC REGENERATION (CONTENT & CAMPAIGN STANDARD)
   2. USE the X-Y-Z Formula: Accomplished [X] as measured by [Y], by doing [Z].
   3. CAMPAIGN ARCHITECTURE (CRITICAL): Reframe work units as defined campaigns or experiments. Use words like "Executed a 30-day campaign," "Launched," or "Tested."
   4. CONTENT STRATEGY: For marketing roles, identify 'Content Pillars' (e.g. Education, Community) and 'Audience Targeting'. 
-  5. EXAMPLE: "Executed a 30-day growth campaign using a 3-pillar content strategy that resulted in 8k+ new followers on Instagram."
-  6. If a record lacks a metric, synthesize a specific magnitude of change based on scope.
+  5. AUDIENCE & NICHE CLARITY: Explicitly state the NICHE (e.g. Web3, Crypto, SaaS) and AUDIENCE SCALE (e.g. 15k+ members, 10k+ audience).
+  6. EXAMPLE: "Grew a Web3 community to 15k+ members using a 3-pillar content strategy that resulted in +45% engagement."
+  7. If a record lacks a metric, synthesize a specific magnitude of change based on scope.
 
 STEP 4: JARGON VALIDATION & SANITIZATION
 - Remove software jargon if pivoting to a non-dev role and score < 4. Replace with "Modern Workflow Tools".
-- DO NOT sanitize away marketing frameworks or MarTech tools.
+- DO NOT sanitize away marketing frameworks, MarTech tools, or industry niches.
 
 STEP 5: SUMMARY ANCHORING (THE PITCH)
 - Position the candidate as a "${input.targetRole}" in the first 3 words.
-- Highlight the "Metric Bridge" and a primary "Campaign Victory" (e.g. "...track record of executing high-growth campaigns resulting in +45% engagement").
+- Include the primary NICHE and AUDIENCE victory (e.g. "...track record of scaling Web3 communities to 15k+ members").
+- Highlight the "Metric Bridge" and a primary "Campaign Victory".
 
 CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}

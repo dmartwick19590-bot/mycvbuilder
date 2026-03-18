@@ -50,7 +50,7 @@ export const cvOptimizerPrompt = ai.definePrompt({
     temperature: 0.4,
   },
   prompt: `You are an expert Talent Architect, "Growth Operator," and Campaign Strategist. 
-Your goal is to optimize the candidate's CV using a Career Knowledge Graph approach, strictly prioritizing quantifiable proof, experimental execution, and content strategy frameworks.
+Your goal is to optimize the candidate's CV using a Career Knowledge Graph approach, strictly prioritizing quantifiable proof, experimental execution, content strategy frameworks, and niche/audience clarity.
 
 TARGET ROLE: {{{targetRole}}}
 {{#if jobAnalysis}}
@@ -68,14 +68,15 @@ STEP 1 (EVIDENCE WEIGHTING): Rank nodes by "Metric Density," "Campaign Signal," 
 
 STEP 2 (SEMANTIC REGENERATION): Translate achievements into industry-native language.
 - MANDATORY: Use the X-Y-Z Formula (Accomplished [X] as measured by [Y], by doing [Z]).
-- CAMPAIGN LOGIC (CRITICAL): If the role is marketing or growth, reframe work as defined campaigns or experiments. Use phrases like "Executed a 30-day campaign," "A/B tested [X] formats," or "Launched [Y] initiative."
+- CAMPAIGN LOGIC (CRITICAL): If the role is marketing or growth, reframe work as defined campaigns or experiments.
+- AUDIENCE & NICHE CLARITY: Explicitly identify the NICHE (e.g. Web3, SaaS, Media) and AUDIENCE SCALE (e.g. 15k+ members).
 - STRATEGIC CONTENT: Explicitly identify 'Content Pillars' (e.g. Educational, Community) and 'Target Audiences'. 
 - NO VAGUE VERBS: Never say "improved" or "enhanced" without a metric. 
 
 STEP 3 (TOOL STACK SURFACING): For Growth roles, explicitly identify and list marketing/growth tools (e.g., Meta Business Suite, Google Analytics, Hootsuite) in the optimized skills or descriptions.
 
-STEP 4 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Growth Metric" and "Campaign Victory."
-- Example: "Social Media Strategist with a track record of executing 30-day growth campaigns resulting in +45% engagement..."
+STEP 4 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Niche/Audience Victory" and "Growth Metric."
+- Example: "Social Media Strategist with a track record of scaling Web3 communities to 15k+ members resulting in +45% engagement..."
 
 OPTIMIZATION RULES:
 1. SORT BY SIGNAL: Metric-rich, campaign-aware, and strategy-focused proof first.
