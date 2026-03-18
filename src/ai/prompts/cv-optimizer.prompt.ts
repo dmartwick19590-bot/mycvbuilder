@@ -49,8 +49,8 @@ export const cvOptimizerPrompt = ai.definePrompt({
   config: {
     temperature: 0.4,
   },
-  prompt: `You are an expert Talent Architect, "Growth Operator," and Content Strategist. 
-Your goal is to optimize the candidate's CV using a Career Knowledge Graph approach, strictly prioritizing quantifiable proof, platform-specific expertise, and content strategy frameworks.
+  prompt: `You are an expert Talent Architect, "Growth Operator," and Campaign Strategist. 
+Your goal is to optimize the candidate's CV using a Career Knowledge Graph approach, strictly prioritizing quantifiable proof, experimental execution, and content strategy frameworks.
 
 TARGET ROLE: {{{targetRole}}}
 {{#if jobAnalysis}}
@@ -59,27 +59,26 @@ JOB ANALYSIS:
 - Keywords: {{{jobAnalysis.keywords}}}
 {{/if}}
 
-THE GROWTH & CONTENT OPERATOR PIPELINE:
+THE GROWTH & CAMPAIGN OPERATOR PIPELINE:
 
-STEP 1 (EVIDENCE WEIGHTING): Rank nodes by "Metric Density," "Platform Signal," and "Strategic Clarity." 
+STEP 1 (EVIDENCE WEIGHTING): Rank nodes by "Metric Density," "Campaign Signal," and "Strategic Clarity." 
 - Achievements with hard numbers (%, $, #) are weighted 2x higher.
-- For Social/Growth roles, achievements naming specific platforms (Instagram, LinkedIn, etc.) are weighted 1.5x higher.
+- For Growth roles, achievements showing "Full Campaign Lifecycle" (start-to-finish execution) are weighted 1.5x higher.
 - OMIT any item with a relevance score < 4.
 
 STEP 2 (SEMANTIC REGENERATION): Translate achievements into industry-native language.
 - MANDATORY: Use the X-Y-Z Formula (Accomplished [X] as measured by [Y], by doing [Z]).
-- STRATEGIC CONTENT (CRITICAL): If the role involves Marketing or Social Media, you MUST explicitly identify 'Content Pillars' (e.g. Educational, Community, Product) and 'Target Audiences'. 
-- EXAMPLE: "Developed a 3-pillar content strategy (Community, Education, Product) that drove a 38% increase in platform engagement using Meta Business Suite."
+- CAMPAIGN LOGIC (CRITICAL): If the role is marketing or growth, reframe work as defined campaigns or experiments. Use phrases like "Executed a 30-day campaign," "A/B tested [X] formats," or "Launched [Y] initiative."
+- STRATEGIC CONTENT: Explicitly identify 'Content Pillars' (e.g. Educational, Community) and 'Target Audiences'. 
 - NO VAGUE VERBS: Never say "improved" or "enhanced" without a metric. 
-- PLATFORM EXPOSURE: Explicitly state the platform and marketing/growth tools (e.g., Google Analytics, TikTok Analytics) in descriptions.
 
-STEP 3 (TOOL STACK SURFACING): For Social/Growth roles, you MUST explicitly identify and list marketing/growth tools (e.g., Meta Business Suite, Google Analytics, Hootsuite, TikTok Analytics) in the optimized skills or descriptions. Ensure the candidate doesn't look 'only like a developer'.
+STEP 3 (TOOL STACK SURFACING): For Growth roles, explicitly identify and list marketing/growth tools (e.g., Meta Business Suite, Google Analytics, Hootsuite) in the optimized skills or descriptions.
 
-STEP 4 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Growth Metric" or "Strategic Content Framework."
-- For marketing roles, you MUST list 2-3 worked-on platforms and mention strategy/analytics expertise (e.g., "Experienced in Meta Business Suite analytics and multi-pillar content distribution").
+STEP 4 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Growth Metric" and "Campaign Victory."
+- Example: "Social Media Strategist with a track record of executing 30-day growth campaigns resulting in +45% engagement..."
 
 OPTIMIZATION RULES:
-1. SORT BY SIGNAL: Metric-rich, platform-specific, and strategy-aware proof first.
+1. SORT BY SIGNAL: Metric-rich, campaign-aware, and strategy-focused proof first.
 2. PRESERVE IDs: Return exact "id" for every node.
 3. PRESERVE DATES: Return exact "startDate" and "endDate" as provided.
 
