@@ -6,6 +6,7 @@
  * REFINED: Added Campaign-Level Thinking and Experimental Logic for growth roles.
  * FINALIZED: Added Audience & Niche Clarity standards and Social Proof Signaling.
  * STRUCTURAL FIX: Added Growth Highlights synthesis and Business-Outcome anchoring.
+ * NARRATIVE FIX: Implemented Market-Facing Expertise and Platform + Role project context.
  */
 
 import { ai } from '@/ai/genkit';
@@ -88,7 +89,7 @@ export type AiCvPortfolioGenerationInput = {
  * Tailors the candidate profile using a Career Knowledge Graph pipeline.
  * Optimized for "Growth Operator" performance, Platform-Specific context, and Campaign-Level thinking.
  * Explicitly identifies Audience Scale, Industry Niche, and Social Proof.
- * UPGRADED: Structural Fix - Generates "Growth Highlights" section.
+ * REFINED: Rewrites skills to Market-Facing Core Expertise and anchors Project Platform + Role.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   let jobAnalysis = null;
@@ -135,49 +136,35 @@ STEP 0: KNOWLEDGE GRAPH REASONING (PATH TRAVERSAL)
 2. IDENTIFY "Platform Nodes": For Social/Growth roles, you MUST explicitly identify worked-on platforms (e.g. Instagram, TikTok, LinkedIn, YouTube).
 3. IDENTIFY "Marketing/Growth Tools": Explicitly surface tools like Meta Business Suite, Google Analytics, Hootsuite.
 4. IDENTIFY "Niche & Audience Nodes": Explicitly identify industry sectors (e.g. Web3, SaaS, Media) and audience scales mentioned in the logs.
-5. PATH SYNTHESIS: Bridge history to target (e.g. [Backend] → [Automation] → [Campaign Systems]).
 
 STEP 1: EVIDENCE WEIGHTING & RELEVANCE RANKING (METRIC-FIRST)
-Evaluate nodes using:
-1. METRIC DENSITY (40%): Items with hard numbers (%, $, #) get a significant multiplier.
-2. CONTEXTUAL RELEVANCE (30%): Alignment with [${input.targetRole}]. 
-3. CAMPAIGN SIGNAL: Prioritize nodes showing experimental execution, launches, or A/B testing.
-4. NICHE SIGNAL: Prioritize nodes that match the target industry niche.
 - SORT the output so the strongest proof (Highest Signal / Metric-Rich) appears first.
 
-STEP 2: STRATEGIC SELECTION & SORTING
-- Select ONLY the TOP 5 highest-ranking items total.
+STEP 2: MARKET-FACING EXPERTISE REWRITE
+- Translate technical tags into market-facing strategic labels. 
+- EXAMPLE: "Data Analytics" -> "Content Performance Analytics", "Community" -> "Community-Led Growth".
 
 STEP 3: SEMANTIC REGENERATION (CONTENT & CAMPAIGN STANDARD)
-- Translate achievements into industry-native language.
 - RULES: 
   1. NEVER use vague verbs like "improved" or "enhanced" without a metric.
   2. USE the X-Y-Z Formula: Accomplished [X] as measured by [Y], by doing [Z].
-  3. BUSINESS OUTCOME ANCHORING: Every achievement must link the action to a business value (e.g. "enabling faster campaign decisions," "reducing operational overhead").
-  4. CAMPAIGN ARCHITECTURE (CRITICAL): Reframe work units as defined campaigns or experiments. Use words like "Executed a 30-day campaign," "Launched," or "Tested."
-  5. CONTENT STRATEGY: For marketing roles, identify 'Content Pillars' (e.g. Education, Community) and 'Audience Targeting'. 
-  6. AUDIENCE & NICHE CLARITY: Explicitly state the NICHE (e.g. Web3, Crypto, SaaS) and AUDIENCE SCALE (e.g. 15k+ members, 10k+ audience).
-  7. EXAMPLE: "Improved content reporting speed by 90% through analytics automation, enabling faster campaign decisions."
-  8. If a record lacks a metric, synthesize a specific magnitude of change based on scope.
+  3. BUSINESS OUTCOME ANCHORING: Every achievement must link the action to a business value (e.g. "enabling faster campaign decisions").
+  4. PROJECT CONTEXT (CRITICAL): Anchor projects with "Platform + Role". 
+     - Project Header: "PROJECT NAME (Platform Name)"
+     - Role Description: "Role: Growth & Analytics Strategist" (or similar specific title).
 
 STEP 4: JARGON VALIDATION & SANITIZATION
-- Remove software jargon if pivoting to a non-dev role and score < 4. Replace with "Modern Workflow Tools".
 - DO NOT sanitize away marketing frameworks, MarTech tools, or industry niches.
 
 STEP 5: SUMMARY ANCHORING (THE PITCH)
 - Position the candidate as a "${input.targetRole}" in the first 3 words.
-- Include the primary NICHE and AUDIENCE victory (e.g. "...track record of scaling Web3 communities to 15k+ members").
-- Highlight the "Metric Bridge" and a primary "Campaign Victory".
+- Include the primary NICHE and AUDIENCE victory.
 
 STEP 6: SOCIAL PROOF & OUTCOME SIGNALING (CRITICAL)
-- Strategists need proof. 
-- ALWAYS prioritize and surface projects that have associated links (liveUrl, githubUrl).
-- Ensure the outcome signals (the metrics) are directly tied to these proof nodes.
+- Strategists need proof. ALWAYS prioritize and surface projects that have associated links.
 
-STEP 7: GROWTH HIGHLIGHTS (STRUCTURAL FIX)
+STEP 7: GROWTH HIGHLIGHTS
 - From the entire history, extract exactly 3 "GROWTH HIGHLIGHTS".
-- These must be the absolute highest-impact wins (e.g. "Scaled community engagement by 40%+", "Generated $50k in revenue").
-- These will appear right under the summary.
 
 CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}
@@ -188,8 +175,7 @@ CANDIDATE BASELINE GRAPH:
 
 STRICT DATA INTEGRITY:
 1. PRESERVE IDs: Return exact "id".
-2. PRESERVE DATES: Return exact "startDate" and "endDate".
-3. SORT BY SIGNAL: Output must be in descending order of weighted relevance score.`,
+2. PRESERVE DATES: Return exact "startDate" and "endDate".`,
         output: { schema: FullOptimizationOutputSchema },
       });
 

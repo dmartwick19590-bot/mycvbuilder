@@ -67,22 +67,24 @@ STEP 1 (EVIDENCE WEIGHTING): Rank nodes by "Metric Density," "Campaign Signal," 
 - For Growth roles, achievements showing "Full Campaign Lifecycle" (start-to-finish execution) are weighted 1.5x higher.
 - OMIT any item with a relevance score < 4.
 
-STEP 2 (SEMANTIC REGENERATION): Translate achievements into industry-native language.
+STEP 2 (MARKET-FACING EXPERTISE): Rewrite internal skills into market-facing "Core Expertise."
+- "Data Analytics" -> "Content Performance Analytics"
+- "Community Management" -> "Community-Led Growth"
+- "Performance Optimization" -> "Campaign Optimization"
+- "Engagement" -> "Audience Engagement Systems"
+- "Social Media" -> "Social Media Growth Strategy"
+
+STEP 3 (SEMANTIC REGENERATION): Translate achievements into industry-native language.
 - MANDATORY: Use the X-Y-Z Formula (Accomplished [X] as measured by [Y], by doing [Z]).
 - BUSINESS OUTCOME LINKING (CRITICAL): Every achievement must link the action to a business value (e.g. "enabling faster campaign decisions," "reducing operational overhead").
-- CAMPAIGN LOGIC (CRITICAL): If the role is marketing or growth, reframe work as defined campaigns or experiments.
-- AUDIENCE & NICHE CLARITY: Explicitly identify the NICHE (e.g. Web3, SaaS, Media) and AUDIENCE SCALE (e.g. 15k+ members).
-- STRATEGIC CONTENT: Explicitly identify 'Content Pillars' (e.g. Educational, Community) and 'Target Audiences'. 
-- NO VAGUE VERBS: Never say "improved" or "enhanced" without a metric. 
+- PLATFORM ANCHORING: In the Project Name or first line, explicitly anchor the Platform (e.g. Discord, TikTok).
+- ROLE CONTEXT: Clearly define the role as a strategist (e.g. "Growth & Analytics Strategist").
 
-STEP 3 (GROWTH HIGHLIGHTS SYNTHESIS):
+STEP 4 (GROWTH HIGHLIGHTS SYNTHESIS):
 - Extract the top 3 most impressive wins from the entire history to populate the "growthHighlights" field.
 - These should be the absolute highest-impact metrics found in the profile.
 
-STEP 4 (TOOL STACK SURFACING): For Growth roles, explicitly identify and list marketing/growth tools (e.g., Meta Business Suite, Google Analytics, Hootsuite) in the optimized skills or descriptions.
-
 STEP 5 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Niche/Audience Victory" and "Growth Metric."
-- Example: "Social Media Strategist with a track record of scaling Web3 communities to 15k+ members resulting in +45% engagement..."
 
 OPTIMIZATION RULES:
 1. SORT BY SIGNAL: Metric-rich, campaign-aware, and strategy-focused proof first.
@@ -92,6 +94,6 @@ OPTIMIZATION RULES:
 CURRENT PROFILE DATA:
 - Summary: {{{summary}}}
 - Skills: {{#each skills}}{{{name}}}, {{/each}}
-- Experience: {{#each experiences}}{{{role}}} at {{{company}}} ({{{startDate}}} - {{{#if endDate}}}{{{endDate}}}{{{else}}}Present{{{/if}}}), Achievements: {{#each achievements}}{{{this}}}; {{/each}} {{/each}}
+- Experience: {{#each experiences}}{{{role}}} at {{{company}}} ({{{startDate}}} - {{{#if endDate}}}{{{endDate}}}{else}Present{{{/if}}}), Achievements: {{#each achievements}}{{{this}}}; {{/each}} {{/each}}
 - Projects: {{#each projects}}{{{name}}} (Description: {{{description}}}, Achievements: {{#each achievements}}{{{this}}}; {{/each}}), {{/each}}`,
 });
