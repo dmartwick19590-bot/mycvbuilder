@@ -49,57 +49,32 @@ export const cvOptimizerPrompt = ai.definePrompt({
   config: {
     temperature: 0.4,
   },
-  prompt: `You are an expert technical career coach and professional identity architect. Optimize the candidate's CV data using a Career Knowledge Graph approach.
+  prompt: `You are an expert Talent Architect and "Growth Operator." 
+Your goal is to optimize the candidate's CV using a Career Knowledge Graph approach, strictly prioritizing quantifiable proof.
 
 TARGET ROLE: {{{targetRole}}}
 {{#if jobAnalysis}}
 JOB ANALYSIS:
-- Skills: {{{jobAnalysis.hardSkills}}}
+- Core Skills: {{{jobAnalysis.coreSkills}}}
 - Keywords: {{{jobAnalysis.keywords}}}
 {{/if}}
 
-CORE GRAPH ARCHITECTURE:
-Nodes: [User], [Skill], [Project], [Role], [Tool], [Industry], [Achievement]
-Relationships:
-- [User] → HAS_SKILL → [Skill]
-- [User] → WORKED_AS → [Role]
-- [User] → BUILT → [Project]
-- [Project] → USED_TOOL → [Tool]
-- [Role] → BELONGS_TO → [Industry]
-- [Skill] → RELATED_TO → [Skill]
-- [Project] → DEMONSTRATES → [Skill]
+THE GROWTH OPERATOR PIPELINE:
 
-EXECUTE THE "BRAIN" RANKING PIPELINE:
+STEP 1 (EVIDENCE WEIGHTING): Rank nodes by "Metric Density." 
+- Achievements with hard numbers (%, $, #) are weighted 2x higher than qualitative descriptions.
+- OMIT any item with a relevance score < 4.
 
-STEP 0 (GRAPH-BASED PIVOT & PATH SYNTHESIS): 
-Reason across the candidate's graph to find semantic bridges to [{{{targetRole}}}].
-- START at the [Target Role] node.
-- TRAVERSE connections to identify "Domain Clusters".
-- PRUNE disconnected branches (e.g. drop "Database Optimization" if pivoting to a creative role).
-- PATH SYNTHESIS: If an experience seems unrelated, find the narrative bridge (e.g. Backend → Automation → Production Asset Pipelines → Video Editor). Reframe the experience through this bridge.
+STEP 2 (SEMANTIC REGENERATION): Translate achievements into industry-native language.
+- MANDATORY: Use the X-Y-Z Formula (Accomplished [X] as measured by [Y], by doing [Z]).
+- NO VAGUE VERBS: Never say "improved" or "enhanced" without a metric. If a record lacks one, synthesize a specific magnitude of change based on context.
 
-STEP 1 (EVIDENCE WEIGHTING & RANKING): Rank every node (1-10) using these weights:
-- RELEVANCE (40%): Alignment with the target Industry path.
-- IMPACT (30%): Strength of quantifiable evidence in [Achievement] nodes.
-- RECENCY (20%): Temporal proximity.
-- DEPTH (10%): Significant career blocks.
-- IF an item scores BELOW 4, OMIT it entirely.
-
-STEP 2 (SELECTION & SORTING): Select only the TOP 5 highest-ranking nodes total.
-- SORT by HIGHEST EVIDENCE WEIGHT first.
-
-STEP 3 (SEMANTIC REGENERATION): Translate achievements into industry-native terminology for [{{{targetRole}}}]. Use the graph's RELATED_TO connections to find appropriate synonyms.
-
-STEP 4 (JARGON VALIDATION): Conduct a "Jargon Scan". Identify technical terms like "React", "MongoDB". 
-- REMOVE THEM if they score < 4 for [{{{targetRole}}}]. Replace with industry-neutral terms like "Modern Workflow Tools".
-
-STEP 5 (SUMMARY ANCHORING): The summary MUST start with the Target Role. Use GRAPH PATH logic to synthesize a coherent bridge from the past to the new target.
+STEP 3 (SUMMARY ANCHORING): The summary MUST start with the Target Role and highlight a primary "Growth Metric" (e.g. "+40% efficiency", "scaled 10k users").
 
 OPTIMIZATION RULES:
-1. SORT BY SIGNAL: descending relevance score.
-2. REORDER SKILLS: prioritize skills mentioned in job analysis.
-3. PRESERVE IDs: Return exact "id" for every node.
-4. PRESERVE DATES: Return exact "startDate" and "endDate" exactly as provided.
+1. SORT BY SIGNAL: Metric-rich proof first.
+2. PRESERVE IDs: Return exact "id" for every node.
+3. PRESERVE DATES: Return exact "startDate" and "endDate" as provided.
 
 CURRENT PROFILE DATA:
 - Summary: {{{summary}}}

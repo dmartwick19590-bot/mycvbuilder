@@ -2,11 +2,7 @@
 /**
  * @fileOverview Consolidated AI Optimization Engine with Knowledge Graph Reasoning.
  * Tailors professional data to a specific Job Description and Target Role.
- * Follows a 7-Step Architecture: Graph Reasoning -> Keyword Extraction -> Skill Matching -> Experience Ranking -> CV Regeneration -> Summary Anchoring -> Style-Tone Alignment.
- * UPDATED: Integrated Core Graph Architecture (User, Skill, Project, Role, Tool, Industry, Achievement).
- * UPDATED: Added relational path traversal logic (HAS_SKILL, WORKED_AS, BUILT, DEMONSTRATES).
- * UPDATED: Added Skill Gap Detection and Bridge Project Recommendations.
- * UPDATED: Integrated Supabase Skill Relations into Graph Reasoning.
+ * UPDATED: Integrated "Growth Operator" standard. Prioritizes hard metrics and quantifiable impact.
  */
 
 import { ai } from '@/ai/genkit';
@@ -84,7 +80,7 @@ export type AiCvPortfolioGenerationInput = {
 
 /**
  * Tailors the candidate profile using a Career Knowledge Graph pipeline.
- * Explicitly optimized for Cross-Entity Signal Synthesis and Semantic Domain Translation.
+ * Optimized for "Growth Operator" performance: Metric-first, results-oriented synthesis.
  */
 export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInput) {
   let jobAnalysis = null;
@@ -116,71 +112,45 @@ export async function aiCvPortfolioGeneration(input: AiCvPortfolioGenerationInpu
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `You are a Senior Executive Talent Architect and Career Knowledge Graph Engine.
-Your objective is to reason across the Candidate's professional nodes to build a high-fidelity artifact for the Target Role.
+        prompt: `You are a Senior Executive Talent Architect and Growth Strategy Lead.
+Your objective is to build a high-fidelity CV for the Target Role by acting as a "Growth Operator."
 
 TARGET ROLE: ${input.targetRole || jobAnalysis?.jobTitle || "Technical Professional"}
 JOB DESCRIPTION: 
 ${input.jobDescription || "Standard high-performance role."}
 
-CORE GRAPH ARCHITECTURE:
-Nodes: [User], [Skill], [Project], [Role], [Tool], [Industry], [Achievement]
-Relationships:
-- [User] → HAS_SKILL → [Skill]
-- [User] → WORKED_AS → [Role]
-- [User] → BUILT → [Project]
-- [Project] → USED_TOOL → [Tool]
-- [Role] → BELONGS_TO → [Industry]
-- [Skill] → RELATED_TO → [Skill]
-- [Project] → DEMONSTRATES → [Skill]
-
 GLOBAL SKILL RELATIONS DATA:
 ${input.skillRelations.map(r => `- ${r.skill_a} is ${r.relation_type} to ${r.skill_b}`).join('\n')}
 
 STEP 0: KNOWLEDGE GRAPH REASONING (PATH TRAVERSAL)
-1. START at the [Target Role] node.
-2. TRAVERSE CONNECTIONS: Identify how specific Projects BUILT by the user provide "Artifact Proof" for the Target Role.
-3. CLUSTER ANALYSIS: Identify "Domain Nodes" (e.g., if a Project USED_TOOL "Premiere" and is linked to a "Content" role, anchor this as a "Video Production" cluster).
-4. PATH SYNTHESIS (THE NARRATIVE BRIDGE): When pivoting industries (e.g. Backend Dev → Video Editor), find the shortest logical path between history and target.
-   Example: [Backend Developer] → [Automation] → [Process Optimization] → [Production Pipeline Efficiency] → [Video Editor].
-5. INFER IMPLICIT NODES: If a cluster DEMONSTRATES a high-level skill (e.g. "Scalability") not explicitly listed, you are authorized to inject it into the 'optimizedSummary'.
+1. START at the [Target Role] node. Identify "Domain Clusters" (e.g. Video Production, Social Growth).
+2. PATH SYNTHESIS: Bridge history to target (e.g. [Backend] → [Automation] → [Asset Pipelines] → [Video Editor]).
 
-GRAPH-BASED PIVOT LOGIC (BRANCH PRUNING):
-1. SELECT nodes on active paths connected to [${input.targetRole}].
-2. RELEVANCE THRESHOLD: Use a 1-10 scoring system for every node.
-3. PRUNE DISCONNECTED BRANCHES: If a node scores BELOW 4 in relevance to the target path, OMIT IT entirely.
-   - HYBRID EXCEPTION: Retain isolated tools (e.g. Python) ONLY if they bridge to the target (e.g. "Python for workflow automation").
-
-STEP 1: EVIDENCE WEIGHTING & RELEVANCE RANKING
+STEP 1: EVIDENCE WEIGHTING & RELEVANCE RANKING (METRIC-FIRST)
 Evaluate nodes using:
-1. CONTEXTUAL RELEVANCE (40%): Alignment with [${input.targetRole}].
-2. IMPACT STRENGTH (30%): Quality of metrics in [Achievement] nodes.
+1. METRIC DENSITY (40%): Items with hard numbers (%, $, #) get a significant multiplier.
+2. CONTEXTUAL RELEVANCE (30%): Alignment with [${input.targetRole}].
 3. RECENCY (20%): Prioritize current proof.
-4. DURATION & DEPTH (10%): Value long-term contributions.
-- SORT the output so the strongest proof (Highest Signal) appears first.
+4. DURATION (10%): Value long-term contributions.
+- SORT the output so the strongest proof (Highest Signal / Metric-Rich) appears first.
 
 STEP 2: STRATEGIC SELECTION & SORTING
-- Select ONLY the TOP 5 highest-ranking items total across Projects and Experiences. 
-- SMART HIGHLIGHTING: Ensure selected Projects are those that explicitly DEMONSTRATE skills required by the [Target Role].
+- Select ONLY the TOP 5 highest-ranking items total.
 
-STEP 3: SEMANTIC REGENERATION (REFINEMENT)
-- Translate achievements into the industry-native language of [${input.targetRole}]. 
-- Example: "Optimized database" (Dev Industry) → "Streamlined asset metadata indexing" (Media Industry).
+STEP 3: SEMANTIC REGENERATION (GROWTH OPERATOR STANDARD)
+- Translate achievements into industry-native language.
+- RULES: 
+  1. NEVER use vague verbs like "improved" or "enhanced" without a metric.
+  2. USE the X-Y-Z Formula: Accomplished [X] as measured by [Y], by doing [Z].
+  3. If a record lacks a metric, synthesize a specific magnitude of change (e.g. "scaled from 0 to 10k") based on the project scope.
+  4. Focus on ROI, Growth, and Efficiency.
 
 STEP 4: JARGON VALIDATION & SANITIZATION
 - Remove software jargon if pivoting to a non-dev role and score < 4. Replace with "Modern Workflow Tools".
 
-STEP 5: SUMMARY ANCHORING
-- Position the candidate as a "${input.targetRole}" in the first 3 words. Use the GRAPH PATH logic to bridge the previous identity to the new one.
-
-STEP 6: VERBAL PERSONA ALIGNMENT
-- Adjust vocabulary based on the Visual Style: [${input.style || "Developer"}]
-- Executive: Strategic, ROI-focused. Freelancer: High-energy, delivery-focused.
-
-STEP 7: INTELLIGENCE LAYER (GAP DETECTION & RECOMMENDATIONS)
-1. SKILL GAP DETECTION: Compare the candidate graph to the [Target Role] requirements. Identify missing high-priority keywords.
-2. CAREER PATH SUGGESTIONS: Identify the next logical professional step after mastering the [Target Role].
-3. BRIDGE PROJECTS: Suggest 3 specific projects the user can build to prove mastery of the "Missing Keywords".
+STEP 5: SUMMARY ANCHORING (THE PITCH)
+- Position the candidate as a "${input.targetRole}" in the first 3 words.
+- Highlight the "Metric Bridge" (e.g. "Social Media Strategist with a track record of driving +45% engagement...").
 
 CANDIDATE BASELINE GRAPH:
 - Current Title: ${input.userRole}
@@ -188,13 +158,11 @@ CANDIDATE BASELINE GRAPH:
 - Skills: ${input.skills.map(s => s.name).join(', ')}
 - History Nodes: ${input.experiences.map(e => `${e.role} at ${e.company} (ID: ${e.id}, Dates: ${e.startDate} - ${e.endDate || 'Present'}, Achievements: ${e.achievements?.join('; ')})`).join(' | ')}
 - Artifact Nodes: ${input.projects.map(p => `${p.name} (ID: ${p.id}, LinkedToJob: ${p.workId || 'None'}, Stack: ${p.techStack}, Achievements: ${p.achievements?.join('; ')})`).join(' | ')}
-- Education: ${input.education.map(edu => `${edu.degree} from ${edu.institution} (${edu.endDate})`).join(' | ')}
 
 STRICT DATA INTEGRITY:
 1. PRESERVE IDs: Return exact "id".
-2. PRESERVE DATES: Return exact "startDate" and "endDate" exactly as provided.
-3. PRESERVE NAMES: Return exact "company" and "role" names.
-4. SORT BY SIGNAL: Output must be in descending order of weighted relevance score.`,
+2. PRESERVE DATES: Return exact "startDate" and "endDate".
+3. SORT BY SIGNAL: Output must be in descending order of weighted relevance score.`,
         output: { schema: FullOptimizationOutputSchema },
       });
 
@@ -215,7 +183,6 @@ STRICT DATA INTEGRITY:
 
 /**
  * Worker for background tailoring jobs.
- * Updated to enrich data with Knowledge Graph relationships.
  */
 export async function processQueuedJob(jobId: string) {
   const supabase = await createClient();
@@ -240,13 +207,12 @@ export async function processQueuedJob(jobId: string) {
       supabase.from('projects').select('*').eq('user_id', userId).in('id', minimalPayload.selectedProjectIds || []).limit(10),
       supabase.from('skills').select('*').eq('user_id', userId),
       supabase.from('education').select('*').eq('user_id', userId),
-      supabase.from('skill_relations').select('*') // GLOBAL GRAPH DATA
+      supabase.from('skill_relations').select('*')
     ]);
 
     const profile = profileRes.data;
     if (!profile) throw new Error("Profile record not found for user.");
 
-    // Knowledge Graph Mapping: Associate Projects with their Experiences for the AI
     const aiInput: AiCvPortfolioGenerationInput = {
       userName: profile.name || "Candidate",
       userRole: profile.title || "",
@@ -269,7 +235,7 @@ export async function processQueuedJob(jobId: string) {
         techStack: p.tech_stack,
         role: p.role,
         achievements: p.achievements || [],
-        workId: p.work_id // THE GRAPH LINK
+        workId: p.work_id
       })),
       skills: (skillsRes.data || []).map(s => ({ id: s.id, name: s.name, category: s.category })),
       education: (educationRes.data || []).map(edu => ({

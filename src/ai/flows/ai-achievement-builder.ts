@@ -1,6 +1,7 @@
 'use server';
 /**
  * @fileOverview Individual Experience Achievement AI agent.
+ * UPDATED: Enforces "Growth Operator" standards with mandatory metrics and X-Y-Z formula.
  */
 
 import { ai } from '@/ai/genkit';
@@ -38,7 +39,8 @@ export async function buildAchievements(input: AchievementBuilderInput, options:
     async (modelId) => {
       const { output, response } = await ai.generate({
         model: `googleai/${modelId}`,
-        prompt: `Generate 3 high-impact CV achievements for this role using the X-Y-Z formula: Accomplished [X] as measured by [Y], by doing [Z].
+        prompt: `You are a World-Class Growth Operator and Talent Architect.
+Generate 3 high-impact CV achievements for this role using the strict X-Y-Z formula: Accomplished [X] as measured by [Y], by doing [Z].
 
 ROLE SUMMARY:
 ${input.rawWorkDescription}
@@ -47,19 +49,17 @@ ${input.responsibilities ? `CORE RESPONSIBILITIES:\n${input.responsibilities}` :
 ${input.technologies?.length ? `TOOLS & TECH STACK: ${input.technologies.join(', ')}` : ''}
 ${input.internalProjects ? `INTERNAL KEY PROJECTS:\n${input.internalProjects}` : ''}
 
-${input.metrics ? `STRATEGIC IMPACT METRICS:
+${input.metrics ? `STRATEGIC IMPACT METRICS (CRITICAL PROOF):
 - Users Impacted: ${input.metrics.usersImpacted || 'N/A'}
 - Revenue Generated: ${input.metrics.revenueGenerated || 'N/A'}
 - Performance Improvements: ${input.metrics.performanceImprovement || 'N/A'}
 - Community Size: ${input.metrics.communitySize || 'N/A'}` : ''}
 
-${input.existingBulletPoints?.length ? `REFINEMENT TARGETS (Transform these into X-Y-Z statements):\n- ${input.existingBulletPoints.join('\n- ')}` : ''}
-
 RULES:
-1. Use strong action verbs.
-2. Focus on quantifiable results and business impact.
-3. Inject the provided technologies and metrics naturally into the achievements.
-4. Be concise and professional.`,
+1. NO VAGUE VERBS: Never say "improved" or "enhanced" without a hard number (%, $, #).
+2. GROWTH-FIRST: Prioritize results that show business impact, scale, or efficiency.
+3. INFER SCALE: If metrics are missing but the role implies scale, synthesize a conservative magnitude statement (e.g. "Scaled operations from local to regional").
+4. X-Y-Z ONLY: Every achievement must follow the formula.`,
         output: { schema: AchievementBuilderOutputSchema },
       });
       
@@ -101,12 +101,6 @@ export async function processAchievementRefinementJob(jobId: string) {
     
     if (!exp) throw new Error("Experience not found.");
 
-    // 1. ENTITY CACHE CHECK
-    if (!forceRegenerate && exp.achievements?.length > 0 && exp.ai_generated_at) {
-      await supabase.from('ai_jobs').update({ status: 'completed', result: { achievementStatements: exp.achievements, cached: true } }).eq('id', jobId);
-      return { success: true };
-    }
-
     const context = `Company: ${exp.company}\nRole: ${exp.role}\nDescription: ${exp.description?.substring(0, 800)}`;
     
     const result = await buildAchievements({
@@ -119,11 +113,10 @@ export async function processAchievementRefinementJob(jobId: string) {
         usersImpacted: exp.users_impacted,
         revenueGenerated: exp.revenue_generated,
         communitySize: exp.community_size,
-        performanceImprovement: exp.performance_improvement
+        performance_improvement: exp.performance_improvement
       }
     }, { jobId, forceRegenerate, experienceId });
 
-    // 2. PERSIST
     await supabase
       .from('work_experience')
       .update({ 
@@ -132,7 +125,6 @@ export async function processAchievementRefinementJob(jobId: string) {
       })
       .eq('id', experienceId);
 
-    // 3. FINISH
     await supabase.from('ai_jobs').update({ status: 'completed', result }).eq('id', jobId);
 
     return { success: true };
