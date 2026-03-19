@@ -53,7 +53,8 @@ import {
   Trophy,
   BarChart,
   Maximize2,
-  Minimize2
+  Minimize2,
+  FileText
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -81,6 +82,7 @@ export default function LogsPage() {
   
   // Structured State
   const [content, setContent] = useState("")
+  const [aiSummary, setAiSummary] = useState("")
   const [impact, setImpact] = useState("")
   const [workType, setWorkType] = useState<string>("Feature")
   const [effort, setEffort] = useState<string>("Deep Work")
@@ -126,6 +128,7 @@ export default function LogsPage() {
       try {
         const draft = JSON.parse(savedDraft)
         setContent(draft.content || "")
+        setAiSummary(draft.aiSummary || "")
         setImpact(draft.impact || "")
         setWorkType(draft.workType || "Feature")
         setEffort(draft.effort || "Deep Work")
@@ -142,10 +145,10 @@ export default function LogsPage() {
 
   useEffect(() => {
     const draft = {
-      content, impact, workType, effort, isPortfolioWorthy, projectId, skills, githubUrl, liveUrl
+      content, aiSummary, impact, workType, effort, isPortfolioWorthy, projectId, skills, githubUrl, liveUrl
     }
     localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
-  }, [content, impact, workType, effort, isPortfolioWorthy, projectId, skills, githubUrl, liveUrl])
+  }, [content, aiSummary, impact, workType, effort, isPortfolioWorthy, projectId, skills, githubUrl, liveUrl])
 
   // --- TIMELINE INTELLIGENCE ---
   const timelineData = useMemo(() => {
@@ -197,25 +200,28 @@ export default function LogsPage() {
 
   const signalStrength = useMemo(() => {
     let score = 0;
-    if (content.length > 20) score += 20;
+    if (content.length > 20) score += 15;
+    if (aiSummary.length > 10) score += 15;
     if (impact.length > 15) score += 25;
     if (skills.length > 0) score += 15;
     if (projectId !== "none") score += 10;
-    if (githubUrl || liveUrl) score += 15;
-    if (isPortfolioWorthy) score += 15;
+    if (githubUrl || liveUrl) score += 10;
+    if (isPortfolioWorthy) score += 10;
     return Math.min(score, 100);
-  }, [content, impact, skills, projectId, githubUrl, liveUrl, isPortfolioWorthy]);
+  }, [content, aiSummary, impact, skills, projectId, githubUrl, liveUrl, isPortfolioWorthy]);
 
   const calculateRelevanceScore = (log: WorkLog) => {
     const lines = log.content.split('\n');
     const impactStr = lines.find(l => l.startsWith('IMPACT:'))?.replace('IMPACT: ', '');
     const visibility = lines.find(l => l.startsWith('VISIBILITY:'))?.replace('VISIBILITY: ', '');
+    const summary = lines.find(l => l.startsWith('SUMMARY:'))?.replace('SUMMARY: ', '');
     
     let score = 2;
     if (impactStr && impactStr.length > 10) score += 3;
-    if (log.technologies && log.technologies.length > 0) score += 2;
+    if (summary && summary.length > 10) score += 2;
+    if (log.technologies && log.technologies.length > 0) score += 1;
     if (log.projectId) score += 1;
-    if (visibility === 'PORTFOLIO') score += 2;
+    if (visibility === 'PORTFOLIO') score += 1;
     
     return Math.min(score, 10).toFixed(1);
   };
@@ -277,6 +283,24 @@ export default function LogsPage() {
     }
   }
 
+  const handleSummarize = async () => {
+    if (!content.trim() || enhancing) return
+    setEnhancing(true)
+    try {
+      const result = await enhanceLog({
+        rawLog: content,
+        impact: impact,
+        workType: workType
+      })
+      setAiSummary(result.enhancedLog)
+      toast({ title: "Executive Summary Generated" })
+    } catch (error: any) {
+      toast({ title: "Summary failed", variant: "destructive", description: error.message })
+    } finally {
+      setEnhancing(false)
+    }
+  }
+
   const handleExtractInsights = async () => {
     if (!content.trim() || extracting) return
     
@@ -284,7 +308,7 @@ export default function LogsPage() {
     try {
       const result = await extractSignals({ rawLog: content })
       
-      setContent(result.refinedActivity)
+      setAiSummary(result.refinedActivity)
       if (result.impact) setImpact(result.impact)
       if (result.skills.length > 0) {
         const newSkills = Array.from(new Set([...skills, ...result.skills]))
@@ -345,6 +369,7 @@ export default function LogsPage() {
 
     try {
       const structuredPayload = [
+        `SUMMARY: ${aiSummary}`,
         `ACTIVITY: ${content}`,
         `IMPACT: ${impact}`,
         `TYPE: ${workType}`,
@@ -363,6 +388,7 @@ export default function LogsPage() {
       // Clear Draft
       localStorage.removeItem(DRAFT_KEY)
       setContent("")
+      setAiSummary("")
       setImpact("")
       setWorkType("Feature")
       setEffort("Deep Work")
@@ -592,14 +618,14 @@ export default function LogsPage() {
               </div>
             </CardHeader>
             
-            <CardContent className="p-8 space-y-10">
+            <CardContent className="p-8 space-y-8">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Layer 1: The Activity</Label>
+                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Layer 1: Raw Activity Notes</Label>
                     <Tooltip>
                       <TooltipTrigger asChild><Info className="h-3.5 w-3.5 text-slate-300 cursor-help" /></TooltipTrigger>
-                      <TooltipContent><p className="max-w-xs">Describe what you built, improved, or learned today… (Example: Increased engagement by 25% through content optimization)</p></TooltipContent>
+                      <TooltipContent><p className="max-w-xs">Describe what you built, improved, or learned today… (Example: Worked on the API retry logic to fix intermittent failures)</p></TooltipContent>
                     </Tooltip>
                   </div>
                   <div className="flex gap-2">
@@ -617,7 +643,7 @@ export default function LogsPage() {
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Uses AI to identify skills, impact, and category from your raw notes.</p>
+                        <p>Uses AI to analyze your notes and auto-fill the summary, impact, and skills.</p>
                       </TooltipContent>
                     </Tooltip>
                     <Tooltip>
@@ -630,21 +656,52 @@ export default function LogsPage() {
                           className="h-7 px-3 bg-primary/5 text-primary font-black uppercase text-[9px] tracking-widest hover:bg-primary/10 transition-all group"
                         >
                           {enhancing ? <Loader2 className="h-3 w-3 animate-spin mr-1.5" /> : <Stars className="h-3 w-3 mr-1.5 text-primary group-hover:scale-110 transition-transform" />}
-                          {enhancing ? "Enhancing..." : "✨ Enhance Log"}
+                          {enhancing ? "Enhancing..." : "✨ Enhance Notes"}
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Uses AI to rewrite raw notes into professional, high-impact statements. (Press Cmd+Enter to archive)</p>
+                        <p>Rewrites raw notes into professional statements.</p>
                       </TooltipContent>
                     </Tooltip>
                   </div>
                 </div>
                 <Textarea 
-                  placeholder="Describe what you built, improved, or learned today… (Example: Increased engagement by 25% through content optimization)"
+                  placeholder="What did you work on? (e.g. Worked on the API retry logic to fix intermittent failures)"
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   onKeyDown={handleKeyboardSave}
-                  className="min-h-[100px] bg-slate-50/50 border-slate-200 text-lg leading-relaxed focus:ring-primary/20 rounded-2xl"
+                  className="min-h-[100px] bg-slate-50/50 border-slate-200 text-md leading-relaxed focus:ring-primary/20 rounded-2xl"
+                />
+              </div>
+
+              {/* AI-GENERATED SUMMARY LINE (CRITICAL) */}
+              <div className="space-y-4 p-6 rounded-3xl bg-primary/5 border border-primary/10 shadow-sm transition-all hover:bg-primary/10">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                      <FileText className="h-3.5 w-3.5" /> AI Executive Summary (Scan-First Title)
+                    </Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild><Info className="h-3.5 w-3.5 text-primary/30 cursor-help" /></TooltipTrigger>
+                      <TooltipContent><p className="max-w-xs">This 1-line summary becomes the main visible text in your journal history.</p></TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={handleSummarize}
+                    disabled={!content.trim() || enhancing}
+                    className="h-6 px-2 text-[8px] font-black uppercase text-primary hover:bg-primary/10"
+                  >
+                    {enhancing ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Sparkles className="h-3 w-3 mr-1" />}
+                    ✨ Summarize
+                  </Button>
+                </div>
+                <Input 
+                  placeholder="AI-generated 1-line summary will appear here..."
+                  value={aiSummary}
+                  onChange={(e) => setAiSummary(e.target.value)}
+                  className="h-12 bg-white border-primary/20 rounded-xl focus:ring-primary/20 font-bold text-slate-900"
                 />
               </div>
 
@@ -885,7 +942,14 @@ export default function LogsPage() {
                 logs.map((log) => {
                   const isExpanded = expandedLogs.has(log.id);
                   const lines = log.content.split('\n');
-                  const activity = lines.find(l => l.startsWith('ACTIVITY:'))?.replace('ACTIVITY: ', '') || log.content;
+                  
+                  // AI SUMMARY LINE (CRITICAL)
+                  const aiSummaryStr = lines.find(l => l.startsWith('SUMMARY:'))?.replace('SUMMARY: ', '');
+                  const rawActivity = lines.find(l => l.startsWith('ACTIVITY:'))?.replace('ACTIVITY: ', '') || log.content;
+                  
+                  // Main display text logic: AI Summary first, fallback to raw activity
+                  const displayTitle = aiSummaryStr && aiSummaryStr.trim().length > 0 ? aiSummaryStr : rawActivity;
+                  
                   const impactStr = lines.find(l => l.startsWith('IMPACT:'))?.replace('IMPACT: ', '');
                   const type = lines.find(l => l.startsWith('TYPE:'))?.replace('TYPE: ', '');
                   const depth = lines.find(l => l.startsWith('DEPTH:'))?.replace('DEPTH: ', '');
@@ -933,13 +997,14 @@ export default function LogsPage() {
                               </div>
                             )}
 
-                            {/* Activity Preview (1 Line) */}
+                            {/* AI Summary (Main Visible Text) */}
                             <p className={cn(
-                              "text-sm text-slate-700 font-bold leading-tight truncate group-hover:text-primary transition-colors",
-                              isExpanded && "whitespace-normal line-clamp-none font-medium text-slate-500 italic"
+                              "text-sm text-slate-900 font-black leading-tight truncate group-hover:text-primary transition-colors",
+                              isExpanded && "whitespace-normal line-clamp-none"
                             )}>
-                              {isExpanded ? "Context Trace:" : `→ ${activity}`}
+                              {isExpanded ? "Executive Summary:" : `→ ${displayTitle}`}
                             </p>
+                            {isExpanded && <p className="text-sm font-bold text-primary">{displayTitle}</p>}
                           </div>
                           
                           <div className="flex flex-col items-end gap-2">
@@ -960,8 +1025,11 @@ export default function LogsPage() {
                       {/* --- SCAN-FIRST: EXPANDED VIEW --- */}
                       {isExpanded && (
                         <CardContent className="p-5 pt-0 space-y-6 animate-in slide-in-from-top-2 duration-300" onClick={(e) => e.stopPropagation()}>
-                          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                            <p className="text-sm text-slate-700 font-medium leading-relaxed">{activity}</p>
+                          <div className="space-y-4">
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                              <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Raw Context Notes</p>
+                              <p className="text-sm text-slate-700 font-medium leading-relaxed italic">{rawActivity}</p>
+                            </div>
                           </div>
 
                           <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-50">
