@@ -995,7 +995,7 @@ export default function LogsPage() {
                               </span>
                             </div>
                             
-                            {/* Main Title / Summary */}
+                            {/* Main Title / Summary (Highlighted) */}
                             <h3 className={cn(
                               "text-lg font-black text-slate-900 leading-tight transition-colors group-hover:text-primary",
                               !isExpanded && "line-clamp-1"
@@ -1003,11 +1003,11 @@ export default function LogsPage() {
                               {displayTitle}
                             </h3>
 
-                            {/* Impact Highlight (The Hook) */}
-                            {impactStr && !isExpanded && (
-                              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 border border-green-100 text-green-700">
-                                <TrendingUp className="h-3 w-3 shrink-0" />
-                                <span className="text-[11px] font-black uppercase tracking-tight">{impactStr}</span>
+                            {/* IMPACT HIGHLIGHT (Visual Priority) */}
+                            {impactStr && (
+                              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-100 text-orange-700 shadow-sm animate-in fade-in zoom-in-95 duration-300">
+                                <Flame className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+                                <span className="text-[11px] font-black uppercase tracking-tight">Growth: {impactStr}</span>
                               </div>
                             )}
 
@@ -1045,20 +1045,20 @@ export default function LogsPage() {
                       {/* --- LOG CARD EXPANDED: DETAIL VIEW --- */}
                       {isExpanded && (
                         <CardContent className="px-6 pb-6 pt-2 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300" onClick={(e) => e.stopPropagation()}>
-                          {/* Detailed Impact Breakdown */}
+                          {/* Detailed Impact Breakdown (Visual Priority) */}
                           {impactStr && (
-                            <div className="p-5 rounded-2xl bg-green-50 border border-green-100 space-y-2">
-                              <p className="text-[10px] font-black uppercase tracking-widest text-green-600 flex items-center gap-2">
+                            <div className="p-5 rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-100 space-y-2 shadow-sm">
+                              <p className="text-[10px] font-black uppercase tracking-widest text-orange-600 flex items-center gap-2">
                                 <TrendingUp className="h-3.5 w-3.5" /> High Signal Impact
                               </p>
-                              <p className="text-md font-bold text-green-900">{impactStr}</p>
+                              <p className="text-lg font-black text-orange-950">{impactStr}</p>
                             </div>
                           )}
 
-                          {/* Raw Narrative Context */}
+                          {/* Raw Narrative Context (De-emphasized) */}
                           <div className="space-y-2">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Narrative Trace</p>
-                            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 text-slate-700 leading-relaxed font-medium italic">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Narrative Trace</p>
+                            <div className="p-5 rounded-2xl bg-slate-50/50 border border-slate-100 text-slate-500 text-sm leading-relaxed font-medium italic">
                               "{rawActivity}"
                             </div>
                           </div>
