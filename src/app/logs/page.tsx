@@ -37,7 +37,10 @@ import {
   Gauge,
   Tags,
   Stars,
-  BrainCircuit
+  BrainCircuit,
+  BarChart3,
+  Award,
+  ZapOff
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -76,7 +79,7 @@ export default function LogsPage() {
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
   const { toast } = useToast()
 
-  // Signal Strength Logic: Gamified data capture
+  // Signal Strength Logic: Gamified data capture (Value out of 100)
   const signalStrength = useMemo(() => {
     let score = 0;
     if (content.length > 20) score += 20;
@@ -87,6 +90,21 @@ export default function LogsPage() {
     if (isPortfolioWorthy) score += 15;
     return Math.min(score, 100);
   }, [content, impact, skills, projectId, githubUrl, liveUrl, isPortfolioWorthy]);
+
+  // Career Value Score (Out of 10)
+  const calculateRelevanceScore = (log: WorkLog) => {
+    const lines = log.content.split('\n');
+    const impactStr = lines.find(l => l.startsWith('IMPACT:'))?.replace('IMPACT: ', '');
+    const visibility = lines.find(l => l.startsWith('VISIBILITY:'))?.replace('VISIBILITY: ', '');
+    
+    let score = 2; // Baseline
+    if (impactStr && impactStr.length > 10) score += 3;
+    if (log.technologies && log.technologies.length > 0) score += 2;
+    if (log.projectId) score += 1;
+    if (visibility === 'PORTFOLIO') score += 2;
+    
+    return Math.min(score, 10).toFixed(1);
+  };
 
   const fetchData = async () => {
     setLoading(true)
@@ -480,14 +498,26 @@ export default function LogsPage() {
           </Card>
         </div>
 
-        {/* Right Side: Professional Trace Feed */}
+        {/* Right Side: Professional Trace Feed (Intelligent Journal) */}
         <div className="lg:col-span-5 space-y-10">
           <section className="space-y-6">
-            <h2 className="font-headline text-xl font-black uppercase tracking-tight flex items-center gap-2 text-slate-900">
-              <History className="h-5 w-5 text-slate-400" /> Professional Trace
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="font-headline text-xl font-black uppercase tracking-tight flex items-center gap-2 text-slate-900">
+                <History className="h-5 w-5 text-slate-400" /> Professional Trace
+              </h2>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[9px] font-black uppercase text-slate-500">
+                    <BarChart3 className="h-3 w-3 text-primary" /> {logs.length} Signals Captured
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Your chronological intelligence record.</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
             
-            <div className="space-y-4">
+            <div className="space-y-6">
               {loading ? (
                 <div className="flex justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-primary/40" /></div>
               ) : logs.length > 0 ? (
@@ -499,41 +529,88 @@ export default function LogsPage() {
                   const type = lines.find(l => l.startsWith('TYPE:'))?.replace('TYPE: ', '');
                   const depth = lines.find(l => l.startsWith('DEPTH:'))?.replace('DEPTH: ', '');
                   const visibility = lines.find(l => l.startsWith('VISIBILITY:'))?.replace('VISIBILITY: ', '');
+                  
+                  const valueScore = calculateRelevanceScore(log);
 
                   return (
-                    <Card key={log.id} className="glass-card hover:border-primary/30 transition-all group overflow-hidden border-slate-200/60 rounded-[2rem]">
-                      <CardContent className="p-6 space-y-4">
-                        <div className="flex justify-between items-center">
-                          <span className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100">
-                            {new Date(log.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </span>
-                          <div className="flex gap-2">
-                            {visibility === 'PORTFOLIO' && (
-                              <Badge className="bg-indigo-50 text-indigo-600 border-indigo-100 text-[8px] font-black uppercase">Portfolio-Worthy</Badge>
-                            )}
-                            {type && (
-                              <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-200 text-slate-400">{type}</Badge>
-                            )}
+                    <Card key={log.id} className="glass-card hover:border-primary/40 transition-all group overflow-hidden border-slate-200/60 rounded-[2rem] shadow-sm hover:shadow-xl hover:shadow-indigo-500/5">
+                      <CardHeader className="p-6 pb-2">
+                        <div className="flex justify-between items-start">
+                          <div className="space-y-1">
+                            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100">
+                              {new Date(log.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                            </span>
+                            <div className="flex flex-wrap gap-1.5 pt-2">
+                              {type && (
+                                <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-600 border border-indigo-100">
+                                  {type}
+                                </span>
+                              )}
+                              {depth && (
+                                <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200">
+                                  {depth}
+                                </span>
+                              )}
+                              {visibility === 'PORTFOLIO' && (
+                                <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center gap-1">
+                                  <Award className="h-2.5 w-2.5" /> Portfolio
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          
+                          <div className="text-right">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="inline-flex flex-col items-end">
+                                  <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Relevance</span>
+                                  <span className={cn(
+                                    "text-xl font-black tracking-tighter leading-none",
+                                    Number(valueScore) > 8 ? "text-green-500" : Number(valueScore) > 5 ? "text-primary" : "text-slate-300"
+                                  )}>{valueScore}</span>
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>AI Value Score based on signal richness.</p>
+                              </TooltipContent>
+                            </Tooltip>
                           </div>
                         </div>
-                        
+                      </CardHeader>
+
+                      <CardContent className="p-6 pt-2 space-y-4">
                         <div className="space-y-3">
                           <p className="text-sm text-slate-700 font-medium leading-relaxed">{activity}</p>
-                          {impactStr && (
-                            <div className="p-3 rounded-xl bg-green-50/50 border border-green-100 flex gap-3 items-start">
-                              <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 mt-0.5" />
-                              <p className="text-xs font-bold text-green-800 leading-relaxed italic">{impactStr}</p>
+                          {impactStr ? (
+                            <div className="p-4 rounded-2xl bg-green-50 border border-green-100 flex gap-3 items-start shadow-sm animate-in fade-in slide-in-from-left-2">
+                              <div className="p-1.5 bg-white rounded-lg shadow-sm">
+                                <TrendingUp className="h-3.5 w-3.5 text-green-600" />
+                              </div>
+                              <p className="text-xs font-bold text-green-800 leading-relaxed italic">
+                                <span className="text-green-500 mr-1 font-black">Impact:</span> {impactStr}
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2 text-[10px] text-slate-300 font-bold uppercase italic pl-1">
+                              <ZapOff className="h-3 w-3" /> No growth metric captured
                             </div>
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-50">
+                        <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-50">
                           <div className="flex flex-wrap gap-1.5">
-                            {log.technologies?.slice(0, 4).map(t => (
-                              <span key={t} className="text-[9px] font-bold text-slate-400 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">{t}</span>
+                            {log.technologies?.slice(0, 5).map(t => (
+                              <Badge key={t} variant="outline" className="text-[9px] font-bold text-slate-400 border-slate-100 bg-white">
+                                {t}
+                              </Badge>
                             ))}
                           </div>
-                          {depth && <div className="text-[8px] font-black uppercase tracking-widest text-slate-300 flex items-center gap-1"><Gauge className="h-3 w-3" /> {depth}</div>}
+                          {(log.githubUrl || log.liveUrl) && (
+                            <div className="flex gap-2">
+                              {log.githubUrl && <Github className="h-3.5 w-3.5 text-slate-300 hover:text-slate-900 transition-colors" />}
+                              {log.liveUrl && <Globe className="h-3.5 w-3.5 text-slate-300 hover:text-primary transition-colors" />}
+                            </div>
+                          )}
                         </div>
                       </CardContent>
                     </Card>
@@ -557,7 +634,7 @@ export default function LogsPage() {
               <h3 className="text-xs font-black uppercase tracking-[0.2em]">Strategy Insight</h3>
             </div>
             <p className="text-sm leading-relaxed text-slate-400 font-medium italic">
-              "The more logs you mark as <span className="text-white font-bold">Portfolio-worthy</span>, the better the AI can identify high-signal case studies for your automated portfolio."
+              "Logs with a <span className="text-white font-bold">Relevance Score &gt; 8.0</span> are automatically prioritized by the CV tailoring engine to ensure your highest impact wins are seen first."
             </p>
             <Button asChild variant="link" className="p-0 text-primary h-auto font-bold uppercase text-[10px] tracking-widest">
               <a href="/analyzer" className="flex items-center gap-2">View Career Score <ArrowRight className="h-3 w-3" /></a>
