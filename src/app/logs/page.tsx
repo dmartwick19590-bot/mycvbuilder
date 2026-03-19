@@ -981,7 +981,7 @@ export default function LogsPage() {
                       {/* --- LOG CARD HEADER: SCAN-FIRST VIEW --- */}
                       <CardHeader className={cn("p-6", isExpanded && "pb-2")}>
                         <div className="flex justify-between items-start gap-4">
-                          <div className="space-y-3 flex-1 min-w-0">
+                          <div className="space-y-4 flex-1 min-w-0">
                             {/* Category & Date Line */}
                             <div className="flex items-center gap-3">
                               {type && (
@@ -1011,14 +1011,16 @@ export default function LogsPage() {
                               </div>
                             )}
 
-                            {/* Collapsed Tags (Faded) */}
+                            {/* PATTERN RECOGNITION TAGS (Visual Anchors) */}
                             {!isExpanded && (log.technologies?.length || 0) > 0 && (
-                              <div className="flex flex-wrap gap-2 pt-1 opacity-60">
-                                {log.technologies?.slice(0, 3).map(t => (
-                                  <span key={t} className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">#{t}</span>
+                              <div className="flex flex-wrap gap-2 pt-1">
+                                {log.technologies?.slice(0, 4).map(t => (
+                                  <span key={t} className="text-[9px] font-black uppercase tracking-[0.1em] px-2 py-0.5 rounded bg-indigo-50/50 text-indigo-600 border border-indigo-100/50">
+                                    {t}
+                                  </span>
                                 ))}
-                                {(log.technologies?.length || 0) > 3 && (
-                                  <span className="text-[9px] font-bold text-slate-400">+{log.technologies!.length - 3} more</span>
+                                {(log.technologies?.length || 0) > 4 && (
+                                  <span className="text-[9px] font-bold text-slate-400">+{log.technologies!.length - 4} more</span>
                                 )}
                               </div>
                             )}
@@ -1214,7 +1216,7 @@ export default function LogsPage() {
             <p className="text-[10px] text-slate-500 font-medium italic">Resolyn is grouping your signals into artifacts...</p>
           </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }
