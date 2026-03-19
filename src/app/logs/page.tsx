@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
@@ -54,7 +53,12 @@ import {
   BarChart,
   Maximize2,
   Minimize2,
-  FileText
+  FileText,
+  Search,
+  Wrench,
+  UserCircle,
+  Building2,
+  Box
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -479,6 +483,19 @@ export default function LogsPage() {
       pollingInterval.current = setInterval(() => pollAnalysisStatus(jobId), 2000)
     } catch (e) {
       setAnalyzing(false)
+    }
+  }
+
+  const getWorkTypeIcon = (type: string) => {
+    switch (type) {
+      case 'Optimization': return '🔧';
+      case 'Feature': return '✨';
+      case 'Bug Fix': return '🐛';
+      case 'Strategy': return '🎯';
+      case 'Content': return '📝';
+      case 'Research': return '🔬';
+      case 'Community': return '🤝';
+      default: return '📋';
     }
   }
 
@@ -935,7 +952,7 @@ export default function LogsPage() {
               </Tooltip>
             </div>
             
-            <div className="space-y-4">
+            <div className="space-y-6">
               {loading ? (
                 <div className="flex justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-primary/40" /></div>
               ) : logs.length > 0 ? (
@@ -943,13 +960,10 @@ export default function LogsPage() {
                   const isExpanded = expandedLogs.has(log.id);
                   const lines = log.content.split('\n');
                   
-                  // AI SUMMARY LINE (CRITICAL)
+                  // Metadata Extraction
                   const aiSummaryStr = lines.find(l => l.startsWith('SUMMARY:'))?.replace('SUMMARY: ', '');
                   const rawActivity = lines.find(l => l.startsWith('ACTIVITY:'))?.replace('ACTIVITY: ', '') || log.content;
-                  
-                  // Main display text logic: AI Summary first, fallback to raw activity
                   const displayTitle = aiSummaryStr && aiSummaryStr.trim().length > 0 ? aiSummaryStr : rawActivity;
-                  
                   const impactStr = lines.find(l => l.startsWith('IMPACT:'))?.replace('IMPACT: ', '');
                   const type = lines.find(l => l.startsWith('TYPE:'))?.replace('TYPE: ', '');
                   const depth = lines.find(l => l.startsWith('DEPTH:'))?.replace('DEPTH: ', '');
@@ -960,102 +974,136 @@ export default function LogsPage() {
 
                   return (
                     <Card key={log.id} className={cn(
-                      "glass-card hover:border-primary/40 transition-all group overflow-hidden border-slate-200/60 rounded-[1.5rem] shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 cursor-pointer",
-                      isExpanded ? "ring-2 ring-primary/10" : ""
+                      "group relative transition-all duration-300 border-slate-200/60 rounded-[1.5rem] shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 cursor-pointer overflow-hidden",
+                      isExpanded ? "ring-2 ring-primary/10 bg-white" : "bg-white/80 hover:bg-white"
                     )} onClick={() => toggleLogExpansion(log.id)}>
                       
-                      {/* --- SCAN-FIRST: COLLAPSED VIEW --- */}
-                      <CardHeader className={cn("p-5", isExpanded && "pb-2")}>
+                      {/* --- LOG CARD HEADER: SCAN-FIRST VIEW --- */}
+                      <CardHeader className={cn("p-6", isExpanded && "pb-2")}>
                         <div className="flex justify-between items-start gap-4">
-                          <div className="space-y-2 flex-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
+                          <div className="space-y-3 flex-1 min-w-0">
+                            {/* Category & Date Line */}
+                            <div className="flex items-center gap-3">
                               {type && (
-                                <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-600 border border-indigo-100">
-                                  {type}
-                                </span>
+                                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200/50">
+                                  <span className="text-xs">{getWorkTypeIcon(type)}</span>
+                                  <span className="text-[10px] font-black uppercase tracking-widest">{type}</span>
+                                </div>
                               )}
-                              {depth && (
-                                <span className={cn(
-                                  "text-[8px] font-black uppercase px-2 py-0.5 rounded-md border",
-                                  depth === 'Major Milestone' ? "bg-orange-50 text-orange-600 border-orange-100" : "bg-slate-100 text-slate-500 border-slate-200"
-                                )}>
-                                  {depth}
-                                </span>
-                              )}
-                              <span className="text-[8px] font-black uppercase text-slate-400">
-                                {new Date(log.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                {format(parseISO(log.createdAt), 'MMM dd, yyyy')}
                               </span>
                             </div>
                             
-                            {/* Impact Highlight (Visible Always for Scan-First) */}
-                            {impactStr && (
-                              <div className="flex items-center gap-2 text-green-600">
+                            {/* Main Title / Summary */}
+                            <h3 className={cn(
+                              "text-lg font-black text-slate-900 leading-tight transition-colors group-hover:text-primary",
+                              !isExpanded && "line-clamp-1"
+                            )}>
+                              {displayTitle}
+                            </h3>
+
+                            {/* Impact Highlight (The Hook) */}
+                            {impactStr && !isExpanded && (
+                              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 border border-green-100 text-green-700">
                                 <TrendingUp className="h-3 w-3 shrink-0" />
-                                <p className="text-[11px] font-black uppercase tracking-tight truncate">
-                                  {impactStr}
-                                </p>
+                                <span className="text-[11px] font-black uppercase tracking-tight">{impactStr}</span>
                               </div>
                             )}
 
-                            {/* AI Summary (Main Visible Text) */}
-                            <p className={cn(
-                              "text-sm text-slate-900 font-black leading-tight truncate group-hover:text-primary transition-colors",
-                              isExpanded && "whitespace-normal line-clamp-none"
-                            )}>
-                              {isExpanded ? "Executive Summary:" : `→ ${displayTitle}`}
-                            </p>
-                            {isExpanded && <p className="text-sm font-bold text-primary">{displayTitle}</p>}
+                            {/* Collapsed Tags (Faded) */}
+                            {!isExpanded && (log.technologies?.length || 0) > 0 && (
+                              <div className="flex flex-wrap gap-2 pt-1 opacity-60">
+                                {log.technologies?.slice(0, 3).map(t => (
+                                  <span key={t} className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">#{t}</span>
+                                ))}
+                                {(log.technologies?.length || 0) > 3 && (
+                                  <span className="text-[9px] font-bold text-slate-400">+{log.technologies!.length - 3} more</span>
+                                )}
+                              </div>
+                            )}
                           </div>
                           
-                          <div className="flex flex-col items-end gap-2">
-                            <div className="inline-flex flex-col items-end">
-                              <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Score</span>
-                              <span className={cn(
-                                "text-lg font-black tracking-tighter leading-none",
+                          {/* Scoring & Actions Sidebar */}
+                          <div className="flex flex-col items-end gap-4 shrink-0">
+                            <div className="text-right">
+                              <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mb-0.5">Value</p>
+                              <div className={cn(
+                                "text-2xl font-black tracking-tighter leading-none",
                                 Number(valueScore) > 8 ? "text-green-500" : Number(valueScore) > 5 ? "text-primary" : "text-slate-300"
-                              )}>{valueScore}</span>
+                              )}>
+                                {valueScore}
+                              </div>
                             </div>
-                            <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full bg-slate-50 group-hover:bg-primary/10 transition-colors">
-                              {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                            <Button variant="ghost" size="icon" className="h-10 w-10 rounded-2xl bg-slate-50 group-hover:bg-primary/10 group-hover:text-primary transition-all">
+                              {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
                             </Button>
                           </div>
                         </div>
                       </CardHeader>
 
-                      {/* --- SCAN-FIRST: EXPANDED VIEW --- */}
+                      {/* --- LOG CARD EXPANDED: DETAIL VIEW --- */}
                       {isExpanded && (
-                        <CardContent className="p-5 pt-0 space-y-6 animate-in slide-in-from-top-2 duration-300" onClick={(e) => e.stopPropagation()}>
-                          <div className="space-y-4">
-                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
-                              <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Raw Context Notes</p>
-                              <p className="text-sm text-slate-700 font-medium leading-relaxed italic">{rawActivity}</p>
+                        <CardContent className="px-6 pb-6 pt-2 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300" onClick={(e) => e.stopPropagation()}>
+                          {/* Detailed Impact Breakdown */}
+                          {impactStr && (
+                            <div className="p-5 rounded-2xl bg-green-50 border border-green-100 space-y-2">
+                              <p className="text-[10px] font-black uppercase tracking-widest text-green-600 flex items-center gap-2">
+                                <TrendingUp className="h-3.5 w-3.5" /> High Signal Impact
+                              </p>
+                              <p className="text-md font-bold text-green-900">{impactStr}</p>
+                            </div>
+                          )}
+
+                          {/* Raw Narrative Context */}
+                          <div className="space-y-2">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Narrative Trace</p>
+                            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 text-slate-700 leading-relaxed font-medium italic">
+                              "{rawActivity}"
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-50">
-                            <div className="flex flex-wrap gap-1.5">
-                              {log.technologies?.slice(0, 5).map(t => (
-                                <Badge key={t} variant="outline" className="text-[9px] font-bold text-slate-400 border-slate-100 bg-white">
+                          {/* Technical & Signal Tags */}
+                          <div className="space-y-3">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Career Signal Tags</p>
+                            <div className="flex flex-wrap gap-2">
+                              {depth && (
+                                <Badge variant="outline" className={cn(
+                                  "text-[10px] font-black uppercase px-3 py-1",
+                                  depth === 'Major Milestone' ? "bg-orange-50 text-orange-600 border-orange-200" : "bg-white text-slate-500 border-slate-200"
+                                )}>
+                                  {depth}
+                                </Badge>
+                              )}
+                              {visibility === 'PORTFOLIO' && (
+                                <Badge className="bg-indigo-50 text-indigo-600 border-indigo-100 text-[10px] font-black uppercase px-3 py-1">
+                                  <Eye className="h-3 w-3 mr-1.5" /> Portfolio
+                                </Badge>
+                              )}
+                              {log.technologies?.map(t => (
+                                <Badge key={t} variant="secondary" className="bg-white border-slate-200 text-slate-600 text-[10px] font-bold px-3 py-1">
                                   {t}
                                 </Badge>
                               ))}
                             </div>
-                            <div className="flex items-center gap-3">
+                          </div>
+
+                          {/* Card Footer: Artifact Promotion & Evidence */}
+                          <div className="flex items-center justify-between pt-6 border-t border-slate-100">
+                            <div className="flex items-center gap-4">
                               <Dialog>
                                 <DialogTrigger asChild>
                                   <Button 
-                                    variant="ghost" 
-                                    size="sm" 
                                     className={cn(
-                                      "h-7 text-[9px] font-black uppercase tracking-widest",
-                                      linkedProject ? "text-green-600 hover:bg-green-50" : "text-primary hover:bg-primary/5"
+                                      "h-10 px-6 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg transition-all",
+                                      linkedProject ? "bg-green-500 text-white shadow-green-500/20" : "brand-gradient text-white shadow-indigo-500/20"
                                     )}
                                     onClick={(e) => { e.stopPropagation(); setSelectedLogForPromotion(log); }}
                                   >
                                     {linkedProject ? (
-                                      <><CheckCircle2 className="h-3 w-3 mr-1.5" /> Linked</>
+                                      <><CheckCircle2 className="h-4 w-4 mr-2" /> Linked to Artifact</>
                                     ) : (
-                                      <><Sparkles className="h-3 w-3 mr-1.5" /> Promote</>
+                                      <><Sparkles className="h-4 w-4 mr-2" /> Promote to Project</>
                                     )}
                                   </Button>
                                 </DialogTrigger>
@@ -1063,7 +1111,7 @@ export default function LogsPage() {
                                   <DialogHeader>
                                     <DialogTitle className="text-xl font-black uppercase tracking-tight">Promote Signal</DialogTitle>
                                     <DialogDescription className="text-xs font-medium leading-relaxed">
-                                      Elevate this signal to a professional artifact node.
+                                      Elevate this signal to a professional artifact node in your Knowledge Graph.
                                     </DialogDescription>
                                   </DialogHeader>
                                   <div className="space-y-6 pt-4">
@@ -1090,11 +1138,34 @@ export default function LogsPage() {
                                   </DialogFooter>
                                 </DialogContent>
                               </Dialog>
-                              {(log.githubUrl || log.liveUrl) && (
-                                <div className="flex gap-2">
-                                  {log.githubUrl && <Github className="h-3.5 w-3.5 text-slate-300 hover:text-slate-900 transition-colors" />}
-                                  {log.liveUrl && <Globe className="h-3.5 w-3.5 text-slate-300 hover:text-primary transition-colors" />}
-                                </div>
+                              
+                              {linkedProject && (
+                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                  Powering: <span className="text-slate-900">{linkedProject.name}</span>
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex gap-2">
+                              {log.githubUrl && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button variant="outline" size="icon" className="h-10 w-10 rounded-xl border-slate-200 hover:text-slate-900 hover:border-slate-900 transition-all" asChild>
+                                      <a href={log.githubUrl} target="_blank" rel="noopener noreferrer"><Github className="h-4 w-4" /></a>
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent><p>View Code Evidence</p></TooltipContent>
+                                </Tooltip>
+                              )}
+                              {log.liveUrl && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button variant="outline" size="icon" className="h-10 w-10 rounded-xl border-slate-200 hover:text-primary hover:border-primary transition-all" asChild>
+                                      <a href={log.liveUrl} target="_blank" rel="noopener noreferrer"><Globe className="h-4 w-4" /></a>
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent><p>View Live Artifact</p></TooltipContent>
+                                </Tooltip>
                               )}
                             </div>
                           </div>
