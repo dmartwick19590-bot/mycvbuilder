@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
@@ -13,6 +14,7 @@ import { Progress } from "@/components/ui/progress"
 import { Switch } from "@/components/ui/switch"
 import { getLogs, saveLog, getProjects, createAIJob, getAIJob, updateLog } from "@/lib/store"
 import { WorkLog, Project } from "@/lib/types"
+import dynamic from "next/dynamic"
 import { 
   History, 
   Wand2, 
@@ -44,7 +46,10 @@ import {
   CalendarDays,
   Gem,
   ExternalLink,
-  ChevronRight
+  ChevronRight,
+  Flame,
+  Trophy,
+  BarChart
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -54,6 +59,15 @@ import { extractSignals } from "@/ai/flows/ai-signal-extractor"
 import { generateWeeklySummary, type WeeklySummaryOutput } from "@/ai/flows/ai-weekly-summary"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog"
 import { useRouter } from "next/navigation"
+import { format, subDays, isSameDay, parseISO, startOfDay } from "date-fns"
+
+// Dynamic imports for Recharts to avoid SSR hydration issues
+const ResponsiveContainer = dynamic(() => import("recharts").then(mod => mod.ResponsiveContainer), { ssr: false })
+const BarChartComponent = dynamic(() => import("recharts").then(mod => mod.BarChart), { ssr: false })
+const Bar = dynamic(() => import("recharts").then(mod => mod.Bar), { ssr: false })
+const XAxis = dynamic(() => import("recharts").then(mod => mod.XAxis), { ssr: false })
+const TooltipChart = dynamic(() => import("recharts").then(mod => mod.Tooltip), { ssr: false })
+const Cell = dynamic(() => import("recharts").then(mod => mod.Cell), { ssr: false })
 
 export default function LogsPage() {
   const supabase = useSupabaseClient()
@@ -95,6 +109,57 @@ export default function LogsPage() {
   
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
   const { toast } = useToast()
+
+  // --- TIMELINE INTELLIGENCE ---
+  const timelineData = useMemo(() => {
+    if (loading) return [];
+    const last14Days = Array.from({ length: 14 }, (_, i) => subDays(new Date(), i)).reverse();
+    
+    return last14Days.map(date => {
+      const dayLogs = logs.filter(l => isSameDay(parseISO(l.createdAt), date));
+      const hasMilestone = dayLogs.some(l => l.content.includes('DEPTH: Major Milestone'));
+      return {
+        date: format(date, 'MMM dd'),
+        count: dayLogs.length,
+        isMilestone: hasMilestone,
+        fullDate: date
+      };
+    });
+  }, [logs, loading]);
+
+  const streakStats = useMemo(() => {
+    if (logs.length === 0) return { current: 0, total: 0, milestones: 0 };
+    
+    let currentStreak = 0;
+    let checkDate = startOfDay(new Date());
+    
+    // Simple streak check (consecutive days with at least 1 log)
+    while (true) {
+      const hasLog = logs.some(l => isSameDay(parseISO(l.createdAt), checkDate));
+      if (hasLog) {
+        currentStreak++;
+        checkDate = subDays(checkDate, 1);
+      } else {
+        // If no log today, streak might still be alive if there was one yesterday
+        if (currentStreak === 0 && isSameDay(checkDate, startOfDay(new Date()))) {
+          checkDate = subDays(checkDate, 1);
+          const hasLogYesterday = logs.some(l => isSameDay(parseISO(l.createdAt), checkDate));
+          if (!hasLogYesterday) break;
+          // Continue loop
+        } else {
+          break;
+        }
+      }
+    }
+
+    const milestones = logs.filter(l => l.content.includes('DEPTH: Major Milestone')).length;
+
+    return {
+      current: currentStreak,
+      total: logs.length,
+      milestones
+    };
+  }, [logs]);
 
   // Signal Strength Logic: Gamified data capture (Value out of 100)
   const signalStrength = useMemo(() => {
@@ -358,6 +423,111 @@ export default function LogsPage() {
           Capture high-signal professional updates. Resolyn transforms these signals into a senior-level CV and portfolio automatically.
         </p>
       </header>
+
+      {/* --- CAREER ACTIVITY TIMELINE --- */}
+      <section className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-primary" /> Activity Momentum
+          </h2>
+          <div className="flex gap-4">
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-100 text-[10px] font-black uppercase text-orange-600">
+              <Flame className="h-3.5 w-3.5" /> {streakStats.current} Day Streak
+            </div>
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-[10px] font-black uppercase text-indigo-600">
+              <Trophy className="h-3.5 w-3.5" /> {streakStats.milestones} Milestones
+            </div>
+          </div>
+        </div>
+
+        <Card className="glass-card border-slate-200 bg-white shadow-xl rounded-[2.5rem] overflow-hidden">
+          <CardContent className="p-8">
+            <div className="grid gap-10 md:grid-cols-12 items-center">
+              {/* Stats Mini Panel */}
+              <div className="md:col-span-3 space-y-6 border-r border-slate-100 pr-8">
+                <div className="space-y-1">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Signals</p>
+                  <p className="text-3xl font-black tracking-tighter text-slate-900">{streakStats.total}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">30-Day Velocity</p>
+                  <div className="flex items-baseline gap-1">
+                    <p className="text-2xl font-black text-primary">{(streakStats.total / 30).toFixed(1)}</p>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">logs / day</span>
+                  </div>
+                </div>
+                <div className="pt-2">
+                  <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[9px] font-black uppercase tracking-widest">
+                    Strategy Score Optimized
+                  </Badge>
+                </div>
+              </div>
+
+              {/* Chart Panel */}
+              <div className="md:col-span-9 h-[180px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChartComponent data={timelineData}>
+                    <XAxis 
+                      dataKey="date" 
+                      fontSize={9} 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fill: '#94a3b8', fontWeight: 700 }}
+                    />
+                    <TooltipChart 
+                      cursor={{ fill: 'rgba(79, 70, 229, 0.05)', radius: 8 }}
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          const data = payload[0].payload;
+                          return (
+                            <div className="bg-slate-900 p-3 rounded-xl shadow-2xl border border-white/10">
+                              <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1">{data.date}</p>
+                              <div className="flex items-center gap-2">
+                                <Zap className="h-3 w-3 text-primary" />
+                                <p className="text-xs font-bold text-white">{data.count} Signals Captured</p>
+                              </div>
+                              {data.isMilestone && (
+                                <div className="mt-2 flex items-center gap-2 text-green-400">
+                                  <Trophy className="h-3 w-3" />
+                                  <p className="text-[9px] font-black uppercase">Major Milestone Reached</p>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Bar dataKey="count" radius={[6, 6, 6, 6]}>
+                      {timelineData.map((entry, index) => (
+                        <Cell 
+                          key={`cell-${index}`} 
+                          fill={entry.isMilestone ? '#4F46E5' : entry.count > 0 ? '#818CF8' : '#F1F5F9'} 
+                          className="transition-all duration-500 hover:opacity-80"
+                        />
+                      ))}
+                    </Bar>
+                  </BarChartComponent>
+                </ResponsiveContainer>
+                <div className="mt-4 flex justify-center gap-6">
+                  <div className="flex items-center gap-2">
+                    <div className="h-2 w-2 rounded-full bg-primary" />
+                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Active Day</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2 w-2 rounded-full bg-slate-100" />
+                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">No Activity</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Trophy className="h-3 w-3 text-primary" />
+                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Milestone</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
 
       <div className="grid gap-10 lg:grid-cols-12 items-start">
         {/* Main Intelligence Capture Card */}
@@ -692,7 +862,10 @@ export default function LogsPage() {
                                 </span>
                               )}
                               {depth && (
-                                <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200">
+                                <span className={cn(
+                                  "text-[8px] font-black uppercase px-2 py-0.5 rounded-md border",
+                                  depth === 'Major Milestone' ? "bg-orange-50 text-orange-600 border-orange-100" : "bg-slate-100 text-slate-500 border-slate-200"
+                                )}>
                                   {depth}
                                 </span>
                               )}
