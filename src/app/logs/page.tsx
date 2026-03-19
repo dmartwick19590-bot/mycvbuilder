@@ -47,9 +47,13 @@ import {
   Gem,
   ExternalLink,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Flame,
   Trophy,
-  BarChart
+  BarChart,
+  Maximize2,
+  Minimize2
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -108,6 +112,9 @@ export default function LogsPage() {
   // Weekly Intelligence State
   const [weeklySummary, setWeeklySummary] = useState<WeeklySummaryOutput | null>(null)
   const [loadingSummary, setLoadingSummary] = useState(false)
+
+  // UX: Expand/Collapse State
+  const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set())
   
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
   const { toast } = useToast()
@@ -398,6 +405,15 @@ export default function LogsPage() {
     } finally {
       setIsPromoting(false)
     }
+  }
+
+  const toggleLogExpansion = (id: string) => {
+    setExpandedLogs(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
   }
 
   const pollAnalysisStatus = async (id: string) => {
@@ -862,11 +878,12 @@ export default function LogsPage() {
               </Tooltip>
             </div>
             
-            <div className="space-y-6">
+            <div className="space-y-4">
               {loading ? (
                 <div className="flex justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-primary/40" /></div>
               ) : logs.length > 0 ? (
                 logs.map((log) => {
+                  const isExpanded = expandedLogs.has(log.id);
                   const lines = log.content.split('\n');
                   const activity = lines.find(l => l.startsWith('ACTIVITY:'))?.replace('ACTIVITY: ', '') || log.content;
                   const impactStr = lines.find(l => l.startsWith('IMPACT:'))?.replace('IMPACT: ', '');
@@ -878,14 +895,16 @@ export default function LogsPage() {
                   const linkedProject = projects.find(p => p.id === log.projectId);
 
                   return (
-                    <Card key={log.id} className="glass-card hover:border-primary/40 transition-all group overflow-hidden border-slate-200/60 rounded-[2rem] shadow-sm hover:shadow-xl hover:shadow-indigo-500/5">
-                      <CardHeader className="p-6 pb-2">
-                        <div className="flex justify-between items-start">
-                          <div className="space-y-1">
-                            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100">
-                              {new Date(log.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                            </span>
-                            <div className="flex flex-wrap gap-1.5 pt-2">
+                    <Card key={log.id} className={cn(
+                      "glass-card hover:border-primary/40 transition-all group overflow-hidden border-slate-200/60 rounded-[1.5rem] shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 cursor-pointer",
+                      isExpanded ? "ring-2 ring-primary/10" : ""
+                    )} onClick={() => toggleLogExpansion(log.id)}>
+                      
+                      {/* --- SCAN-FIRST: COLLAPSED VIEW --- */}
+                      <CardHeader className={cn("p-5", isExpanded && "pb-2")}>
+                        <div className="flex justify-between items-start gap-4">
+                          <div className="space-y-2 flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
                               {type && (
                                 <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-600 border border-indigo-100">
                                   {type}
@@ -899,141 +918,120 @@ export default function LogsPage() {
                                   {depth}
                                 </span>
                               )}
-                              {visibility === 'PORTFOLIO' && (
-                                <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center gap-1">
-                                  <Award className="h-2.5 w-2.5" /> Portfolio
-                                </span>
-                              )}
+                              <span className="text-[8px] font-black uppercase text-slate-400">
+                                {new Date(log.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                              </span>
                             </div>
+                            
+                            {/* Impact Highlight (Visible Always for Scan-First) */}
+                            {impactStr && (
+                              <div className="flex items-center gap-2 text-green-600">
+                                <TrendingUp className="h-3 w-3 shrink-0" />
+                                <p className="text-[11px] font-black uppercase tracking-tight truncate">
+                                  {impactStr}
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Activity Preview (1 Line) */}
+                            <p className={cn(
+                              "text-sm text-slate-700 font-bold leading-tight truncate group-hover:text-primary transition-colors",
+                              isExpanded && "whitespace-normal line-clamp-none font-medium text-slate-500 italic"
+                            )}>
+                              {isExpanded ? "Context Trace:" : `→ ${activity}`}
+                            </p>
                           </div>
                           
-                          <div className="text-right">
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <div className="inline-flex flex-col items-end">
-                                  <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Relevance</span>
-                                  <span className={cn(
-                                    "text-xl font-black tracking-tighter leading-none",
-                                    Number(valueScore) > 8 ? "text-green-500" : Number(valueScore) > 5 ? "text-primary" : "text-slate-300"
-                                  )}>{valueScore}</span>
-                                </div>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>AI Value Score based on signal richness.</p>
-                              </TooltipContent>
-                            </Tooltip>
+                          <div className="flex flex-col items-end gap-2">
+                            <div className="inline-flex flex-col items-end">
+                              <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Score</span>
+                              <span className={cn(
+                                "text-lg font-black tracking-tighter leading-none",
+                                Number(valueScore) > 8 ? "text-green-500" : Number(valueScore) > 5 ? "text-primary" : "text-slate-300"
+                              )}>{valueScore}</span>
+                            </div>
+                            <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full bg-slate-50 group-hover:bg-primary/10 transition-colors">
+                              {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                            </Button>
                           </div>
                         </div>
                       </CardHeader>
 
-                      <CardContent className="p-6 pt-2 space-y-4">
-                        <div className="space-y-3">
-                          <p className="text-sm text-slate-700 font-medium leading-relaxed">{activity}</p>
-                          {impactStr ? (
-                            <div className="p-4 rounded-2xl bg-green-50 border border-green-100 flex gap-3 items-start shadow-sm animate-in fade-in slide-in-from-left-2">
-                              <div className="p-1.5 bg-white rounded-lg shadow-sm">
-                                <TrendingUp className="h-3.5 w-3.5 text-green-600" />
-                              </div>
-                              <p className="text-xs font-bold text-green-800 leading-relaxed italic">
-                                <span className="text-green-500 mr-1 font-black">Impact:</span> {impactStr}
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2 text-[10px] text-slate-300 font-bold uppercase italic pl-1">
-                              <ZapOff className="h-3 w-3" /> No growth metric captured
-                            </div>
-                          )}
-                        </div>
+                      {/* --- SCAN-FIRST: EXPANDED VIEW --- */}
+                      {isExpanded && (
+                        <CardContent className="p-5 pt-0 space-y-6 animate-in slide-in-from-top-2 duration-300" onClick={(e) => e.stopPropagation()}>
+                          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                            <p className="text-sm text-slate-700 font-medium leading-relaxed">{activity}</p>
+                          </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-50">
-                          <div className="flex flex-wrap gap-1.5">
-                            {log.technologies?.slice(0, 5).map(t => (
-                              <Badge key={t} variant="outline" className="text-[9px] font-bold text-slate-400 border-slate-100 bg-white">
-                                {t}
-                              </Badge>
-                            ))}
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <Dialog>
-                              <DialogTrigger asChild>
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm" 
-                                  className={cn(
-                                    "h-7 text-[9px] font-black uppercase tracking-widest",
-                                    linkedProject ? "text-green-600 hover:bg-green-50" : "text-primary hover:bg-primary/5"
-                                  )}
-                                  onClick={() => setSelectedLogForPromotion(log)}
-                                >
-                                  {linkedProject ? (
-                                    <><CheckCircle2 className="h-3 w-3 mr-1.5" /> Linked to Artifact</>
-                                  ) : (
-                                    <><Sparkles className="h-3 w-3 mr-1.5" /> ⭐ Promote to Artifact</>
-                                  )}
-                                </Button>
-                              </DialogTrigger>
-                              <DialogContent className="max-w-md rounded-[2rem]">
-                                <DialogHeader>
-                                  <DialogTitle className="text-xl font-black uppercase tracking-tight">Promote Intelligence Signal</DialogTitle>
-                                  <DialogDescription className="text-xs font-medium leading-relaxed">
-                                    Promoting a signal elevates it to a professional artifact, making it a primary node in your Career Knowledge Graph.
-                                  </DialogDescription>
-                                </DialogHeader>
-                                <div className="space-y-6 pt-4">
-                                  <div className="space-y-3">
-                                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Link to an existing professional artifact</Label>
-                                    <Select value={promotingToExistingId} onValueChange={setPromotingToExistingId}>
-                                      <SelectTrigger className="h-12 rounded-xl">
-                                        <SelectValue placeholder="Choose project..." />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        <SelectItem value="none">Build a new artifact from this signal</SelectItem>
-                                        {projects.map(p => (
-                                          <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
-                                  </div>
-                                  
-                                  {promotingToExistingId === "none" ? (
-                                    <div className="p-6 rounded-2xl bg-indigo-50 border border-indigo-100 space-y-3">
-                                      <div className="flex items-center gap-2 text-indigo-600">
-                                        <Wand2 className="h-4 w-4" />
-                                        <p className="text-xs font-bold uppercase tracking-tight">Signal Promotion Flow</p>
-                                      </div>
-                                      <p className="text-[11px] text-indigo-900 leading-relaxed italic">
-                                        Resolyn will seed a new professional artifact using this log's activity and impact as the primary context.
-                                      </p>
-                                    </div>
-                                  ) : (
-                                    <div className="p-6 rounded-2xl bg-green-50 border border-green-100 space-y-3">
-                                      <div className="flex items-center gap-2 text-green-600">
-                                        <CheckCircle2 className="h-4 w-4" />
-                                        <p className="text-xs font-bold uppercase tracking-tight">Linked Evidence</p>
-                                      </div>
-                                      <p className="text-[11px] text-green-900 leading-relaxed italic">
-                                        This log will be added to the project's evidence trail, strengthening its case study narrative.
-                                      </p>
-                                    </div>
-                                  )}
-                                </div>
-                                <DialogFooter className="pt-6">
-                                  <Button onClick={handlePromoteLog} disabled={isPromoting} className="w-full brand-gradient text-white font-black uppercase tracking-widest h-12 shadow-xl shadow-indigo-500/20">
-                                    {isPromoting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : (promotingToExistingId === "none" ? <Plus className="h-4 w-4 mr-2" /> : <Layers className="h-4 w-4 mr-2" />)}
-                                    {promotingToExistingId === "none" ? "Seed New Artifact" : "Confirm Signal Link"}
+                          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-50">
+                            <div className="flex flex-wrap gap-1.5">
+                              {log.technologies?.slice(0, 5).map(t => (
+                                <Badge key={t} variant="outline" className="text-[9px] font-bold text-slate-400 border-slate-100 bg-white">
+                                  {t}
+                                </Badge>
+                              ))}
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className={cn(
+                                      "h-7 text-[9px] font-black uppercase tracking-widest",
+                                      linkedProject ? "text-green-600 hover:bg-green-50" : "text-primary hover:bg-primary/5"
+                                    )}
+                                    onClick={(e) => { e.stopPropagation(); setSelectedLogForPromotion(log); }}
+                                  >
+                                    {linkedProject ? (
+                                      <><CheckCircle2 className="h-3 w-3 mr-1.5" /> Linked</>
+                                    ) : (
+                                      <><Sparkles className="h-3 w-3 mr-1.5" /> Promote</>
+                                    )}
                                   </Button>
-                                </DialogFooter>
-                              </DialogContent>
-                            </Dialog>
-                            {(log.githubUrl || log.liveUrl) && (
-                              <div className="flex gap-2">
-                                {log.githubUrl && <Github className="h-3.5 w-3.5 text-slate-300 hover:text-slate-900 transition-colors" />}
-                                {log.liveUrl && <Globe className="h-3.5 w-3.5 text-slate-300 hover:text-primary transition-colors" />}
-                              </div>
-                            )}
+                                </DialogTrigger>
+                                <DialogContent className="max-w-md rounded-[2rem]" onClick={(e) => e.stopPropagation()}>
+                                  <DialogHeader>
+                                    <DialogTitle className="text-xl font-black uppercase tracking-tight">Promote Signal</DialogTitle>
+                                    <DialogDescription className="text-xs font-medium leading-relaxed">
+                                      Elevate this signal to a professional artifact node.
+                                    </DialogDescription>
+                                  </DialogHeader>
+                                  <div className="space-y-6 pt-4">
+                                    <div className="space-y-3">
+                                      <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Artifact Mapping</Label>
+                                      <Select value={promotingToExistingId} onValueChange={setPromotingToExistingId}>
+                                        <SelectTrigger className="h-12 rounded-xl">
+                                          <SelectValue placeholder="Choose project..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="none">Seed new professional artifact</SelectItem>
+                                          {projects.map(p => (
+                                            <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                  </div>
+                                  <DialogFooter className="pt-6">
+                                    <Button onClick={(e) => { e.stopPropagation(); handlePromoteLog(); }} disabled={isPromoting} className="w-full brand-gradient text-white font-black uppercase tracking-widest h-12 shadow-xl shadow-indigo-500/20">
+                                      {isPromoting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Layers className="h-4 w-4 mr-2" />}
+                                      {promotingToExistingId === "none" ? "Seed New Artifact" : "Confirm Link"}
+                                    </Button>
+                                  </DialogFooter>
+                                </DialogContent>
+                              </Dialog>
+                              {(log.githubUrl || log.liveUrl) && (
+                                <div className="flex gap-2">
+                                  {log.githubUrl && <Github className="h-3.5 w-3.5 text-slate-300 hover:text-slate-900 transition-colors" />}
+                                  {log.liveUrl && <Globe className="h-3.5 w-3.5 text-slate-300 hover:text-primary transition-colors" />}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </CardContent>
+                        </CardContent>
+                      )}
                     </Card>
                   );
                 })
