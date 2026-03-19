@@ -36,12 +36,14 @@ import {
   EyeOff,
   Gauge,
   Tags,
-  Stars
+  Stars,
+  BrainCircuit
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { enhanceLog } from "@/ai/flows/ai-log-enhancer"
+import { extractSignals } from "@/ai/flows/ai-signal-extractor"
 
 export default function LogsPage() {
   const supabase = useSupabaseClient()
@@ -68,6 +70,7 @@ export default function LogsPage() {
   const [loading, setLoading] = useState(true)
   const [analyzing, setAnalyzing] = useState(false)
   const [enhancing, setEnhancing] = useState(false)
+  const [extracting, setExtracting] = useState(false)
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
   
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
@@ -139,6 +142,40 @@ export default function LogsPage() {
       toast({ title: "Enhancement failed", variant: "destructive", description: error.message })
     } finally {
       setEnhancing(false)
+    }
+  }
+
+  const handleExtractInsights = async () => {
+    if (!content.trim() || extracting) return
+    
+    setExtracting(true)
+    try {
+      const result = await extractSignals({ rawLog: content })
+      
+      // Update form fields with extracted insights
+      setContent(result.refinedActivity)
+      if (result.impact) setImpact(result.impact)
+      if (result.skills.length > 0) {
+        const newSkills = Array.from(new Set([...skills, ...result.skills]))
+        setSkills(newSkills)
+      }
+      if (result.workType) setWorkType(result.workType)
+      if (result.effort) setEffort(result.effort)
+      
+      // Try to match project
+      if (result.projectName) {
+        const match = projects.find(p => p.name.toLowerCase().includes(result.projectName!.toLowerCase()))
+        if (match) setProjectId(match.id)
+      }
+
+      toast({ 
+        title: "Insights Extracted", 
+        description: `Identified ${result.skills.length} skills and ${result.workType} classification.` 
+      })
+    } catch (error: any) {
+      toast({ title: "Extraction failed", variant: "destructive", description: error.message })
+    } finally {
+      setExtracting(false)
     }
   }
 
@@ -268,23 +305,42 @@ export default function LogsPage() {
                       <TooltipContent><p className="max-w-xs">Describe the specific technical or strategic task you executed today.</p></TooltipContent>
                     </Tooltip>
                   </div>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        onClick={handleEnhanceLog}
-                        disabled={!content.trim() || enhancing}
-                        className="h-7 px-3 bg-primary/5 text-primary font-black uppercase text-[9px] tracking-widest hover:bg-primary/10 transition-all group"
-                      >
-                        {enhancing ? <Loader2 className="h-3 w-3 animate-spin mr-1.5" /> : <Stars className="h-3 w-3 mr-1.5 text-primary group-hover:scale-110 transition-transform" />}
-                        {enhancing ? "Enhancing..." : "✨ Enhance Log"}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Uses AI to rewrite raw notes into professional, high-impact statements.</p>
-                    </TooltipContent>
-                  </Tooltip>
+                  <div className="flex gap-2">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={handleExtractInsights}
+                          disabled={!content.trim() || extracting}
+                          className="h-7 px-3 border-indigo-200 text-indigo-600 font-black uppercase text-[9px] tracking-widest hover:bg-indigo-50 transition-all group"
+                        >
+                          {extracting ? <Loader2 className="h-3 w-3 animate-spin mr-1.5" /> : <BrainCircuit className="h-3 w-3 mr-1.5 text-indigo-500 group-hover:scale-110 transition-transform" />}
+                          {extracting ? "Extracting..." : "🧠 Extract Insights"}
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Uses AI to identify skills, impact, and category from your raw notes.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={handleEnhanceLog}
+                          disabled={!content.trim() || enhancing}
+                          className="h-7 px-3 bg-primary/5 text-primary font-black uppercase text-[9px] tracking-widest hover:bg-primary/10 transition-all group"
+                        >
+                          {enhancing ? <Loader2 className="h-3 w-3 animate-spin mr-1.5" /> : <Stars className="h-3 w-3 mr-1.5 text-primary group-hover:scale-110 transition-transform" />}
+                          {enhancing ? "Enhancing..." : "✨ Enhance Log"}
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Uses AI to rewrite raw notes into professional, high-impact statements.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
                 </div>
                 <Textarea 
                   placeholder="e.g., Developed a 3-pillar content strategy for the Web3 launch..."

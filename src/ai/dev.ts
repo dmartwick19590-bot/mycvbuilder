@@ -12,3 +12,4 @@ import '@/ai/flows/ai-career-analyzer.ts';
 import '@/ai/flows/ai-career-coach.ts';
 import '@/ai/flows/ai-linkedin-extractor.ts';
 import '@/ai/flows/ai-log-enhancer.ts';
+import '@/ai/flows/ai-signal-extractor.ts';
