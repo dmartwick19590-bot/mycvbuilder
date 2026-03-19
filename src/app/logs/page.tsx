@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
@@ -62,7 +63,8 @@ import {
   LayoutList,
   ZapIcon,
   List,
-  Filter
+  Filter,
+  Link as LinkIcon
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -1059,13 +1061,14 @@ export default function LogsPage() {
                         );
                       }
 
-                      // DETAILED MODE (REFINED CARD)
+                      // DETAILED MODE WITH PROGRESSIVE DISCLOSURE
                       return (
                         <Card key={log.id} className={cn(
                           "group relative transition-all duration-300 border-slate-200/60 rounded-[1.5rem] shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 cursor-pointer overflow-hidden",
                           isExpanded ? "ring-2 ring-primary/10 bg-white" : "bg-white/80 hover:bg-white"
                         )} onClick={() => toggleLogExpansion(log.id)}>
                           
+                          {/* LEVEL 1: PROGRESSIVE SUMMARY HEADER */}
                           <CardHeader className={cn("p-6", isExpanded && "pb-2")}>
                             <div className="flex justify-between items-start gap-4">
                               <div className="space-y-4 flex-1 min-w-0">
@@ -1106,7 +1109,7 @@ export default function LogsPage() {
                               
                               <div className="flex flex-col items-end gap-4 shrink-0">
                                 <div className="text-right">
-                                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mb-0.5">Value</p>
+                                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mb-0.5">Value Score</p>
                                   <div className={cn(
                                     "text-2xl font-black tracking-tighter leading-none",
                                     Number(valueScore) > 8 ? "text-green-500" : Number(valueScore) > 5 ? "text-primary" : "text-slate-300"
@@ -1123,20 +1126,29 @@ export default function LogsPage() {
 
                           {isExpanded && (
                             <CardContent className="px-6 pb-6 pt-2 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300" onClick={(e) => e.stopPropagation()}>
-                              <div className="space-y-2">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Narrative Trace</p>
+                              {/* LEVEL 2: NARRATIVE DETAIL */}
+                              <div className="space-y-3">
+                                <div className="flex items-center gap-2">
+                                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                                    <FileText className="h-3.5 w-3.5" /> Full Narrative Trace
+                                  </Label>
+                                </div>
                                 <div className="p-5 rounded-2xl bg-slate-50/50 border border-slate-100 text-slate-500 text-sm leading-relaxed font-medium italic">
                                   "{data.activity}"
                                 </div>
                               </div>
 
                               <div className="space-y-3">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Career Signal Tags</p>
+                                <div className="flex items-center gap-2">
+                                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                                    <Tags className="h-3.5 w-3.5" /> Career Signal Tags
+                                  </Label>
+                                </div>
                                 <div className="flex flex-wrap gap-2">
                                   <Badge variant="outline" className="text-[10px] font-black uppercase px-3 py-1 bg-white">{data.depth}</Badge>
                                   {data.visibility === 'PORTFOLIO' && (
                                     <Badge className="bg-indigo-50 text-indigo-600 border-indigo-100 text-[10px] font-black uppercase px-3 py-1">
-                                      <Eye className="h-3 w-3 mr-1.5" /> Portfolio
+                                      <Eye className="h-3 w-3 mr-1.5" /> Portfolio Visible
                                     </Badge>
                                   )}
                                   {log.technologies?.map(t => (
@@ -1147,18 +1159,19 @@ export default function LogsPage() {
                                 </div>
                               </div>
 
-                              <div className="flex items-center justify-between pt-6 border-t border-slate-100">
-                                <div className="flex items-center gap-4">
+                              {/* LEVEL 3: STRATEGIC ACTIONS & ASSETS */}
+                              <div className="flex flex-col sm:flex-row items-center justify-between pt-6 border-t border-slate-100 gap-6">
+                                <div className="flex items-center gap-4 w-full sm:w-auto">
                                   <Dialog>
                                     <DialogTrigger asChild>
                                       <Button 
                                         className={cn(
-                                          "h-10 px-6 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg transition-all",
+                                          "h-10 px-6 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg transition-all flex-1 sm:flex-none",
                                           linkedProject ? "bg-green-500 text-white" : "brand-gradient text-white"
                                         )}
                                         onClick={(e) => { e.stopPropagation(); setSelectedLogForPromotion(log); }}
                                       >
-                                        {linkedProject ? <><CheckCircle2 className="h-4 w-4 mr-2" /> Linked</> : <><Sparkles className="h-4 w-4 mr-2" /> Promote</>}
+                                        {linkedProject ? <><CheckCircle2 className="h-4 w-4 mr-2" /> Linked</> : <><Sparkles className="h-4 w-4 mr-2" /> Promote Signal</>}
                                       </Button>
                                     </DialogTrigger>
                                     <DialogContent className="max-w-md rounded-[2rem]" onClick={(e) => e.stopPropagation()}>
@@ -1192,11 +1205,25 @@ export default function LogsPage() {
                                       </DialogFooter>
                                     </DialogContent>
                                   </Dialog>
-                                  {linkedProject && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Powering: <span className="text-slate-900">{linkedProject.name}</span></p>}
+                                  {linkedProject && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate max-w-[150px]">Powering: <span className="text-slate-900">{linkedProject.name}</span></p>}
                                 </div>
-                                <div className="flex gap-2">
-                                  {log.githubUrl && <a href={log.githubUrl} target="_blank" rel="noopener" className="p-2 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all"><Github className="h-4 w-4 text-slate-400" /></a>}
-                                  {log.liveUrl && <a href={log.liveUrl} target="_blank" rel="noopener" className="p-2 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all"><Globe className="h-4 w-4 text-slate-400" /></a>}
+                                <div className="flex gap-2 shrink-0">
+                                  {log.githubUrl && (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <a href={log.githubUrl} target="_blank" rel="noopener" className="p-2.5 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100"><Github className="h-4 w-4 text-slate-400" /></a>
+                                      </TooltipTrigger>
+                                      <TooltipContent><p>Reference Source Code</p></TooltipContent>
+                                    </Tooltip>
+                                  )}
+                                  {log.liveUrl && (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <a href={log.liveUrl} target="_blank" rel="noopener" className="p-2.5 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100"><Globe className="h-4 w-4 text-slate-400" /></a>
+                                      </TooltipTrigger>
+                                      <TooltipContent><p>View Live Evidence</p></TooltipContent>
+                                    </Tooltip>
+                                  )}
                                 </div>
                               </div>
                             </CardContent>
