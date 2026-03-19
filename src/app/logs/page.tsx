@@ -40,13 +40,16 @@ import {
   BrainCircuit,
   BarChart3,
   Award,
-  ZapOff
+  ZapOff,
+  CalendarDays,
+  Gem
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { enhanceLog } from "@/ai/flows/ai-log-enhancer"
 import { extractSignals } from "@/ai/flows/ai-signal-extractor"
+import { generateWeeklySummary, type WeeklySummaryOutput } from "@/ai/flows/ai-weekly-summary"
 
 export default function LogsPage() {
   const supabase = useSupabaseClient()
@@ -75,6 +78,10 @@ export default function LogsPage() {
   const [enhancing, setEnhancing] = useState(false)
   const [extracting, setExtracting] = useState(false)
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
+  
+  // Weekly Intelligence State
+  const [weeklySummary, setWeeklySummary] = useState<WeeklySummaryOutput | null>(null)
+  const [loadingSummary, setLoadingSummary] = useState(false)
   
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
   const { toast } = useToast()
@@ -194,6 +201,35 @@ export default function LogsPage() {
       toast({ title: "Extraction failed", variant: "destructive", description: error.message })
     } finally {
       setExtracting(false)
+    }
+  }
+
+  const handleGenerateWeeklyIntelligence = async () => {
+    if (logs.length === 0 || loadingSummary) return
+    
+    setLoadingSummary(true)
+    try {
+      // Get logs from the last 7 days
+      const oneWeekAgo = new Date();
+      oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+      
+      const recentLogs = logs
+        .filter(l => new Date(l.createdAt) >= oneWeekAgo)
+        .map(l => l.content);
+
+      if (recentLogs.length === 0) {
+        toast({ title: "Insufficient Data", description: "Capture at least one log this week to generate intelligence.", variant: "destructive" });
+        setLoadingSummary(false);
+        return;
+      }
+
+      const summary = await generateWeeklySummary({ logs: recentLogs });
+      setWeeklySummary(summary);
+      toast({ title: "Intelligence Synthesized", description: "Your weekly narrative is ready." });
+    } catch (error: any) {
+      toast({ title: "Synthesis Failed", variant: "destructive", description: error.message });
+    } finally {
+      setLoadingSummary(false);
     }
   }
 
@@ -500,6 +536,81 @@ export default function LogsPage() {
 
         {/* Right Side: Professional Trace Feed (Intelligent Journal) */}
         <div className="lg:col-span-5 space-y-10">
+          {/* Weekly Intelligence Card */}
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-primary" /> Weekly Intelligence
+              </h3>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={handleGenerateWeeklyIntelligence}
+                disabled={loadingSummary || logs.length === 0}
+                className="h-7 text-[9px] font-black uppercase tracking-widest text-primary hover:bg-primary/5"
+              >
+                {loadingSummary ? <Loader2 className="h-3 w-3 animate-spin mr-1.5" /> : <BrainCircuit className="h-3 w-3 mr-1.5" />}
+                {loadingSummary ? "Synthesizing..." : "Generate Narrative"}
+              </Button>
+            </div>
+            
+            <Card className={cn(
+              "rounded-[2.5rem] overflow-hidden transition-all duration-500",
+              weeklySummary ? "bg-slate-900 text-white border-none shadow-2xl" : "bg-slate-50 border-2 border-dashed border-slate-200"
+            )}>
+              <CardContent className="p-8">
+                {loadingSummary ? (
+                  <div className="flex flex-col items-center justify-center py-10 space-y-4">
+                    <div className="relative">
+                      <div className="h-12 w-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+                      <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-5 w-5 text-primary animate-pulse" />
+                    </div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Auditing Week Signals...</p>
+                  </div>
+                ) : weeklySummary ? (
+                  <div className="space-y-6 animate-in fade-in slide-in-from-top-2">
+                    <div className="flex justify-between items-start">
+                      <div className="space-y-1">
+                        <p className="text-[9px] font-black uppercase tracking-widest text-primary/60">Career Narrative</p>
+                        <h4 className="text-lg font-black uppercase tracking-tight">Week Synthesis</h4>
+                      </div>
+                      <Badge className="bg-primary/20 text-primary border-none text-[9px] font-black uppercase">{weeklySummary.logsCount} Logs</Badge>
+                    </div>
+                    
+                    <div className="grid gap-4">
+                      <div className="space-y-2">
+                        <p className="text-[8px] font-black uppercase tracking-widest text-slate-500">Focus Areas</p>
+                        <div className="flex flex-wrap gap-2">
+                          {weeklySummary.focus.map((f, i) => (
+                            <span key={i} className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-white border border-white/5">{f}</span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-[8px] font-black uppercase tracking-widest text-slate-500">Top Skill Signal</p>
+                        <p className="text-xs font-black text-primary uppercase tracking-tight flex items-center gap-2">
+                          <Gem className="h-3 w-3" /> {weeklySummary.topSkill}
+                        </p>
+                      </div>
+                      <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+                        <p className="text-[8px] font-black uppercase tracking-widest text-indigo-400 flex items-center gap-1.5">
+                          <Zap className="h-3 w-3" /> Key Achievement
+                        </p>
+                        <p className="text-xs font-medium leading-relaxed italic text-slate-300">"{weeklySummary.keyAchievement}"</p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-6 space-y-2">
+                    <History className="h-6 w-6 text-slate-200 mx-auto" />
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">No Intelligence Synthesized</p>
+                    <p className="text-[9px] text-slate-400 italic">"Transform your weekly logs into a senior-level career narrative."</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </section>
+
           <section className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-xl font-black uppercase tracking-tight flex items-center gap-2 text-slate-900">
