@@ -35,11 +35,13 @@ import {
   Eye,
   EyeOff,
   Gauge,
-  Tags
+  Tags,
+  Stars
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { enhanceLog } from "@/ai/flows/ai-log-enhancer"
 
 export default function LogsPage() {
   const supabase = useSupabaseClient()
@@ -65,6 +67,7 @@ export default function LogsPage() {
   const [projects, setProjects] = useState<Project[]>([])
   const [loading, setLoading] = useState(true)
   const [analyzing, setAnalyzing] = useState(false)
+  const [enhancing, setEnhancing] = useState(false)
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
   
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
@@ -118,6 +121,25 @@ export default function LogsPage() {
 
   const handleRemoveSkill = (skill: string) => {
     setSkills(skills.filter(s => s !== skill))
+  }
+
+  const handleEnhanceLog = async () => {
+    if (!content.trim() || enhancing) return
+    
+    setEnhancing(true)
+    try {
+      const result = await enhanceLog({
+        rawLog: content,
+        impact: impact,
+        workType: workType
+      })
+      setContent(result.enhancedLog)
+      toast({ title: "Signal Enhanced", description: "Converted raw notes into a professional statement." })
+    } catch (error: any) {
+      toast({ title: "Enhancement failed", variant: "destructive", description: error.message })
+    } finally {
+      setEnhancing(false)
+    }
   }
 
   const handleSave = async () => {
@@ -238,11 +260,30 @@ export default function LogsPage() {
             <CardContent className="p-8 space-y-10">
               {/* Layer 1: Core Activity */}
               <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Layer 1: The Activity</Label>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Layer 1: The Activity</Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild><Info className="h-3.5 w-3.5 text-slate-300 cursor-help" /></TooltipTrigger>
+                      <TooltipContent><p className="max-w-xs">Describe the specific technical or strategic task you executed today.</p></TooltipContent>
+                    </Tooltip>
+                  </div>
                   <Tooltip>
-                    <TooltipTrigger asChild><Info className="h-3.5 w-3.5 text-slate-300 cursor-help" /></TooltipTrigger>
-                    <TooltipContent><p className="max-w-xs">Describe the specific technical or strategic task you executed today.</p></TooltipContent>
+                    <TooltipTrigger asChild>
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={handleEnhanceLog}
+                        disabled={!content.trim() || enhancing}
+                        className="h-7 px-3 bg-primary/5 text-primary font-black uppercase text-[9px] tracking-widest hover:bg-primary/10 transition-all group"
+                      >
+                        {enhancing ? <Loader2 className="h-3 w-3 animate-spin mr-1.5" /> : <Stars className="h-3 w-3 mr-1.5 text-primary group-hover:scale-110 transition-transform" />}
+                        {enhancing ? "Enhancing..." : "✨ Enhance Log"}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Uses AI to rewrite raw notes into professional, high-impact statements.</p>
+                    </TooltipContent>
                   </Tooltip>
                 </div>
                 <Textarea 
