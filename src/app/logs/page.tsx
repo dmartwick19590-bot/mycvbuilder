@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Switch } from "@/components/ui/switch"
-import { getLogs, saveLog, getProjects, createAIJob, getAIJob } from "@/lib/store"
+import { getLogs, saveLog, getProjects, createAIJob, getAIJob, updateLog } from "@/lib/store"
 import { WorkLog, Project } from "@/lib/types"
 import { 
   History, 
@@ -42,7 +42,9 @@ import {
   Award,
   ZapOff,
   CalendarDays,
-  Gem
+  Gem,
+  ExternalLink,
+  ChevronRight
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -50,9 +52,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { enhanceLog } from "@/ai/flows/ai-log-enhancer"
 import { extractSignals } from "@/ai/flows/ai-signal-extractor"
 import { generateWeeklySummary, type WeeklySummaryOutput } from "@/ai/flows/ai-weekly-summary"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog"
+import { useRouter } from "next/navigation"
 
 export default function LogsPage() {
   const supabase = useSupabaseClient()
+  const router = useRouter()
   
   // Structured State
   const [content, setContent] = useState("")
@@ -78,6 +83,11 @@ export default function LogsPage() {
   const [enhancing, setEnhancing] = useState(false)
   const [extracting, setExtracting] = useState(false)
   const [jobStatus, setJobStatus] = useState<'pending' | 'processing' | 'completed' | 'failed' | null>(null)
+  
+  // Promotion State
+  const [selectedLogForPromotion, setSelectedLogForPromotion] = useState<WorkLog | null>(null)
+  const [promotingToExistingId, setPromotingToExistingId] = useState<string>("none")
+  const [isPromoting, setIsPromoting] = useState(false)
   
   // Weekly Intelligence State
   const [weeklySummary, setWeeklySummary] = useState<WeeklySummaryOutput | null>(null)
@@ -271,6 +281,29 @@ export default function LogsPage() {
       toast({ title: "Career Signal Archived", description: "Your intelligence log has been successfully captured." })
     } catch (error) {
       toast({ title: "Capture Failed", variant: "destructive" })
+    }
+  }
+
+  const handlePromoteLog = async () => {
+    if (!selectedLogForPromotion || isPromoting) return
+    
+    setIsPromoting(true)
+    try {
+      if (promotingToExistingId === "none") {
+        // Redirect to new project with pre-filled context
+        toast({ title: "Redirecting...", description: "Building a new artifact from this signal." })
+        router.push(`/projects/new`)
+        return
+      }
+
+      await updateLog(selectedLogForPromotion.id, { projectId: promotingToExistingId })
+      toast({ title: "Promotion Successful", description: "Signal linked to artifact." })
+      setSelectedLogForPromotion(null)
+      fetchData()
+    } catch (error: any) {
+      toast({ title: "Promotion Failed", variant: "destructive", description: error.message })
+    } finally {
+      setIsPromoting(false)
     }
   }
 
@@ -642,6 +675,7 @@ export default function LogsPage() {
                   const visibility = lines.find(l => l.startsWith('VISIBILITY:'))?.replace('VISIBILITY: ', '');
                   
                   const valueScore = calculateRelevanceScore(log);
+                  const linkedProject = projects.find(p => p.id === log.projectId);
 
                   return (
                     <Card key={log.id} className="glass-card hover:border-primary/40 transition-all group overflow-hidden border-slate-200/60 rounded-[2rem] shadow-sm hover:shadow-xl hover:shadow-indigo-500/5">
@@ -716,12 +750,85 @@ export default function LogsPage() {
                               </Badge>
                             ))}
                           </div>
-                          {(log.githubUrl || log.liveUrl) && (
-                            <div className="flex gap-2">
-                              {log.githubUrl && <Github className="h-3.5 w-3.5 text-slate-300 hover:text-slate-900 transition-colors" />}
-                              {log.liveUrl && <Globe className="h-3.5 w-3.5 text-slate-300 hover:text-primary transition-colors" />}
-                            </div>
-                          )}
+                          <div className="flex items-center gap-3">
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className={cn(
+                                    "h-7 text-[9px] font-black uppercase tracking-widest",
+                                    linkedProject ? "text-green-600 hover:bg-green-50" : "text-primary hover:bg-primary/5"
+                                  )}
+                                  onClick={() => setSelectedLogForPromotion(log)}
+                                >
+                                  {linkedProject ? (
+                                    <><CheckCircle2 className="h-3 w-3 mr-1.5" /> Linked to Artifact</>
+                                  ) : (
+                                    <><Sparkles className="h-3 w-3 mr-1.5" /> ⭐ Promote to Artifact</>
+                                  )}
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-md rounded-[2rem]">
+                                <DialogHeader>
+                                  <DialogTitle className="text-xl font-black uppercase tracking-tight">Promote Intelligence Signal</DialogTitle>
+                                  <DialogDescription className="text-xs font-medium leading-relaxed">
+                                    Promoting a signal elevates it to a professional artifact, making it a primary node in your Career Knowledge Graph.
+                                  </DialogDescription>
+                                </DialogHeader>
+                                <div className="space-y-6 pt-4">
+                                  <div className="space-y-3">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Link to an existing professional artifact</Label>
+                                    <Select value={promotingToExistingId} onValueChange={setPromotingToExistingId}>
+                                      <SelectTrigger className="h-12 rounded-xl">
+                                        <SelectValue placeholder="Choose project..." />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="none">Build a new artifact from this signal</SelectItem>
+                                        {projects.map(p => (
+                                          <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  
+                                  {promotingToExistingId === "none" ? (
+                                    <div className="p-6 rounded-2xl bg-indigo-50 border border-indigo-100 space-y-3">
+                                      <div className="flex items-center gap-2 text-indigo-600">
+                                        <Wand2 className="h-4 w-4" />
+                                        <p className="text-xs font-bold uppercase tracking-tight">Signal Promotion Flow</p>
+                                      </div>
+                                      <p className="text-[11px] text-indigo-900 leading-relaxed italic">
+                                        Resolyn will seed a new professional artifact using this log's activity and impact as the primary context.
+                                      </p>
+                                    </div>
+                                  ) : (
+                                    <div className="p-6 rounded-2xl bg-green-50 border border-green-100 space-y-3">
+                                      <div className="flex items-center gap-2 text-green-600">
+                                        <CheckCircle2 className="h-4 w-4" />
+                                        <p className="text-xs font-bold uppercase tracking-tight">Linked Evidence</p>
+                                      </div>
+                                      <p className="text-[11px] text-green-900 leading-relaxed italic">
+                                        This log will be added to the project's evidence trail, strengthening its case study narrative.
+                                      </p>
+                                    </div>
+                                  )}
+                                </div>
+                                <DialogFooter className="pt-6">
+                                  <Button onClick={handlePromoteLog} disabled={isPromoting} className="w-full brand-gradient text-white font-black uppercase tracking-widest h-12 shadow-xl shadow-indigo-500/20">
+                                    {isPromoting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : (promotingToExistingId === "none" ? <Plus className="h-4 w-4 mr-2" /> : <Layers className="h-4 w-4 mr-2" />)}
+                                    {promotingToExistingId === "none" ? "Seed New Artifact" : "Confirm Signal Link"}
+                                  </Button>
+                                </DialogFooter>
+                              </DialogContent>
+                            </Dialog>
+                            {(log.githubUrl || log.liveUrl) && (
+                              <div className="flex gap-2">
+                                {log.githubUrl && <Github className="h-3.5 w-3.5 text-slate-300 hover:text-slate-900 transition-colors" />}
+                                {log.liveUrl && <Globe className="h-3.5 w-3.5 text-slate-300 hover:text-primary transition-colors" />}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </CardContent>
                     </Card>
@@ -745,10 +852,10 @@ export default function LogsPage() {
               <h3 className="text-xs font-black uppercase tracking-[0.2em]">Strategy Insight</h3>
             </div>
             <p className="text-sm leading-relaxed text-slate-400 font-medium italic">
-              "Logs with a <span className="text-white font-bold">Relevance Score &gt; 8.0</span> are automatically prioritized by the CV tailoring engine to ensure your highest impact wins are seen first."
+              "Promoting a signal to an <span className="text-white font-bold">Artifact</span> allows the AI to traverse your Career Knowledge Graph and find high-fidelity bridge projects for specific roles."
             </p>
             <Button asChild variant="link" className="p-0 text-primary h-auto font-bold uppercase text-[10px] tracking-widest">
-              <a href="/analyzer" className="flex items-center gap-2">View Career Score <ArrowRight className="h-3 w-3" /></a>
+              <a href="/projects" className="flex items-center gap-2">View Artifacts <ArrowRight className="h-3 w-3" /></a>
             </Button>
           </Card>
         </div>

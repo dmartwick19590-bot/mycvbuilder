@@ -69,6 +69,20 @@ export const saveLog = async (logData: Partial<WorkLog>) => {
   return data;
 };
 
+export const updateLog = async (id: string, updates: Partial<WorkLog>) => {
+  const mappedUpdates: any = {};
+  if (updates.projectId !== undefined) mappedUpdates.project_id = updates.projectId;
+  if (updates.technologies !== undefined) mappedUpdates.technologies = updates.technologies;
+  if (updates.githubUrl !== undefined) mappedUpdates.github_url = updates.githubUrl;
+  if (updates.liveUrl !== undefined) mappedUpdates.live_url = updates.liveUrl;
+
+  const { error } = await supabase
+    .from('work_logs')
+    .update(mappedUpdates)
+    .eq('id', id);
+  if (error) throw error;
+};
+
 // --- PROJECTS (Flexible Artifact Model) ---
 export const getProjects = async (): Promise<Project[]> => {
   const { data, error } = await supabase
@@ -358,7 +372,7 @@ export const saveWorkExperience = async (exp: WorkExperience) => {
   const { error } = await supabase.from('work_experience').insert([{ 
     company: exp.company,
     role: exp.role,
-    employment_type: exp.employmentType,
+    employment_type: exp.employment_type,
     location: exp.location,
     start_date: exp.startDate,
     end_date: exp.endDate,
