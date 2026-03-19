@@ -69,6 +69,8 @@ const XAxis = dynamic(() => import("recharts").then(mod => mod.XAxis), { ssr: fa
 const TooltipChart = dynamic(() => import("recharts").then(mod => mod.Tooltip), { ssr: false })
 const Cell = dynamic(() => import("recharts").then(mod => mod.Cell), { ssr: false })
 
+const DRAFT_KEY = "resolyn_log_draft"
+
 export default function LogsPage() {
   const supabase = useSupabaseClient()
   const router = useRouter()
@@ -110,6 +112,34 @@ export default function LogsPage() {
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
   const { toast } = useToast()
 
+  // --- AUTO-SAVE DRAFTS ---
+  useEffect(() => {
+    const savedDraft = localStorage.getItem(DRAFT_KEY)
+    if (savedDraft) {
+      try {
+        const draft = JSON.parse(savedDraft)
+        setContent(draft.content || "")
+        setImpact(draft.impact || "")
+        setWorkType(draft.workType || "Feature")
+        setEffort(draft.effort || "Deep Work")
+        setIsPortfolioWorthy(draft.isPortfolioWorthy || false)
+        setProjectId(draft.projectId || "none")
+        setSkills(draft.skills || [])
+        setGithubUrl(draft.githubUrl || "")
+        setLiveUrl(draft.liveUrl || "")
+      } catch (e) {
+        console.error("Failed to load draft")
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const draft = {
+      content, impact, workType, effort, isPortfolioWorthy, projectId, skills, githubUrl, liveUrl
+    }
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+  }, [content, impact, workType, effort, isPortfolioWorthy, projectId, skills, githubUrl, liveUrl])
+
   // --- TIMELINE INTELLIGENCE ---
   const timelineData = useMemo(() => {
     if (loading) return [];
@@ -133,19 +163,16 @@ export default function LogsPage() {
     let currentStreak = 0;
     let checkDate = startOfDay(new Date());
     
-    // Simple streak check (consecutive days with at least 1 log)
     while (true) {
       const hasLog = logs.some(l => isSameDay(parseISO(l.createdAt), checkDate));
       if (hasLog) {
         currentStreak++;
         checkDate = subDays(checkDate, 1);
       } else {
-        // If no log today, streak might still be alive if there was one yesterday
         if (currentStreak === 0 && isSameDay(checkDate, startOfDay(new Date()))) {
           checkDate = subDays(checkDate, 1);
           const hasLogYesterday = logs.some(l => isSameDay(parseISO(l.createdAt), checkDate));
           if (!hasLogYesterday) break;
-          // Continue loop
         } else {
           break;
         }
@@ -161,7 +188,6 @@ export default function LogsPage() {
     };
   }, [logs]);
 
-  // Signal Strength Logic: Gamified data capture (Value out of 100)
   const signalStrength = useMemo(() => {
     let score = 0;
     if (content.length > 20) score += 20;
@@ -173,13 +199,12 @@ export default function LogsPage() {
     return Math.min(score, 100);
   }, [content, impact, skills, projectId, githubUrl, liveUrl, isPortfolioWorthy]);
 
-  // Career Value Score (Out of 10)
   const calculateRelevanceScore = (log: WorkLog) => {
     const lines = log.content.split('\n');
     const impactStr = lines.find(l => l.startsWith('IMPACT:'))?.replace('IMPACT: ', '');
     const visibility = lines.find(l => l.startsWith('VISIBILITY:'))?.replace('VISIBILITY: ', '');
     
-    let score = 2; // Baseline
+    let score = 2;
     if (impactStr && impactStr.length > 10) score += 3;
     if (log.technologies && log.technologies.length > 0) score += 2;
     if (log.projectId) score += 1;
@@ -252,7 +277,6 @@ export default function LogsPage() {
     try {
       const result = await extractSignals({ rawLog: content })
       
-      // Update form fields with extracted insights
       setContent(result.refinedActivity)
       if (result.impact) setImpact(result.impact)
       if (result.skills.length > 0) {
@@ -262,7 +286,6 @@ export default function LogsPage() {
       if (result.workType) setWorkType(result.workType)
       if (result.effort) setEffort(result.effort)
       
-      // Try to match project
       if (result.projectName) {
         const match = projects.find(p => p.name.toLowerCase().includes(result.projectName!.toLowerCase()))
         if (match) setProjectId(match.id)
@@ -284,7 +307,6 @@ export default function LogsPage() {
     
     setLoadingSummary(true)
     try {
-      // Get logs from the last 7 days
       const oneWeekAgo = new Date();
       oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
       
@@ -315,7 +337,6 @@ export default function LogsPage() {
     }
 
     try {
-      // Serialize all structured signals into the content field for AI ingestion
       const structuredPayload = [
         `ACTIVITY: ${content}`,
         `IMPACT: ${impact}`,
@@ -332,7 +353,8 @@ export default function LogsPage() {
         liveUrl: liveUrl || undefined,
       })
       
-      // Reset State
+      // Clear Draft
+      localStorage.removeItem(DRAFT_KEY)
       setContent("")
       setImpact("")
       setWorkType("Feature")
@@ -349,13 +371,19 @@ export default function LogsPage() {
     }
   }
 
+  const handleKeyboardSave = (e: React.KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault()
+      handleSave()
+    }
+  }
+
   const handlePromoteLog = async () => {
     if (!selectedLogForPromotion || isPromoting) return
     
     setIsPromoting(true)
     try {
       if (promotingToExistingId === "none") {
-        // Redirect to new project with pre-filled context
         toast({ title: "Redirecting...", description: "Building a new artifact from this signal." })
         router.push(`/projects/new`)
         return
@@ -443,7 +471,6 @@ export default function LogsPage() {
         <Card className="glass-card border-slate-200 bg-white shadow-xl rounded-[2.5rem] overflow-hidden">
           <CardContent className="p-8">
             <div className="grid gap-10 md:grid-cols-12 items-center">
-              {/* Stats Mini Panel */}
               <div className="md:col-span-3 space-y-6 border-r border-slate-100 pr-8">
                 <div className="space-y-1">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Signals</p>
@@ -463,7 +490,6 @@ export default function LogsPage() {
                 </div>
               </div>
 
-              {/* Chart Panel */}
               <div className="md:col-span-9 h-[180px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChartComponent data={timelineData}>
@@ -530,7 +556,6 @@ export default function LogsPage() {
       </section>
 
       <div className="grid gap-10 lg:grid-cols-12 items-start">
-        {/* Main Intelligence Capture Card */}
         <div className="lg:col-span-7 space-y-10">
           <Card className="glass-card bg-white shadow-2xl border-slate-200/60 overflow-hidden rounded-[2.5rem]">
             <CardHeader className="bg-slate-50/50 border-b pb-6 px-8">
@@ -552,14 +577,13 @@ export default function LogsPage() {
             </CardHeader>
             
             <CardContent className="p-8 space-y-10">
-              {/* Layer 1: Core Activity */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Layer 1: The Activity</Label>
                     <Tooltip>
                       <TooltipTrigger asChild><Info className="h-3.5 w-3.5 text-slate-300 cursor-help" /></TooltipTrigger>
-                      <TooltipContent><p className="max-w-xs">Describe the specific technical or strategic task you executed today.</p></TooltipContent>
+                      <TooltipContent><p className="max-w-xs">Describe what you built, improved, or learned today… (Example: Increased engagement by 25% through content optimization)</p></TooltipContent>
                     </Tooltip>
                   </div>
                   <div className="flex gap-2">
@@ -594,20 +618,20 @@ export default function LogsPage() {
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Uses AI to rewrite raw notes into professional, high-impact statements.</p>
+                        <p>Uses AI to rewrite raw notes into professional, high-impact statements. (Press Cmd+Enter to archive)</p>
                       </TooltipContent>
                     </Tooltip>
                   </div>
                 </div>
                 <Textarea 
-                  placeholder="e.g., Developed a 3-pillar content strategy for the Web3 launch..."
+                  placeholder="Describe what you built, improved, or learned today… (Example: Increased engagement by 25% through content optimization)"
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
+                  onKeyDown={handleKeyboardSave}
                   className="min-h-[100px] bg-slate-50/50 border-slate-200 text-lg leading-relaxed focus:ring-primary/20 rounded-2xl"
                 />
               </div>
 
-              {/* Layer 2: Impact (The Outcome) */}
               <div className="p-6 rounded-3xl bg-indigo-50/30 border border-indigo-100 shadow-sm space-y-4 transition-all hover:bg-indigo-50/50">
                 <div className="flex items-center gap-2">
                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-500 flex items-center gap-2">
@@ -622,11 +646,11 @@ export default function LogsPage() {
                   placeholder="What was the result? (e.g., Increased engagement by 25%)"
                   value={impact}
                   onChange={(e) => setImpact(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSave()}
                   className="h-12 bg-white border-slate-200 rounded-xl focus:ring-indigo-500/20 font-bold text-indigo-900"
                 />
               </div>
 
-              {/* Classification Layer */}
               <div className="grid gap-8 md:grid-cols-2">
                 <div className="space-y-3">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Work Classification</Label>
@@ -656,7 +680,6 @@ export default function LogsPage() {
                 </div>
               </div>
 
-              {/* Skills Layer */}
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
@@ -668,7 +691,7 @@ export default function LogsPage() {
                     placeholder="Add skill (e.g. Content Strategy, SQL)..." 
                     value={skillInput}
                     onChange={e => setSkillInput(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && handleAddSkill()}
+                    onKeyDown={e => e.key === 'Enter' && (handleAddSkill(), e.preventDefault())}
                     className="h-12 rounded-xl border-slate-200"
                   />
                   <Button variant="outline" onClick={handleAddSkill} className="h-12 w-12 rounded-xl border-slate-200 hover:bg-primary/5 hover:text-primary"><Plus className="h-4 w-4" /></Button>
@@ -682,7 +705,6 @@ export default function LogsPage() {
                 </div>
               </div>
 
-              {/* Context Layer */}
               <div className="grid gap-8 md:grid-cols-2 pt-4 border-t border-slate-100">
                 <div className="space-y-3">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
@@ -712,15 +734,26 @@ export default function LogsPage() {
                 </div>
               </div>
 
-              {/* Evidence Layer */}
               <div className="grid gap-4 md:grid-cols-2 pt-4">
                 <div className="relative">
                   <Github className="absolute left-3 top-3.5 h-4 w-4 text-slate-300" />
-                  <Input placeholder="GitHub Commit/Repo..." value={githubUrl} onChange={e => setGithubUrl(e.target.value)} className="pl-9 h-11 bg-slate-50/50 border-slate-200 rounded-xl text-xs" />
+                  <Input 
+                    placeholder="GitHub Commit/Repo..." 
+                    value={githubUrl} 
+                    onChange={e => setGithubUrl(e.target.value)} 
+                    onKeyDown={(e) => e.key === 'Enter' && handleSave()}
+                    className="pl-9 h-11 bg-slate-50/50 border-slate-200 rounded-xl text-xs" 
+                  />
                 </div>
                 <div className="relative">
                   <Globe className="absolute left-3 top-3.5 h-4 w-4 text-slate-300" />
-                  <Input placeholder="Live Site / Evidence..." value={liveUrl} onChange={e => setLiveUrl(e.target.value)} className="pl-9 h-11 bg-slate-50/50 border-slate-200 rounded-xl text-xs" />
+                  <Input 
+                    placeholder="Live Site / Evidence..." 
+                    value={liveUrl} 
+                    onChange={e => setLiveUrl(e.target.value)} 
+                    onKeyDown={(e) => e.key === 'Enter' && handleSave()}
+                    className="pl-9 h-11 bg-slate-50/50 border-slate-200 rounded-xl text-xs" 
+                  />
                 </div>
               </div>
 
@@ -737,9 +770,7 @@ export default function LogsPage() {
           </Card>
         </div>
 
-        {/* Right Side: Professional Trace Feed (Intelligent Journal) */}
         <div className="lg:col-span-5 space-y-10">
-          {/* Weekly Intelligence Card */}
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
@@ -836,7 +867,6 @@ export default function LogsPage() {
                 <div className="flex justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-primary/40" /></div>
               ) : logs.length > 0 ? (
                 logs.map((log) => {
-                  // Parsing structured metadata from content string
                   const lines = log.content.split('\n');
                   const activity = lines.find(l => l.startsWith('ACTIVITY:'))?.replace('ACTIVITY: ', '') || log.content;
                   const impactStr = lines.find(l => l.startsWith('IMPACT:'))?.replace('IMPACT: ', '');
