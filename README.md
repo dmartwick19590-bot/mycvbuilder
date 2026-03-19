@@ -41,3 +41,4 @@ Resolyn solves this by providing a frictionless "log-as-you-go" workflow combine
 2. **Log Work**: Add daily updates in the **Work Logs** tab.
 3. **Analyze**: Use AI to group logs into **Projects**.
 4. **Generate**: Visit the **AI Generator** to create targeted CVs for specific job descriptions.
+# Resolyn
