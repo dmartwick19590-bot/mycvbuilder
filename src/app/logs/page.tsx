@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
@@ -64,7 +63,9 @@ import {
   ZapIcon,
   List,
   Filter,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Star,
+  Pin
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -393,7 +394,8 @@ export default function LogsPage() {
         `IMPACT: ${impact}`,
         `TYPE: ${workType}`,
         `DEPTH: ${effort}`,
-        `VISIBILITY: ${isPortfolioWorthy ? 'PORTFOLIO' : 'PRIVATE'}`
+        `VISIBILITY: ${isPortfolioWorthy ? 'PORTFOLIO' : 'PRIVATE'}`,
+        `IMPORTANCE: STANDARD`
       ].join('\n');
 
       await saveLog({
@@ -452,6 +454,30 @@ export default function LogsPage() {
     }
   }
 
+  const handleToggleImportance = async (log: WorkLog) => {
+    const data = parseLogContent(log.content);
+    const newImportance = data.importance === 'IMPORTANT' ? 'STANDARD' : 'IMPORTANT';
+    
+    const lines = log.content.split('\n');
+    const updatedLines = lines.map(line => {
+      if (line.startsWith('IMPORTANCE:')) return `IMPORTANCE: ${newImportance}`;
+      return line;
+    });
+
+    // If IMPORTANCE: tag doesn't exist, append it
+    if (!lines.some(l => l.startsWith('IMPORTANCE:'))) {
+      updatedLines.push(`IMPORTANCE: ${newImportance}`);
+    }
+
+    try {
+      await updateLog(log.id, { content: updatedLines.join('\n') });
+      toast({ title: newImportance === 'IMPORTANT' ? "Log Pinned" : "Log Unpinned" });
+      fetchData();
+    } catch (e) {
+      toast({ title: "Update Failed", variant: "destructive" });
+    }
+  }
+
   const toggleLogExpansion = (id: string) => {
     setExpandedLogs(prev => {
       const next = new Set(prev)
@@ -482,7 +508,8 @@ export default function LogsPage() {
       impact: lines.find(l => l.startsWith('IMPACT:'))?.replace('IMPACT: ', '') || "",
       type: lines.find(l => l.startsWith('TYPE:'))?.replace('TYPE: ', '') || "Feature",
       depth: lines.find(l => l.startsWith('DEPTH:'))?.replace('DEPTH: ', '') || "Standard task",
-      visibility: lines.find(l => l.startsWith('VISIBILITY:'))?.replace('VISIBILITY: ', '') || "PRIVATE"
+      visibility: lines.find(l => l.startsWith('VISIBILITY:'))?.replace('VISIBILITY: ', '') || "PRIVATE",
+      importance: lines.find(l => l.startsWith('IMPORTANCE:'))?.replace('IMPORTANCE: ', '') || "STANDARD"
     };
   }
 
@@ -511,12 +538,240 @@ export default function LogsPage() {
     });
   }, [logs, searchTerm, filterProjectId, filterType, filterSkill]);
 
+  const importantLogs = useMemo(() => {
+    return filteredLogs.filter(l => parseLogContent(l.content).importance === 'IMPORTANT');
+  }, [filteredLogs]);
+
+  const otherLogs = useMemo(() => {
+    return filteredLogs.filter(l => parseLogContent(l.content).importance !== 'IMPORTANT');
+  }, [filteredLogs]);
+
   // Derive unique skills from current logs for the filter
   const uniqueSkills = useMemo(() => {
     const s = new Set<string>();
     logs.forEach(l => l.technologies?.forEach(tech => s.add(tech)));
     return Array.from(s).sort();
   }, [logs]);
+
+  const renderLogItem = (log: WorkLog, isPinned = false) => {
+    const data = parseLogContent(log.content);
+    const isExpanded = expandedLogs.has(log.id);
+    const valueScore = calculateRelevanceScore(log);
+    const linkedProject = projects.find(p => p.id === log.projectId);
+
+    if (viewMode === 'compact') {
+      return (
+        <div 
+          key={log.id} 
+          onClick={() => toggleLogExpansion(log.id)}
+          className="group flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-100 hover:border-primary/30 transition-all cursor-pointer shadow-sm hover:shadow-md"
+        >
+          <div className="flex items-center gap-4 flex-1 min-w-0">
+            <div className={cn(
+              "h-2 w-2 rounded-full transition-colors shrink-0",
+              isPinned ? "bg-amber-400" : "bg-slate-200 group-hover:bg-primary"
+            )} />
+            <div className="space-y-0.5 flex-1 min-w-0">
+              <p className="text-sm font-bold text-slate-900 truncate">
+                {data.summary || data.activity}
+              </p>
+              <div className="flex items-center gap-2">
+                <span className="text-[9px] font-bold text-slate-400 uppercase">{format(parseISO(log.createdAt), 'MMM dd')}</span>
+                {data.impact && <span className="text-[9px] font-black text-orange-500 uppercase truncate max-w-[150px]">🔥 {data.impact}</span>}
+                <div className="flex gap-1 overflow-hidden">
+                  {log.technologies?.slice(0, 2).map(t => (
+                    <span key={t} className="text-[8px] font-black uppercase text-indigo-400 bg-indigo-50 px-1 rounded-sm">[{t}]</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 shrink-0 ml-4">
+            <span className="text-[10px] font-black text-slate-300 font-mono">{valueScore}</span>
+            <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-primary transition-all" />
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <Card key={log.id} className={cn(
+        "group relative transition-all duration-300 border-slate-200/60 rounded-[1.5rem] shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 cursor-pointer overflow-hidden",
+        isExpanded ? "ring-2 ring-primary/10 bg-white" : "bg-white/80 hover:bg-white",
+        isPinned && !isExpanded && "border-amber-200 bg-amber-50/10"
+      )} onClick={() => toggleLogExpansion(log.id)}>
+        
+        {/* PIN TOGGLE BUTTON */}
+        <button 
+          onClick={(e) => { e.stopPropagation(); handleToggleImportance(log); }}
+          className={cn(
+            "absolute top-4 right-16 p-2 rounded-full transition-all z-10",
+            data.importance === 'IMPORTANT' ? "text-amber-500 bg-amber-50" : "text-slate-200 hover:text-slate-400 hover:bg-slate-100"
+          )}
+        >
+          <Star className={cn("h-4 w-4", data.importance === 'IMPORTANT' && "fill-current")} />
+        </button>
+
+        <CardHeader className={cn("p-6", isExpanded && "pb-2")}>
+          <div className="flex justify-between items-start gap-4">
+            <div className="space-y-4 flex-1 min-w-0">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200/50">
+                  <span className="text-xs">{getWorkTypeIcon(data.type)}</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest">{data.type}</span>
+                </div>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  {format(parseISO(log.createdAt), 'MMM dd, yyyy')}
+                </span>
+              </div>
+              
+              <h3 className={cn(
+                "text-lg font-black text-slate-900 leading-tight transition-colors group-hover:text-primary",
+                !isExpanded && "line-clamp-1"
+              )}>
+                {data.summary || data.activity}
+              </h3>
+
+              {data.impact && (
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-100 text-orange-700 shadow-sm">
+                  <Flame className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+                  <span className="text-[11px] font-black uppercase tracking-tight">Growth: {data.impact}</span>
+                </div>
+              )}
+
+              {!isExpanded && (log.technologies?.length || 0) > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {log.technologies?.slice(0, 4).map(t => (
+                    <span key={t} className="text-[9px] font-black uppercase tracking-[0.1em] px-2 py-0.5 rounded bg-indigo-50/50 text-indigo-600 border border-indigo-100/50">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            
+            <div className="flex flex-col items-end gap-4 shrink-0">
+              <div className="text-right">
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mb-0.5">Value Score</p>
+                <div className={cn(
+                  "text-2xl font-black tracking-tighter leading-none",
+                  Number(valueScore) > 8 ? "text-green-500" : Number(valueScore) > 5 ? "text-primary" : "text-slate-300"
+                )}>
+                  {valueScore}
+                </div>
+              </div>
+              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-2xl bg-slate-50 group-hover:bg-primary/10 transition-all">
+                {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+
+        {isExpanded && (
+          <CardContent className="px-6 pb-6 pt-2 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300" onClick={(e) => e.stopPropagation()}>
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                  <FileText className="h-3.5 w-3.5" /> Full Narrative Trace
+                </Label>
+              </div>
+              <div className="p-5 rounded-2xl bg-slate-50/50 border border-slate-100 text-slate-500 text-sm leading-relaxed font-medium italic">
+                "{data.activity}"
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                  <Tags className="h-3.5 w-3.5" /> Career Signal Tags
+                </Label>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Badge variant="outline" className="text-[10px] font-black uppercase px-3 py-1 bg-white">{data.depth}</Badge>
+                {data.visibility === 'PORTFOLIO' && (
+                  <Badge className="bg-indigo-50 text-indigo-600 border-indigo-100 text-[10px] font-black uppercase px-3 py-1">
+                    <Eye className="h-3 w-3 mr-1.5" /> Portfolio Visible
+                  </Badge>
+                )}
+                {log.technologies?.map(t => (
+                  <Badge key={t} variant="secondary" className="bg-white border-slate-200 text-slate-600 text-[10px] font-bold px-3 py-1">
+                    {t}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-between pt-6 border-t border-slate-100 gap-6">
+              <div className="flex items-center gap-4 w-full sm:w-auto">
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button 
+                      className={cn(
+                        "h-10 px-6 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg transition-all flex-1 sm:flex-none",
+                        linkedProject ? "bg-green-500 text-white" : "brand-gradient text-white"
+                      )}
+                      onClick={(e) => { e.stopPropagation(); setSelectedLogForPromotion(log); }}
+                    >
+                      {linkedProject ? <><CheckCircle2 className="h-4 w-4 mr-2" /> Linked</> : <><Sparkles className="h-4 w-4 mr-2" /> Promote Signal</>}
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-md rounded-[2rem]" onClick={(e) => e.stopPropagation()}>
+                    <DialogHeader>
+                      <DialogTitle className="text-xl font-black uppercase tracking-tight">Promote Signal</DialogTitle>
+                      <DialogDescription className="text-xs font-medium leading-relaxed">
+                        Elevate this signal to a professional artifact node in your Knowledge Graph.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-6 pt-4">
+                      <div className="space-y-3">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Artifact Mapping</Label>
+                        <Select value={promotingToExistingId} onValueChange={setPromotingToExistingId}>
+                          <SelectTrigger className="h-12 rounded-xl">
+                            <SelectValue placeholder="Choose project..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">Seed new professional artifact</SelectItem>
+                            {projects.map(p => (
+                              <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <DialogFooter className="pt-6">
+                      <Button onClick={(e) => { e.stopPropagation(); handlePromoteLog(); }} disabled={isPromoting} className="w-full brand-gradient text-white font-black uppercase tracking-widest h-12 shadow-xl shadow-indigo-500/20">
+                        {isPromoting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Layers className="h-4 w-4 mr-2" />}
+                        {promotingToExistingId === "none" ? "Seed New Artifact" : "Confirm Link"}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+                {linkedProject && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate max-w-[150px]">Powering: <span className="text-slate-900">{linkedProject.name}</span></p>}
+              </div>
+              <div className="flex gap-2 shrink-0">
+                {log.githubUrl && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <a href={log.githubUrl} target="_blank" rel="noopener" className="p-2.5 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100"><Github className="h-4 w-4 text-slate-400" /></a>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Reference Source Code</p></TooltipContent>
+                  </Tooltip>
+                )}
+                {log.liveUrl && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <a href={log.liveUrl} target="_blank" rel="noopener" className="p-2.5 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100"><Globe className="h-4 w-4 text-slate-400" /></a>
+                    </TooltipTrigger>
+                    <TooltipContent><p>View Live Evidence</p></TooltipContent>
+                  </Tooltip>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        )}
+      </Card>
+    );
+  };
 
   return (
     <div className="container mx-auto max-w-5xl p-4 md:p-8 space-y-12 pb-32">
@@ -1018,243 +1273,55 @@ export default function LogsPage() {
                   </Card>
                 </div>
               ) : (
-                <div className={cn(
-                  "space-y-4",
-                  viewMode === 'compact' ? "animate-in fade-in slide-in-from-right-2" : "animate-in fade-in"
-                )}>
-                  {filteredLogs.length > 0 ? (
-                    filteredLogs.map((log) => {
-                      const data = parseLogContent(log.content);
-                      const isExpanded = expandedLogs.has(log.id);
-                      const valueScore = calculateRelevanceScore(log);
-                      const linkedProject = projects.find(p => p.id === log.projectId);
-
-                      if (viewMode === 'compact') {
-                        return (
-                          <div 
-                            key={log.id} 
-                            onClick={() => toggleLogExpansion(log.id)}
-                            className="group flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-100 hover:border-primary/30 transition-all cursor-pointer shadow-sm hover:shadow-md"
-                          >
-                            <div className="flex items-center gap-4 flex-1 min-w-0">
-                              <div className="h-2 w-2 rounded-full bg-slate-200 group-hover:bg-primary transition-colors shrink-0" />
-                              <div className="space-y-0.5 flex-1 min-w-0">
-                                <p className="text-sm font-bold text-slate-900 truncate">
-                                  {data.summary || data.activity}
-                                </p>
-                                <div className="flex items-center gap-2">
-                                  <span className="text-[9px] font-bold text-slate-400 uppercase">{format(parseISO(log.createdAt), 'MMM dd')}</span>
-                                  {data.impact && <span className="text-[9px] font-black text-orange-500 uppercase truncate max-w-[150px]">🔥 {data.impact}</span>}
-                                  <div className="flex gap-1 overflow-hidden">
-                                    {log.technologies?.slice(0, 2).map(t => (
-                                      <span key={t} className="text-[8px] font-black uppercase text-indigo-400 bg-indigo-50 px-1 rounded-sm">[{t}]</span>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-3 shrink-0 ml-4">
-                              <span className="text-[10px] font-black text-slate-300 font-mono">{valueScore}</span>
-                              <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-primary transition-all" />
-                            </div>
-                          </div>
-                        );
-                      }
-
-                      // DETAILED MODE WITH PROGRESSIVE DISCLOSURE
-                      return (
-                        <Card key={log.id} className={cn(
-                          "group relative transition-all duration-300 border-slate-200/60 rounded-[1.5rem] shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 cursor-pointer overflow-hidden",
-                          isExpanded ? "ring-2 ring-primary/10 bg-white" : "bg-white/80 hover:bg-white"
-                        )} onClick={() => toggleLogExpansion(log.id)}>
-                          
-                          {/* LEVEL 1: PROGRESSIVE SUMMARY HEADER */}
-                          <CardHeader className={cn("p-6", isExpanded && "pb-2")}>
-                            <div className="flex justify-between items-start gap-4">
-                              <div className="space-y-4 flex-1 min-w-0">
-                                <div className="flex items-center gap-3">
-                                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200/50">
-                                    <span className="text-xs">{getWorkTypeIcon(data.type)}</span>
-                                    <span className="text-[10px] font-black uppercase tracking-widest">{data.type}</span>
-                                  </div>
-                                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                                    {format(parseISO(log.createdAt), 'MMM dd, yyyy')}
-                                  </span>
-                                </div>
-                                
-                                <h3 className={cn(
-                                  "text-lg font-black text-slate-900 leading-tight transition-colors group-hover:text-primary",
-                                  !isExpanded && "line-clamp-1"
-                                )}>
-                                  {data.summary || data.activity}
-                                </h3>
-
-                                {data.impact && (
-                                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-100 text-orange-700 shadow-sm">
-                                    <Flame className="h-3.5 w-3.5 shrink-0 text-orange-500" />
-                                    <span className="text-[11px] font-black uppercase tracking-tight">Growth: {data.impact}</span>
-                                  </div>
-                                )}
-
-                                {!isExpanded && (log.technologies?.length || 0) > 0 && (
-                                  <div className="flex flex-wrap gap-2 pt-1">
-                                    {log.technologies?.slice(0, 4).map(t => (
-                                      <span key={t} className="text-[9px] font-black uppercase tracking-[0.1em] px-2 py-0.5 rounded bg-indigo-50/50 text-indigo-600 border border-indigo-100/50">
-                                        {t}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                              
-                              <div className="flex flex-col items-end gap-4 shrink-0">
-                                <div className="text-right">
-                                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mb-0.5">Value Score</p>
-                                  <div className={cn(
-                                    "text-2xl font-black tracking-tighter leading-none",
-                                    Number(valueScore) > 8 ? "text-green-500" : Number(valueScore) > 5 ? "text-primary" : "text-slate-300"
-                                  )}>
-                                    {valueScore}
-                                  </div>
-                                </div>
-                                <Button variant="ghost" size="icon" className="h-10 w-10 rounded-2xl bg-slate-50 group-hover:bg-primary/10 transition-all">
-                                  {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-                                </Button>
-                              </div>
-                            </div>
-                          </CardHeader>
-
-                          {isExpanded && (
-                            <CardContent className="px-6 pb-6 pt-2 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300" onClick={(e) => e.stopPropagation()}>
-                              {/* LEVEL 2: NARRATIVE DETAIL */}
-                              <div className="space-y-3">
-                                <div className="flex items-center gap-2">
-                                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                                    <FileText className="h-3.5 w-3.5" /> Full Narrative Trace
-                                  </Label>
-                                </div>
-                                <div className="p-5 rounded-2xl bg-slate-50/50 border border-slate-100 text-slate-500 text-sm leading-relaxed font-medium italic">
-                                  "{data.activity}"
-                                </div>
-                              </div>
-
-                              <div className="space-y-3">
-                                <div className="flex items-center gap-2">
-                                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                                    <Tags className="h-3.5 w-3.5" /> Career Signal Tags
-                                  </Label>
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                  <Badge variant="outline" className="text-[10px] font-black uppercase px-3 py-1 bg-white">{data.depth}</Badge>
-                                  {data.visibility === 'PORTFOLIO' && (
-                                    <Badge className="bg-indigo-50 text-indigo-600 border-indigo-100 text-[10px] font-black uppercase px-3 py-1">
-                                      <Eye className="h-3 w-3 mr-1.5" /> Portfolio Visible
-                                    </Badge>
-                                  )}
-                                  {log.technologies?.map(t => (
-                                    <Badge key={t} variant="secondary" className="bg-white border-slate-200 text-slate-600 text-[10px] font-bold px-3 py-1">
-                                      {t}
-                                    </Badge>
-                                  ))}
-                                </div>
-                              </div>
-
-                              {/* LEVEL 3: STRATEGIC ACTIONS & ASSETS */}
-                              <div className="flex flex-col sm:flex-row items-center justify-between pt-6 border-t border-slate-100 gap-6">
-                                <div className="flex items-center gap-4 w-full sm:w-auto">
-                                  <Dialog>
-                                    <DialogTrigger asChild>
-                                      <Button 
-                                        className={cn(
-                                          "h-10 px-6 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg transition-all flex-1 sm:flex-none",
-                                          linkedProject ? "bg-green-500 text-white" : "brand-gradient text-white"
-                                        )}
-                                        onClick={(e) => { e.stopPropagation(); setSelectedLogForPromotion(log); }}
-                                      >
-                                        {linkedProject ? <><CheckCircle2 className="h-4 w-4 mr-2" /> Linked</> : <><Sparkles className="h-4 w-4 mr-2" /> Promote Signal</>}
-                                      </Button>
-                                    </DialogTrigger>
-                                    <DialogContent className="max-w-md rounded-[2rem]" onClick={(e) => e.stopPropagation()}>
-                                      <DialogHeader>
-                                        <DialogTitle className="text-xl font-black uppercase tracking-tight">Promote Signal</DialogTitle>
-                                        <DialogDescription className="text-xs font-medium leading-relaxed">
-                                          Elevate this signal to a professional artifact node in your Knowledge Graph.
-                                        </DialogDescription>
-                                      </DialogHeader>
-                                      <div className="space-y-6 pt-4">
-                                        <div className="space-y-3">
-                                          <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Artifact Mapping</Label>
-                                          <Select value={promotingToExistingId} onValueChange={setPromotingToExistingId}>
-                                            <SelectTrigger className="h-12 rounded-xl">
-                                              <SelectValue placeholder="Choose project..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                              <SelectItem value="none">Seed new professional artifact</SelectItem>
-                                              {projects.map(p => (
-                                                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                                              ))}
-                                            </SelectContent>
-                                          </Select>
-                                        </div>
-                                      </div>
-                                      <DialogFooter className="pt-6">
-                                        <Button onClick={(e) => { e.stopPropagation(); handlePromoteLog(); }} disabled={isPromoting} className="w-full brand-gradient text-white font-black uppercase tracking-widest h-12 shadow-xl shadow-indigo-500/20">
-                                          {isPromoting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Layers className="h-4 w-4 mr-2" />}
-                                          {promotingToExistingId === "none" ? "Seed New Artifact" : "Confirm Link"}
-                                        </Button>
-                                      </DialogFooter>
-                                    </DialogContent>
-                                  </Dialog>
-                                  {linkedProject && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate max-w-[150px]">Powering: <span className="text-slate-900">{linkedProject.name}</span></p>}
-                                </div>
-                                <div className="flex gap-2 shrink-0">
-                                  {log.githubUrl && (
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <a href={log.githubUrl} target="_blank" rel="noopener" className="p-2.5 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100"><Github className="h-4 w-4 text-slate-400" /></a>
-                                      </TooltipTrigger>
-                                      <TooltipContent><p>Reference Source Code</p></TooltipContent>
-                                    </Tooltip>
-                                  )}
-                                  {log.liveUrl && (
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <a href={log.liveUrl} target="_blank" rel="noopener" className="p-2.5 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100"><Globe className="h-4 w-4 text-slate-400" /></a>
-                                      </TooltipTrigger>
-                                      <TooltipContent><p>View Live Evidence</p></TooltipContent>
-                                    </Tooltip>
-                                  )}
-                                </div>
-                              </div>
-                            </CardContent>
-                          )}
-                        </Card>
-                      );
-                    })
-                  ) : (
-                    <div className="text-center py-24 bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200">
-                      <div className="p-6 rounded-full bg-white inline-block mb-6 shadow-sm">
-                        <History className="h-10 w-10 text-slate-200 mx-auto" />
+                <div className="space-y-8 animate-in fade-in duration-500">
+                  {/* TOP HIGHLIGHTS (PINNED LOGS) */}
+                  {importantLogs.length > 0 && (
+                    <section className="space-y-4">
+                      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-amber-500">
+                        <Pin className="h-3.5 w-3.5" /> Top Highlights
                       </div>
-                      <h3 className="text-lg font-black uppercase tracking-tight text-slate-400">
-                        {searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all" ? "No matches found" : "Trace Empty"}
-                      </h3>
-                      <p className="text-sm text-slate-400 font-medium max-w-xs mx-auto italic px-8">
-                        {searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all" 
-                          ? "Adjust your filters or search terms to find specific signals." 
-                          : "Archive your first intelligence signal to begin building your legacy."}
-                      </p>
-                      {(searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all") && (
-                        <Button 
-                          variant="link" 
-                          onClick={() => { setSearchTerm(""); setFilterProjectId("all"); setFilterType("all"); setFilterSkill("all"); }}
-                          className="mt-4 text-primary font-bold uppercase text-[10px] tracking-widest"
-                        >
-                          Clear all filters
-                        </Button>
-                      )}
-                    </div>
+                      <div className="space-y-4">
+                        {importantLogs.map(log => renderLogItem(log, true))}
+                      </div>
+                    </section>
                   )}
+
+                  {/* REST OF THE LOGS */}
+                  <section className="space-y-4">
+                    {importantLogs.length > 0 && (
+                      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                        <History className="h-3.5 w-3.5" /> Chronological Trace
+                      </div>
+                    )}
+                    <div className="space-y-4">
+                      {otherLogs.length > 0 ? (
+                        otherLogs.map(log => renderLogItem(log, false))
+                      ) : importantLogs.length === 0 ? (
+                        <div className="text-center py-24 bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200">
+                          <div className="p-6 rounded-full bg-white inline-block mb-6 shadow-sm">
+                            <History className="h-10 w-10 text-slate-200 mx-auto" />
+                          </div>
+                          <h3 className="text-lg font-black uppercase tracking-tight text-slate-400">
+                            {searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all" ? "No matches found" : "Trace Empty"}
+                          </h3>
+                          <p className="text-sm text-slate-400 font-medium max-w-xs mx-auto italic px-8">
+                            {searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all" 
+                              ? "Adjust your filters or search terms to find specific signals." 
+                              : "Archive your first intelligence signal to begin building your legacy."}
+                          </p>
+                          {(searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all") && (
+                            <Button 
+                              variant="link" 
+                              onClick={() => { setSearchTerm(""); setFilterProjectId("all"); setFilterType("all"); setFilterSkill("all"); }}
+                              className="mt-4 text-primary font-bold uppercase text-[10px] tracking-widest"
+                            >
+                              Clear all filters
+                            </Button>
+                          )}
+                        </div>
+                      ) : null}
+                    </div>
+                  </section>
                 </div>
               )}
             </div>
