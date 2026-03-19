@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
@@ -233,9 +234,9 @@ export default function LogsPage() {
   }, [content, aiSummary, impact, skills, projectId, githubUrl, liveUrl, isPortfolioWorthy]);
 
   const calculateRelevanceScore = (log: WorkLog) => {
-    const lines = log.content.split('\n');
-    const impactStr = lines.find(l => l.startsWith('IMPACT:'))?.replace('IMPACT: ', '');
-    const summary = lines.find(l => l.startsWith('SUMMARY:'))?.replace('SUMMARY: ', '');
+    const data = parseLogContent(log.content);
+    const impactStr = data.impact;
+    const summary = data.summary;
     
     let score = 2;
     if (impactStr && impactStr.length > 10) score += 3;
@@ -464,7 +465,6 @@ export default function LogsPage() {
       return line;
     });
 
-    // If IMPORTANCE: tag doesn't exist, append it
     if (!lines.some(l => l.startsWith('IMPORTANCE:'))) {
       updatedLines.push(`IMPORTANCE: ${newImportance}`);
     }
@@ -493,8 +493,9 @@ export default function LogsPage() {
       case 'Feature': return '✨';
       case 'Bug Fix': return '🐛';
       case 'Strategy': return '🎯';
-      case 'Content': return '📝';
+      case 'Content': return '✍️';
       case 'Research': return '🔬';
+      case 'Analytics': return '📊';
       case 'Community': return '🤝';
       default: return '📋';
     }
@@ -518,20 +519,14 @@ export default function LogsPage() {
     return logs.filter(log => {
       const data = parseLogContent(log.content);
       
-      // Search Check
       const matchesSearch = searchTerm === "" || 
         data.summary.toLowerCase().includes(searchTerm.toLowerCase()) ||
         data.activity.toLowerCase().includes(searchTerm.toLowerCase()) ||
         data.impact.toLowerCase().includes(searchTerm.toLowerCase()) ||
         log.technologies?.some(t => t.toLowerCase().includes(searchTerm.toLowerCase()));
 
-      // Project Check
       const matchesProject = filterProjectId === "all" || log.projectId === filterProjectId;
-
-      // Type Check
       const matchesType = filterType === "all" || data.type === filterType;
-
-      // Skill Check
       const matchesSkill = filterSkill === "all" || log.technologies?.includes(filterSkill);
 
       return matchesSearch && matchesProject && matchesType && matchesSkill;
@@ -546,7 +541,6 @@ export default function LogsPage() {
     return filteredLogs.filter(l => parseLogContent(l.content).importance !== 'IMPORTANT');
   }, [filteredLogs]);
 
-  // Derive unique skills from current logs for the filter
   const uniqueSkills = useMemo(() => {
     const s = new Set<string>();
     logs.forEach(l => l.technologies?.forEach(tech => s.add(tech)));
@@ -564,15 +558,15 @@ export default function LogsPage() {
         <div 
           key={log.id} 
           onClick={() => toggleLogExpansion(log.id)}
-          className="group flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-100 hover:border-primary/30 transition-all cursor-pointer shadow-sm hover:shadow-md"
+          className="group flex items-center justify-between p-5 rounded-2xl bg-white border border-slate-100 hover:border-primary/30 transition-all cursor-pointer shadow-sm hover:shadow-md"
         >
           <div className="flex items-center gap-4 flex-1 min-w-0">
             <div className={cn(
               "h-2 w-2 rounded-full transition-colors shrink-0",
               isPinned ? "bg-amber-400" : "bg-slate-200 group-hover:bg-primary"
             )} />
-            <div className="space-y-0.5 flex-1 min-w-0">
-              <p className="text-sm font-bold text-slate-900 truncate">
+            <div className="space-y-1 flex-1 min-w-0">
+              <p className="text-sm font-bold text-slate-900 line-clamp-2 leading-tight">
                 {data.summary || data.activity}
               </p>
               <div className="flex items-center gap-2">
@@ -588,7 +582,7 @@ export default function LogsPage() {
           </div>
           <div className="flex items-center gap-3 shrink-0 ml-4">
             <span className="text-[10px] font-black text-slate-300 font-mono">{valueScore}</span>
-            <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-primary transition-all" />
+            <ChevronRight className={cn("h-3.5 w-3.5 text-slate-300 group-hover:text-primary transition-all", isExpanded && "rotate-90")} />
           </div>
         </div>
       );
@@ -601,23 +595,22 @@ export default function LogsPage() {
         isPinned && !isExpanded && "border-amber-200 bg-amber-50/10"
       )} onClick={() => toggleLogExpansion(log.id)}>
         
-        {/* PIN TOGGLE BUTTON */}
         <button 
           onClick={(e) => { e.stopPropagation(); handleToggleImportance(log); }}
           className={cn(
-            "absolute top-4 right-16 p-2 rounded-full transition-all z-10",
+            "absolute top-5 right-16 p-2 rounded-full transition-all z-10",
             data.importance === 'IMPORTANT' ? "text-amber-500 bg-amber-50" : "text-slate-200 hover:text-slate-400 hover:bg-slate-100"
           )}
         >
           <Star className={cn("h-4 w-4", data.importance === 'IMPORTANT' && "fill-current")} />
         </button>
 
-        <CardHeader className={cn("p-6", isExpanded && "pb-2")}>
-          <div className="flex justify-between items-start gap-4">
-            <div className="space-y-4 flex-1 min-w-0">
+        <CardHeader className={cn("p-8", isExpanded && "pb-4")}>
+          <div className="flex justify-between items-start gap-6">
+            <div className="space-y-5 flex-1 min-w-0">
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200/50">
-                  <span className="text-xs">{getWorkTypeIcon(data.type)}</span>
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200/50 shadow-sm">
+                  <span className="text-sm">{getWorkTypeIcon(data.type)}</span>
                   <span className="text-[10px] font-black uppercase tracking-widest">{data.type}</span>
                 </div>
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
@@ -626,15 +619,15 @@ export default function LogsPage() {
               </div>
               
               <h3 className={cn(
-                "text-lg font-black text-slate-900 leading-tight transition-colors group-hover:text-primary",
-                !isExpanded && "line-clamp-1"
+                "text-xl font-black text-slate-900 leading-tight transition-colors group-hover:text-primary",
+                !isExpanded && "line-clamp-2"
               )}>
                 {data.summary || data.activity}
               </h3>
 
               {data.impact && (
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-100 text-orange-700 shadow-sm">
-                  <Flame className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-50 border border-orange-100 text-orange-700 shadow-sm">
+                  <Flame className="h-4 w-4 shrink-0 text-orange-500" />
                   <span className="text-[11px] font-black uppercase tracking-tight">Growth: {data.impact}</span>
                 </div>
               )}
@@ -650,17 +643,17 @@ export default function LogsPage() {
               )}
             </div>
             
-            <div className="flex flex-col items-end gap-4 shrink-0">
+            <div className="flex flex-col items-end gap-6 shrink-0">
               <div className="text-right">
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mb-0.5">Value Score</p>
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">Relevance</p>
                 <div className={cn(
-                  "text-2xl font-black tracking-tighter leading-none",
+                  "text-3xl font-black tracking-tighter leading-none",
                   Number(valueScore) > 8 ? "text-green-500" : Number(valueScore) > 5 ? "text-primary" : "text-slate-300"
                 )}>
                   {valueScore}
                 </div>
               </div>
-              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-2xl bg-slate-50 group-hover:bg-primary/10 transition-all">
+              <Button variant="ghost" size="icon" className="h-11 w-11 rounded-2xl bg-slate-50 group-hover:bg-primary/10 transition-all border border-slate-100 shadow-sm">
                 {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
               </Button>
             </div>
@@ -668,46 +661,46 @@ export default function LogsPage() {
         </CardHeader>
 
         {isExpanded && (
-          <CardContent className="px-6 pb-6 pt-2 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300" onClick={(e) => e.stopPropagation()}>
-            <div className="space-y-3">
+          <CardContent className="px-8 pb-8 pt-2 space-y-10 animate-in fade-in slide-in-from-top-2 duration-300" onClick={(e) => e.stopPropagation()}>
+            <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                  <FileText className="h-3.5 w-3.5" /> Full Narrative Trace
+                  <FileText className="h-4 w-4" /> Narrative Trace
                 </Label>
               </div>
-              <div className="p-5 rounded-2xl bg-slate-50/50 border border-slate-100 text-slate-500 text-sm leading-relaxed font-medium italic">
+              <div className="p-6 rounded-2xl bg-slate-50/50 border border-slate-100 text-slate-500 text-sm leading-relaxed font-medium italic shadow-inner">
                 "{data.activity}"
               </div>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                  <Tags className="h-3.5 w-3.5" /> Career Signal Tags
+                  <Tags className="h-4 w-4" /> Intelligence Signals
                 </Label>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="outline" className="text-[10px] font-black uppercase px-3 py-1 bg-white">{data.depth}</Badge>
+              <div className="flex flex-wrap gap-2.5">
+                <Badge variant="outline" className="text-[10px] font-black uppercase px-4 py-1.5 bg-white border-slate-200">{data.depth}</Badge>
                 {data.visibility === 'PORTFOLIO' && (
-                  <Badge className="bg-indigo-50 text-indigo-600 border-indigo-100 text-[10px] font-black uppercase px-3 py-1">
-                    <Eye className="h-3 w-3 mr-1.5" /> Portfolio Visible
+                  <Badge className="bg-indigo-50 text-indigo-600 border-indigo-100 text-[10px] font-black uppercase px-4 py-1.5 shadow-sm">
+                    <Eye className="h-3.5 w-3.5 mr-2" /> Portfolio Visible
                   </Badge>
                 )}
                 {log.technologies?.map(t => (
-                  <Badge key={t} variant="secondary" className="bg-white border-slate-200 text-slate-600 text-[10px] font-bold px-3 py-1">
+                  <Badge key={t} variant="secondary" className="bg-white border-slate-200 text-slate-600 text-[10px] font-bold px-4 py-1.5 shadow-sm">
                     {t}
                   </Badge>
                 ))}
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-between pt-6 border-t border-slate-100 gap-6">
-              <div className="flex items-center gap-4 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row items-center justify-between pt-8 border-t border-slate-100 gap-8">
+              <div className="flex items-center gap-5 w-full sm:w-auto">
                 <Dialog>
                   <DialogTrigger asChild>
                     <Button 
                       className={cn(
-                        "h-10 px-6 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg transition-all flex-1 sm:flex-none",
+                        "h-11 px-8 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg transition-all flex-1 sm:flex-none",
                         linkedProject ? "bg-green-500 text-white" : "brand-gradient text-white"
                       )}
                       onClick={(e) => { e.stopPropagation(); setSelectedLogForPromotion(log); }}
@@ -715,18 +708,18 @@ export default function LogsPage() {
                       {linkedProject ? <><CheckCircle2 className="h-4 w-4 mr-2" /> Linked</> : <><Sparkles className="h-4 w-4 mr-2" /> Promote Signal</>}
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="max-w-md rounded-[2rem]" onClick={(e) => e.stopPropagation()}>
+                  <DialogContent className="max-w-md rounded-[2.5rem]" onClick={(e) => e.stopPropagation()}>
                     <DialogHeader>
-                      <DialogTitle className="text-xl font-black uppercase tracking-tight">Promote Signal</DialogTitle>
+                      <DialogTitle className="text-2xl font-black uppercase tracking-tight">Promote Signal</DialogTitle>
                       <DialogDescription className="text-xs font-medium leading-relaxed">
                         Elevate this signal to a professional artifact node in your Knowledge Graph.
                       </DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-6 pt-4">
-                      <div className="space-y-3">
+                    <div className="space-y-8 pt-6">
+                      <div className="space-y-4">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Artifact Mapping</Label>
                         <Select value={promotingToExistingId} onValueChange={setPromotingToExistingId}>
-                          <SelectTrigger className="h-12 rounded-xl">
+                          <SelectTrigger className="h-14 rounded-2xl shadow-sm border-slate-200">
                             <SelectValue placeholder="Choose project..." />
                           </SelectTrigger>
                           <SelectContent>
@@ -738,21 +731,21 @@ export default function LogsPage() {
                         </Select>
                       </div>
                     </div>
-                    <DialogFooter className="pt-6">
-                      <Button onClick={(e) => { e.stopPropagation(); handlePromoteLog(); }} disabled={isPromoting} className="w-full brand-gradient text-white font-black uppercase tracking-widest h-12 shadow-xl shadow-indigo-500/20">
+                    <DialogFooter className="pt-8">
+                      <Button onClick={(e) => { e.stopPropagation(); handlePromoteLog(); }} disabled={isPromoting} className="w-full brand-gradient text-white font-black uppercase tracking-widest h-14 shadow-xl shadow-indigo-500/20 rounded-2xl">
                         {isPromoting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Layers className="h-4 w-4 mr-2" />}
                         {promotingToExistingId === "none" ? "Seed New Artifact" : "Confirm Link"}
                       </Button>
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
-                {linkedProject && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate max-w-[150px]">Powering: <span className="text-slate-900">{linkedProject.name}</span></p>}
+                {linkedProject && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate max-w-[180px]">Powering: <span className="text-slate-900 font-black">{linkedProject.name}</span></p>}
               </div>
-              <div className="flex gap-2 shrink-0">
+              <div className="flex gap-3 shrink-0">
                 {log.githubUrl && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <a href={log.githubUrl} target="_blank" rel="noopener" className="p-2.5 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100"><Github className="h-4 w-4 text-slate-400" /></a>
+                      <a href={log.githubUrl} target="_blank" rel="noopener" className="p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100 shadow-sm"><Github className="h-4 w-4 text-slate-400" /></a>
                     </TooltipTrigger>
                     <TooltipContent><p>Reference Source Code</p></TooltipContent>
                   </Tooltip>
@@ -760,7 +753,7 @@ export default function LogsPage() {
                 {log.liveUrl && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <a href={log.liveUrl} target="_blank" rel="noopener" className="p-2.5 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100"><Globe className="h-4 w-4 text-slate-400" /></a>
+                      <a href={log.liveUrl} target="_blank" rel="noopener" className="p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100 shadow-sm"><Globe className="h-4 w-4 text-slate-400" /></a>
                     </TooltipTrigger>
                     <TooltipContent><p>View Live Evidence</p></TooltipContent>
                   </Tooltip>
@@ -913,10 +906,10 @@ export default function LogsPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Layer 1: Raw Activity Notes</Label>
+                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Layer 1: What did you build, improve, or learn?</Label>
                     <Tooltip>
                       <TooltipTrigger asChild><Info className="h-3.5 w-3.5 text-slate-300 cursor-help" /></TooltipTrigger>
-                      <TooltipContent><p className="max-w-xs">Describe what you built, improved, or learned today… (Example: Worked on the API retry logic to fix intermittent failures)</p></TooltipContent>
+                      <TooltipContent><p className="max-w-xs">Describe your core contribution today. (Example: Refactored the authentication flow to use modern session handling)</p></TooltipContent>
                     </Tooltip>
                   </div>
                   <div className="flex gap-2">
@@ -957,7 +950,7 @@ export default function LogsPage() {
                   </div>
                 </div>
                 <Textarea 
-                  placeholder="What did you work on? (e.g. Worked on the API retry logic to fix intermittent failures)"
+                  placeholder="e.g. Worked on the API retry logic to fix intermittent failures..."
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   onKeyDown={handleKeyboardSave}
@@ -985,7 +978,7 @@ export default function LogsPage() {
                   </Button>
                 </div>
                 <Input 
-                  placeholder="AI-generated 1-line summary will appear here..."
+                  placeholder="AI-generated 1-line summary..."
                   value={aiSummary}
                   onChange={(e) => setAiSummary(e.target.value)}
                   className="h-12 bg-white border-primary/20 rounded-xl focus:ring-primary/20 font-bold text-slate-900"
@@ -995,11 +988,11 @@ export default function LogsPage() {
               <div className="p-6 rounded-3xl bg-indigo-50/30 border border-indigo-100 shadow-sm space-y-4 transition-all hover:bg-indigo-50/50">
                 <div className="flex items-center gap-2">
                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-500 flex items-center gap-2">
-                    <TrendingUp className="h-3.5 w-3.5" /> Layer 2: Measurable Impact
+                    <TrendingUp className="h-3.5 w-3.5" /> Layer 2: What was the result? (The "So What")
                   </Label>
                 </div>
                 <Input 
-                  placeholder="What was the result? (e.g., Increased engagement by 25%)"
+                  placeholder="e.g. Reduced queue latency by 40%..."
                   value={impact}
                   onChange={(e) => setImpact(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSave()}
@@ -1015,7 +1008,7 @@ export default function LogsPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {['Feature', 'Bug Fix', 'Optimization', 'Strategy', 'Content', 'Research', 'Community'].map(t => (
+                      {['Feature', 'Bug Fix', 'Optimization', 'Strategy', 'Content', 'Research', 'Analytics', 'Community'].map(t => (
                         <SelectItem key={t} value={t}>{t}</SelectItem>
                       ))}
                     </SelectContent>
@@ -1176,7 +1169,7 @@ export default function LogsPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Types</SelectItem>
-                      {['Feature', 'Bug Fix', 'Optimization', 'Strategy', 'Content', 'Research', 'Community'].map(t => (
+                      {['Feature', 'Bug Fix', 'Optimization', 'Strategy', 'Content', 'Research', 'Analytics', 'Community'].map(t => (
                         <SelectItem key={t} value={t}>{t}</SelectItem>
                       ))}
                     </SelectContent>
@@ -1200,7 +1193,7 @@ export default function LogsPage() {
               </div>
             </div>
             
-            <div className="space-y-6">
+            <div className="space-y-8">
               {loading ? (
                 <div className="flex justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-primary/40" /></div>
               ) : viewMode === 'insight' ? (
@@ -1276,24 +1269,24 @@ export default function LogsPage() {
                 <div className="space-y-8 animate-in fade-in duration-500">
                   {/* TOP HIGHLIGHTS (PINNED LOGS) */}
                   {importantLogs.length > 0 && (
-                    <section className="space-y-4">
+                    <section className="space-y-6">
                       <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-amber-500">
                         <Pin className="h-3.5 w-3.5" /> Top Highlights
                       </div>
-                      <div className="space-y-4">
+                      <div className="space-y-6">
                         {importantLogs.map(log => renderLogItem(log, true))}
                       </div>
                     </section>
                   )}
 
                   {/* REST OF THE LOGS */}
-                  <section className="space-y-4">
+                  <section className="space-y-6">
                     {importantLogs.length > 0 && (
                       <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
                         <History className="h-3.5 w-3.5" /> Chronological Trace
                       </div>
                     )}
-                    <div className="space-y-4">
+                    <div className="space-y-6">
                       {otherLogs.length > 0 ? (
                         otherLogs.map(log => renderLogItem(log, false))
                       ) : importantLogs.length === 0 ? (
