@@ -61,7 +61,8 @@ import {
   Box,
   LayoutList,
   ZapIcon,
-  List
+  List,
+  Filter
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -117,6 +118,12 @@ export default function LogsPage() {
   
   // View Control
   const [viewMode, setViewMode] = useState<ViewMode>("compact")
+  
+  // Search & Filter State
+  const [searchTerm, setSearchTerm] = useState("")
+  const [filterProjectId, setFilterProjectId] = useState<string>("all")
+  const [filterType, setFilterType] = useState<string>("all")
+  const [filterSkill, setFilterSkill] = useState<string>("all")
   
   // Promotion State
   const [selectedLogForPromotion, setSelectedLogForPromotion] = useState<WorkLog | null>(null)
@@ -351,12 +358,12 @@ export default function LogsPage() {
       const oneWeekAgo = new Date();
       oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
       
-      const recentLogs = logs
+      const recentLogs = filteredLogs
         .filter(l => new Date(l.createdAt) >= oneWeekAgo)
         .map(l => l.content);
 
       if (recentLogs.length === 0) {
-        toast({ title: "Insufficient Data", description: "Capture at least one log this week to generate intelligence.", variant: "destructive" });
+        toast({ title: "Insufficient Data", description: "No filtered logs found this week to generate intelligence.", variant: "destructive" });
         setLoadingSummary(false);
         return;
       }
@@ -476,6 +483,38 @@ export default function LogsPage() {
       visibility: lines.find(l => l.startsWith('VISIBILITY:'))?.replace('VISIBILITY: ', '') || "PRIVATE"
     };
   }
+
+  // --- FILTERING LOGIC ---
+  const filteredLogs = useMemo(() => {
+    return logs.filter(log => {
+      const data = parseLogContent(log.content);
+      
+      // Search Check
+      const matchesSearch = searchTerm === "" || 
+        data.summary.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        data.activity.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        data.impact.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        log.technologies?.some(t => t.toLowerCase().includes(searchTerm.toLowerCase()));
+
+      // Project Check
+      const matchesProject = filterProjectId === "all" || log.projectId === filterProjectId;
+
+      // Type Check
+      const matchesType = filterType === "all" || data.type === filterType;
+
+      // Skill Check
+      const matchesSkill = filterSkill === "all" || log.technologies?.includes(filterSkill);
+
+      return matchesSearch && matchesProject && matchesType && matchesSkill;
+    });
+  }, [logs, searchTerm, filterProjectId, filterType, filterSkill]);
+
+  // Derive unique skills from current logs for the filter
+  const uniqueSkills = useMemo(() => {
+    const s = new Set<string>();
+    logs.forEach(l => l.technologies?.forEach(tech => s.add(tech)));
+    return Array.from(s).sort();
+  }, [logs]);
 
   return (
     <div className="container mx-auto max-w-5xl p-4 md:p-8 space-y-12 pb-32">
@@ -814,32 +853,93 @@ export default function LogsPage() {
         </div>
 
         <div className="lg:col-span-5 space-y-10">
-          {/* VIEW MODE SWITCHER */}
+          {/* VIEW MODE SWITCHER & FILTERS */}
           <section className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-xl font-black uppercase tracking-tight flex items-center gap-2 text-slate-900">
-                <History className="h-5 w-5 text-slate-400" /> Professional Trace
-              </h2>
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                {[
-                  { id: 'detailed', icon: LayoutList, label: 'Detailed' },
-                  { id: 'compact', icon: List, label: 'Compact' },
-                  { id: 'insight', icon: BrainCircuit, label: 'Insight' }
-                ].map((mode) => (
-                  <button
-                    key={mode.id}
-                    onClick={() => setViewMode(mode.id as ViewMode)}
-                    className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all",
-                      viewMode === mode.id 
-                        ? "bg-white text-primary shadow-sm" 
-                        : "text-slate-400 hover:text-slate-600"
-                    )}
-                  >
-                    <mode.icon className="h-3 w-3" />
-                    <span className="hidden sm:inline">{mode.label}</span>
-                  </button>
-                ))}
+            <div className="flex flex-col gap-6">
+              <div className="flex items-center justify-between">
+                <h2 className="font-headline text-xl font-black uppercase tracking-tight flex items-center gap-2 text-slate-900">
+                  <History className="h-5 w-5 text-slate-400" /> Professional Trace
+                </h2>
+                <div className="flex bg-slate-100 p-1 rounded-xl">
+                  {[
+                    { id: 'detailed', icon: LayoutList, label: 'Detailed' },
+                    { id: 'compact', icon: List, label: 'Compact' },
+                    { id: 'insight', icon: BrainCircuit, label: 'Insight' }
+                  ].map((mode) => (
+                    <button
+                      key={mode.id}
+                      onClick={() => setViewMode(mode.id as ViewMode)}
+                      className={cn(
+                        "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all",
+                        viewMode === mode.id 
+                          ? "bg-white text-primary shadow-sm" 
+                          : "text-slate-400 hover:text-slate-600"
+                      )}
+                    >
+                      <mode.icon className="h-3 w-3" />
+                      <span className="hidden sm:inline">{mode.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* SEARCH & FILTER BAR */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-3">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Input 
+                    placeholder="Search logs, impact, or skills..." 
+                    value={searchTerm}
+                    onChange={e => setSearchTerm(e.target.value)}
+                    className="pl-10 h-10 bg-white border-slate-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <Select value={filterProjectId} onValueChange={setFilterProjectId}>
+                    <SelectTrigger className="h-10 text-[10px] font-bold uppercase border-slate-200 bg-white">
+                      <div className="flex items-center gap-2 truncate">
+                        <Box className="h-3 w-3 shrink-0" />
+                        <SelectValue placeholder="Project" />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Projects</SelectItem>
+                      {projects.map(p => (
+                        <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Select value={filterType} onValueChange={setFilterType}>
+                    <SelectTrigger className="h-10 text-[10px] font-bold uppercase border-slate-200 bg-white">
+                      <div className="flex items-center gap-2 truncate">
+                        <Filter className="h-3 w-3 shrink-0" />
+                        <SelectValue placeholder="Type" />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Types</SelectItem>
+                      {['Feature', 'Bug Fix', 'Optimization', 'Strategy', 'Content', 'Research', 'Community'].map(t => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Select value={filterSkill} onValueChange={setFilterSkill}>
+                    <SelectTrigger className="h-10 text-[10px] font-bold uppercase border-slate-200 bg-white">
+                      <div className="flex items-center gap-2 truncate">
+                        <Tags className="h-3 w-3 shrink-0" />
+                        <SelectValue placeholder="Skill" />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Skills</SelectItem>
+                      {uniqueSkills.map(skill => (
+                        <SelectItem key={skill} value={skill}>{skill}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
             
@@ -853,7 +953,7 @@ export default function LogsPage() {
                       <div className="flex justify-between items-start">
                         <div className="space-y-1">
                           <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">AI Intelligence Audit</p>
-                          <h4 className="text-2xl font-black uppercase tracking-tight">Week Narrative Synthesis</h4>
+                          <h4 className="text-2xl font-black uppercase tracking-tight">Narrative Synthesis</h4>
                         </div>
                         <Button 
                           variant="outline" 
@@ -863,7 +963,7 @@ export default function LogsPage() {
                           className="border-white/10 text-white bg-white/5 hover:bg-white/10 font-black uppercase text-[9px] tracking-widest"
                         >
                           {loadingSummary ? <Loader2 className="h-3 w-3 animate-spin mr-1.5" /> : <ZapIcon className="h-3 w-3 mr-1.5" />}
-                          Refresh Audit
+                          Refine Audit
                         </Button>
                       </div>
 
@@ -909,7 +1009,7 @@ export default function LogsPage() {
                       ) : (
                         <div className="text-center py-12 space-y-4">
                           <BrainCircuit className="h-12 w-12 text-white/10 mx-auto" />
-                          <p className="text-sm text-slate-400 italic">Generate your weekly intelligence audit to reveal strategic patterns.</p>
+                          <p className="text-sm text-slate-400 italic">Generate your intelligence audit to reveal strategic patterns from filtered results.</p>
                         </div>
                       )}
                     </CardContent>
@@ -920,8 +1020,8 @@ export default function LogsPage() {
                   "space-y-4",
                   viewMode === 'compact' ? "animate-in fade-in slide-in-from-right-2" : "animate-in fade-in"
                 )}>
-                  {logs.length > 0 ? (
-                    logs.map((log) => {
+                  {filteredLogs.length > 0 ? (
+                    filteredLogs.map((log) => {
                       const data = parseLogContent(log.content);
                       const isExpanded = expandedLogs.has(log.id);
                       const valueScore = calculateRelevanceScore(log);
@@ -1109,8 +1209,23 @@ export default function LogsPage() {
                       <div className="p-6 rounded-full bg-white inline-block mb-6 shadow-sm">
                         <History className="h-10 w-10 text-slate-200 mx-auto" />
                       </div>
-                      <h3 className="text-lg font-black uppercase tracking-tight text-slate-400">Trace Empty</h3>
-                      <p className="text-sm text-slate-400 font-medium max-w-xs mx-auto italic px-8">"Archive your first intelligence signal to begin building your legacy."</p>
+                      <h3 className="text-lg font-black uppercase tracking-tight text-slate-400">
+                        {searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all" ? "No matches found" : "Trace Empty"}
+                      </h3>
+                      <p className="text-sm text-slate-400 font-medium max-w-xs mx-auto italic px-8">
+                        {searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all" 
+                          ? "Adjust your filters or search terms to find specific signals." 
+                          : "Archive your first intelligence signal to begin building your legacy."}
+                      </p>
+                      {(searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all") && (
+                        <Button 
+                          variant="link" 
+                          onClick={() => { setSearchTerm(""); setFilterProjectId("all"); setFilterType("all"); setFilterSkill("all"); }}
+                          className="mt-4 text-primary font-bold uppercase text-[10px] tracking-widest"
+                        >
+                          Clear all filters
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>
