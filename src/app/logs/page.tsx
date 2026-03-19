@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
@@ -66,7 +65,8 @@ import {
   Filter,
   Link as LinkIcon,
   Star,
-  Pin
+  Pin,
+  ArrowDown
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -296,7 +296,7 @@ export default function LogsPage() {
         workType: workType
       })
       setContent(result.enhancedLog)
-      toast({ title: "Signal Enhanced", description: "Converted raw notes into a professional statement." })
+      toast({ title: "Note Enhanced", description: "Converted raw notes into a professional statement." })
     } catch (error: any) {
       toast({ title: "Enhancement failed", variant: "destructive", description: error.message })
     } finally {
@@ -314,7 +314,7 @@ export default function LogsPage() {
         workType: workType
       })
       setAiSummary(result.enhancedLog)
-      toast({ title: "Executive Summary Generated" })
+      toast({ title: "AI Achievement Generated" })
     } catch (error: any) {
       toast({ title: "Summary failed", variant: "destructive", description: error.message })
     } finally {
@@ -344,8 +344,8 @@ export default function LogsPage() {
       }
 
       toast({ 
-        title: "Insights Extracted", 
-        description: `Identified ${result.skills.length} skills and ${result.workType} classification.` 
+        title: "Insights Found", 
+        description: `Identified ${result.skills.length} skills and auto-filled results.` 
       })
     } catch (error: any) {
       toast({ title: "Extraction failed", variant: "destructive", description: error.message })
@@ -367,14 +367,14 @@ export default function LogsPage() {
         .map(l => l.content);
 
       if (recentLogs.length === 0) {
-        toast({ title: "Insufficient Data", description: "No filtered logs found this week to generate intelligence.", variant: "destructive" });
+        toast({ title: "Not enough data", description: "Add more logs to generate your weekly story.", variant: "destructive" });
         setLoadingSummary(false);
         return;
       }
 
       const summary = await generateWeeklySummary({ logs: recentLogs });
       setWeeklySummary(summary);
-      toast({ title: "Intelligence Synthesized", description: "Your weekly narrative is ready." });
+      toast({ title: "Professional Story Ready", description: "Your weekly summary is now visible in Insight Mode." });
     } catch (error: any) {
       toast({ title: "Synthesis Failed", variant: "destructive", description: error.message });
     } finally {
@@ -384,7 +384,7 @@ export default function LogsPage() {
 
   const handleSave = async () => {
     if (!content.trim()) {
-      toast({ title: "Action required", description: "At least describe the core activity.", variant: "destructive" })
+      toast({ title: "Description required", description: "Describe your work to save the log.", variant: "destructive" })
       return
     }
 
@@ -420,9 +420,9 @@ export default function LogsPage() {
       setGithubUrl("")
       setLiveUrl("")
       
-      toast({ title: "Career Signal Archived", description: "Your intelligence log has been successfully captured." })
+      toast({ title: "Achievement Saved", description: "Your update has been archived." })
     } catch (error) {
-      toast({ title: "Capture Failed", variant: "destructive" })
+      toast({ title: "Save Failed", variant: "destructive" })
     }
   }
 
@@ -439,13 +439,12 @@ export default function LogsPage() {
     setIsPromoting(true)
     try {
       if (promotingToExistingId === "none") {
-        toast({ title: "Redirecting...", description: "Building a new artifact from this signal." })
         router.push(`/projects/new`)
         return
       }
 
       await updateLog(selectedLogForPromotion.id, { projectId: promotingToExistingId })
-      toast({ title: "Promotion Successful", description: "Signal linked to artifact." })
+      toast({ title: "Promoted to Project", description: "Signal successfully linked." })
       setSelectedLogForPromotion(null)
       fetchData()
     } catch (error: any) {
@@ -471,7 +470,7 @@ export default function LogsPage() {
 
     try {
       await updateLog(log.id, { content: updatedLines.join('\n') });
-      toast({ title: newImportance === 'IMPORTANT' ? "Log Pinned" : "Log Unpinned" });
+      toast({ title: newImportance === 'IMPORTANT' ? "Pinned to Top" : "Unpinned" });
       fetchData();
     } catch (e) {
       toast({ title: "Update Failed", variant: "destructive" });
@@ -662,21 +661,30 @@ export default function LogsPage() {
 
         {isExpanded && (
           <CardContent className="px-8 pb-8 pt-2 space-y-10 animate-in fade-in slide-in-from-top-2 duration-300" onClick={(e) => e.stopPropagation()}>
+            {/* --- BEFORE -> AFTER TRANSFORMATION --- */}
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                  <FileText className="h-4 w-4" /> Narrative Trace
+                  <Sparkles className="h-4 w-4 text-primary" /> AI Impact Transformation
                 </Label>
               </div>
-              <div className="p-6 rounded-2xl bg-slate-50/50 border border-slate-100 text-slate-500 text-sm leading-relaxed font-medium italic shadow-inner">
-                "{data.activity}"
+              <div className="grid md:grid-cols-2 gap-6 p-1 rounded-3xl bg-slate-50/50 border border-slate-100 overflow-hidden">
+                <div className="p-6 space-y-3 bg-white/50 rounded-[1.25rem]">
+                  <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Raw Input</p>
+                  <p className="text-sm text-slate-500 leading-relaxed font-medium italic">"{data.activity}"</p>
+                </div>
+                <div className="p-6 space-y-3 bg-primary/5 rounded-[1.25rem] border border-primary/10 relative">
+                  <ArrowDown className="absolute -left-3 top-1/2 -translate-y-1/2 h-6 w-6 text-primary md:rotate-[270deg] hidden md:block" />
+                  <p className="text-[9px] font-black uppercase tracking-widest text-primary">AI Refined for CV</p>
+                  <p className="text-sm text-slate-900 leading-relaxed font-bold">"{data.summary || 'Click ✨ Summarize to generate'}"</p>
+                </div>
               </div>
             </div>
 
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                  <Tags className="h-4 w-4" /> Intelligence Signals
+                  <Tags className="h-4 w-4" /> Technical Context
                 </Label>
               </div>
               <div className="flex flex-wrap gap-2.5">
@@ -705,25 +713,25 @@ export default function LogsPage() {
                       )}
                       onClick={(e) => { e.stopPropagation(); setSelectedLogForPromotion(log); }}
                     >
-                      {linkedProject ? <><CheckCircle2 className="h-4 w-4 mr-2" /> Linked</> : <><Sparkles className="h-4 w-4 mr-2" /> Promote Signal</>}
+                      {linkedProject ? <><CheckCircle2 className="h-4 w-4 mr-2" /> Linked</> : <><Sparkles className="h-4 w-4 mr-2" /> Promote to Project</>}
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-md rounded-[2.5rem]" onClick={(e) => e.stopPropagation()}>
                     <DialogHeader>
-                      <DialogTitle className="text-2xl font-black uppercase tracking-tight">Promote Signal</DialogTitle>
+                      <DialogTitle className="text-2xl font-black uppercase tracking-tight">Elevate Update</DialogTitle>
                       <DialogDescription className="text-xs font-medium leading-relaxed">
-                        Elevate this signal to a professional artifact node in your Knowledge Graph.
+                        Attach this update to a project to build its story.
                       </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-8 pt-6">
                       <div className="space-y-4">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Artifact Mapping</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Target Project</Label>
                         <Select value={promotingToExistingId} onValueChange={setPromotingToExistingId}>
                           <SelectTrigger className="h-14 rounded-2xl shadow-sm border-slate-200">
                             <SelectValue placeholder="Choose project..." />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="none">Seed new professional artifact</SelectItem>
+                            <SelectItem value="none">Create new project from this log</SelectItem>
                             {projects.map(p => (
                               <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                             ))}
@@ -734,12 +742,12 @@ export default function LogsPage() {
                     <DialogFooter className="pt-8">
                       <Button onClick={(e) => { e.stopPropagation(); handlePromoteLog(); }} disabled={isPromoting} className="w-full brand-gradient text-white font-black uppercase tracking-widest h-14 shadow-xl shadow-indigo-500/20 rounded-2xl">
                         {isPromoting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Layers className="h-4 w-4 mr-2" />}
-                        {promotingToExistingId === "none" ? "Seed New Artifact" : "Confirm Link"}
+                        {promotingToExistingId === "none" ? "Seed New Project" : "Confirm Link"}
                       </Button>
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
-                {linkedProject && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate max-w-[180px]">Powering: <span className="text-slate-900 font-black">{linkedProject.name}</span></p>}
+                {linkedProject && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate max-w-[180px]">Project: <span className="text-slate-900 font-black">{linkedProject.name}</span></p>}
               </div>
               <div className="flex gap-3 shrink-0">
                 {log.githubUrl && (
@@ -747,7 +755,7 @@ export default function LogsPage() {
                     <TooltipTrigger asChild>
                       <a href={log.githubUrl} target="_blank" rel="noopener" className="p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100 shadow-sm"><Github className="h-4 w-4 text-slate-400" /></a>
                     </TooltipTrigger>
-                    <TooltipContent><p>Reference Source Code</p></TooltipContent>
+                    <TooltipContent><p>GitHub Link</p></TooltipContent>
                   </Tooltip>
                 )}
                 {log.liveUrl && (
@@ -755,7 +763,7 @@ export default function LogsPage() {
                     <TooltipTrigger asChild>
                       <a href={log.liveUrl} target="_blank" rel="noopener" className="p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100 shadow-sm"><Globe className="h-4 w-4 text-slate-400" /></a>
                     </TooltipTrigger>
-                    <TooltipContent><p>View Live Evidence</p></TooltipContent>
+                    <TooltipContent><p>Live Link</p></TooltipContent>
                   </Tooltip>
                 )}
               </div>
@@ -770,11 +778,11 @@ export default function LogsPage() {
     <div className="container mx-auto max-w-5xl p-4 md:p-8 space-y-12 pb-32">
       <header className="space-y-3">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-black uppercase tracking-widest">
-          <Activity className="h-3 w-3" /> Career Intelligence Hub
+          <Activity className="h-3 w-3" /> Work Log & Story
         </div>
-        <h1 className="font-headline text-4xl font-black tracking-tight text-slate-900 uppercase">Work Log</h1>
+        <h1 className="font-headline text-4xl font-black tracking-tight text-slate-900 uppercase">Daily Updates</h1>
         <p className="text-slate-500 font-medium max-w-2xl leading-relaxed">
-          Capture high-signal professional updates. Resolyn transforms these signals into a senior-level CV and portfolio automatically.
+          Record your daily progress. Resolyn uses AI to turn these updates into your professional history automatically.
         </p>
       </header>
 
@@ -799,11 +807,11 @@ export default function LogsPage() {
             <div className="grid gap-10 md:grid-cols-12 items-center">
               <div className="md:col-span-3 space-y-6 border-r border-slate-100 pr-8">
                 <div className="space-y-1">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Signals</p>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Updates</p>
                   <p className="text-3xl font-black tracking-tighter text-slate-900">{streakStats.total}</p>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">30-Day Velocity</p>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Daily Velocity</p>
                   <div className="flex items-baseline gap-1">
                     <p className="text-2xl font-black text-primary">{(streakStats.total / 30).toFixed(1)}</p>
                     <span className="text-[10px] font-bold text-slate-400 uppercase">logs / day</span>
@@ -811,7 +819,7 @@ export default function LogsPage() {
                 </div>
                 <div className="pt-2">
                   <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[9px] font-black uppercase tracking-widest">
-                    Strategy Score Optimized
+                    History Optimized
                   </Badge>
                 </div>
               </div>
@@ -836,7 +844,7 @@ export default function LogsPage() {
                               <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1">{data.date}</p>
                               <div className="flex items-center gap-2">
                                 <Zap className="h-3 w-3 text-primary" />
-                                <p className="text-xs font-bold text-white">{data.count} Signals Captured</p>
+                                <p className="text-xs font-bold text-white">{data.count} Updates Recorded</p>
                               </div>
                               {data.isMilestone && (
                                 <div className="mt-2 flex items-center gap-2 text-green-400">
@@ -887,11 +895,11 @@ export default function LogsPage() {
             <CardHeader className="bg-slate-50/50 border-b pb-6 px-8">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                  <Zap className="h-4 w-4 text-primary" /> Intelligence Entry
+                  <Zap className="h-4 w-4 text-primary" /> Record Daily Win
                 </CardTitle>
                 <div className="flex flex-col items-end gap-1.5 min-w-[120px]">
                   <div className="flex justify-between w-full text-[9px] font-black uppercase tracking-widest text-slate-400">
-                    <span>Signal Strength</span>
+                    <span>Entry Quality</span>
                     <span className={cn(
                       "font-mono",
                       signalStrength > 80 ? "text-green-500" : signalStrength > 50 ? "text-indigo-500" : "text-slate-400"
@@ -906,10 +914,10 @@ export default function LogsPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Layer 1: What did you build, improve, or learn?</Label>
+                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">What did you build or learn?</Label>
                     <Tooltip>
                       <TooltipTrigger asChild><Info className="h-3.5 w-3.5 text-slate-300 cursor-help" /></TooltipTrigger>
-                      <TooltipContent><p className="max-w-xs">Describe your core contribution today. (Example: Refactored the authentication flow to use modern session handling)</p></TooltipContent>
+                      <TooltipContent><p className="max-w-xs">Example: Architected a scalable AI-powered dashboard system using Next.js.</p></TooltipContent>
                     </Tooltip>
                   </div>
                   <div className="flex gap-2">
@@ -927,7 +935,7 @@ export default function LogsPage() {
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Uses AI to analyze your notes and auto-fill the summary, impact, and skills.</p>
+                        <p>AI scans your notes to auto-fill the details below.</p>
                       </TooltipContent>
                     </Tooltip>
                     <Tooltip>
@@ -944,13 +952,13 @@ export default function LogsPage() {
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Rewrites raw notes into professional statements.</p>
+                        <p>Rewrites raw notes into senior-level statements.</p>
                       </TooltipContent>
                     </Tooltip>
                   </div>
                 </div>
                 <Textarea 
-                  placeholder="e.g. Worked on the API retry logic to fix intermittent failures..."
+                  placeholder="Describe what you built, improved, or learned today… (Example: Built dashboard using Next.js)"
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   onKeyDown={handleKeyboardSave}
@@ -958,12 +966,12 @@ export default function LogsPage() {
                 />
               </div>
 
-              {/* AI-GENERATED SUMMARY LINE */}
+              {/* AI ACHIEVEMENT LINE */}
               <div className="space-y-4 p-6 rounded-3xl bg-primary/5 border border-primary/10 shadow-sm transition-all hover:bg-primary/10">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                      <FileText className="h-3.5 w-3.5" /> AI Executive Summary (Scan-First Title)
+                      <FileText className="h-3.5 w-3.5" /> AI-Refined Achievement (For CV)
                     </Label>
                   </div>
                   <Button 
@@ -978,7 +986,7 @@ export default function LogsPage() {
                   </Button>
                 </div>
                 <Input 
-                  placeholder="AI-generated 1-line summary..."
+                  placeholder="AI-generated achievement statement..."
                   value={aiSummary}
                   onChange={(e) => setAiSummary(e.target.value)}
                   className="h-12 bg-white border-primary/20 rounded-xl focus:ring-primary/20 font-bold text-slate-900"
@@ -988,11 +996,11 @@ export default function LogsPage() {
               <div className="p-6 rounded-3xl bg-indigo-50/30 border border-indigo-100 shadow-sm space-y-4 transition-all hover:bg-indigo-50/50">
                 <div className="flex items-center gap-2">
                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-500 flex items-center gap-2">
-                    <TrendingUp className="h-3.5 w-3.5" /> Layer 2: What was the result? (The "So What")
+                    <TrendingUp className="h-3.5 w-3.5" /> What was the impact?
                   </Label>
                 </div>
                 <Input 
-                  placeholder="e.g. Reduced queue latency by 40%..."
+                  placeholder="e.g. Increased engagement by 25% through content optimization..."
                   value={impact}
                   onChange={(e) => setImpact(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSave()}
@@ -1002,7 +1010,7 @@ export default function LogsPage() {
 
               <div className="grid gap-8 md:grid-cols-2">
                 <div className="space-y-3">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Work Classification</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Classification</Label>
                   <Select value={workType} onValueChange={setWorkType}>
                     <SelectTrigger className="h-12 rounded-xl bg-white border-slate-200">
                       <SelectValue />
@@ -1015,7 +1023,7 @@ export default function LogsPage() {
                   </Select>
                 </div>
                 <div className="space-y-3">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Effort / Depth</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Depth</Label>
                   <Select value={effort} onValueChange={setEffort}>
                     <SelectTrigger className="h-12 rounded-xl bg-white border-slate-200">
                       <SelectValue />
@@ -1032,12 +1040,12 @@ export default function LogsPage() {
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                    <Tags className="h-3.5 w-3.5" /> Skill Signals
+                    <Tags className="h-3.5 w-3.5" /> Skill Tags
                   </Label>
                 </div>
                 <div className="flex gap-2">
                   <Input 
-                    placeholder="Add skill (e.g. Content Strategy, SQL)..." 
+                    placeholder="Add skill (e.g. Next.js, AI)..." 
                     value={skillInput}
                     onChange={e => setSkillInput(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && (handleAddSkill(), e.preventDefault())}
@@ -1057,14 +1065,14 @@ export default function LogsPage() {
               <div className="grid gap-8 md:grid-cols-2 pt-4 border-t border-slate-100">
                 <div className="space-y-3">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                    <Layers className="h-3.5 w-3.5" /> Project Context
+                    <Layers className="h-3.5 w-3.5" /> Link to Project
                   </Label>
                   <Select value={projectId} onValueChange={setProjectId}>
                     <SelectTrigger className="h-12 rounded-xl bg-white border-slate-200">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">General Record</SelectItem>
+                      <SelectItem value="none">General History</SelectItem>
                       {projects.map(p => (
                         <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                       ))}
@@ -1072,11 +1080,11 @@ export default function LogsPage() {
                   </Select>
                 </div>
                 <div className="space-y-3">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Visibility Level</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Visibility</Label>
                   <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50">
                     <div className="flex items-center gap-2">
                       {isPortfolioWorthy ? <Eye className="h-4 w-4 text-primary" /> : <EyeOff className="h-4 w-4 text-slate-300" />}
-                      <span className="text-xs font-bold text-slate-600">{isPortfolioWorthy ? 'Portfolio-Worthy' : 'Private Journal'}</span>
+                      <span className="text-xs font-bold text-slate-600">{isPortfolioWorthy ? 'Portfolio' : 'Private'}</span>
                     </div>
                     <Switch checked={isPortfolioWorthy} onCheckedChange={setIsPortfolioWorthy} />
                   </div>
@@ -1095,7 +1103,7 @@ export default function LogsPage() {
                   </div>
                 </div>
                 <Button onClick={handleSave} disabled={!content.trim()} className="brand-gradient hover:opacity-90 min-w-[240px] h-14 font-black uppercase tracking-widest text-xs text-white shadow-2xl shadow-indigo-500/30 rounded-2xl">
-                  Archive Intelligence Signal
+                  Archive Achievement
                 </Button>
               </div>
             </CardContent>
@@ -1108,7 +1116,7 @@ export default function LogsPage() {
             <div className="flex flex-col gap-6">
               <div className="flex items-center justify-between">
                 <h2 className="font-headline text-xl font-black uppercase tracking-tight flex items-center gap-2 text-slate-900">
-                  <History className="h-5 w-5 text-slate-400" /> Professional Trace
+                  <History className="h-5 w-5 text-slate-400" /> Your Career Story
                 </h2>
                 <div className="flex bg-slate-100 p-1 rounded-xl">
                   {[
@@ -1202,8 +1210,8 @@ export default function LogsPage() {
                     <CardContent className="p-8 space-y-8">
                       <div className="flex justify-between items-start">
                         <div className="space-y-1">
-                          <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">AI Intelligence Audit</p>
-                          <h4 className="text-2xl font-black uppercase tracking-tight">Narrative Synthesis</h4>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">Weekly Narrative</p>
+                          <h4 className="text-2xl font-black uppercase tracking-tight">Your Professional Story</h4>
                         </div>
                         <Button 
                           variant="outline" 
@@ -1213,7 +1221,7 @@ export default function LogsPage() {
                           className="border-white/10 text-white bg-white/5 hover:bg-white/10 font-black uppercase text-[9px] tracking-widest"
                         >
                           {loadingSummary ? <Loader2 className="h-3 w-3 animate-spin mr-1.5" /> : <ZapIcon className="h-3 w-3 mr-1.5" />}
-                          Refine Audit
+                          Refine Story
                         </Button>
                       </div>
 
@@ -1238,7 +1246,7 @@ export default function LogsPage() {
 
                           <div className="p-6 rounded-[2rem] bg-primary/10 border border-primary/20 space-y-3">
                             <p className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                              <Trophy className="h-4 w-4" /> Core Executive Victory
+                              <Trophy className="h-4 w-4" /> Key Achievement
                             </p>
                             <p className="text-xl font-bold leading-tight text-white italic">
                               "{weeklySummary.keyAchievement}"
@@ -1247,11 +1255,11 @@ export default function LogsPage() {
 
                           <div className="grid grid-cols-2 gap-4">
                             <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
-                              <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Top Skill Signal</p>
+                              <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Primary Skill</p>
                               <p className="text-sm font-black text-white uppercase">{weeklySummary.topSkill}</p>
                             </div>
                             <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
-                              <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Signal Density</p>
+                              <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Activity Level</p>
                               <p className="text-sm font-black text-white uppercase">{weeklySummary.logsCount} Recorded</p>
                             </div>
                           </div>
@@ -1259,7 +1267,7 @@ export default function LogsPage() {
                       ) : (
                         <div className="text-center py-12 space-y-4">
                           <BrainCircuit className="h-12 w-12 text-white/10 mx-auto" />
-                          <p className="text-sm text-slate-400 italic">Generate your intelligence audit to reveal strategic patterns from filtered results.</p>
+                          <p className="text-sm text-slate-400 italic">Generate your weekly story to see strategic patterns from your updates.</p>
                         </div>
                       )}
                     </CardContent>
@@ -1283,7 +1291,7 @@ export default function LogsPage() {
                   <section className="space-y-6">
                     {importantLogs.length > 0 && (
                       <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
-                        <History className="h-3.5 w-3.5" /> Chronological Trace
+                        <History className="h-3.5 w-3.5" /> Chronological Updates
                       </div>
                     )}
                     <div className="space-y-6">
@@ -1295,12 +1303,12 @@ export default function LogsPage() {
                             <History className="h-10 w-10 text-slate-200 mx-auto" />
                           </div>
                           <h3 className="text-lg font-black uppercase tracking-tight text-slate-400">
-                            {searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all" ? "No matches found" : "Trace Empty"}
+                            {searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all" ? "No matches found" : "History Empty"}
                           </h3>
                           <p className="text-sm text-slate-400 font-medium max-w-xs mx-auto italic px-8">
                             {searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all" 
-                              ? "Adjust your filters or search terms to find specific signals." 
-                              : "Archive your first intelligence signal to begin building your legacy."}
+                              ? "Adjust your filters to find specific updates." 
+                              : "Archive your first update to begin building your legacy."}
                           </p>
                           {(searchTerm || filterProjectId !== "all" || filterType !== "all" || filterSkill !== "all") && (
                             <Button 
@@ -1323,13 +1331,13 @@ export default function LogsPage() {
           <Card className="rounded-[2.5rem] bg-slate-900 text-white p-8 space-y-6 shadow-2xl">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/20 rounded-xl"><Sparkles className="h-5 w-5 text-primary" /></div>
-              <h3 className="text-xs font-black uppercase tracking-[0.2em]">Strategy Insight</h3>
+              <h3 className="text-xs font-black uppercase tracking-[0.2em]">Career Tip</h3>
             </div>
             <p className="text-sm leading-relaxed text-slate-400 font-medium italic">
-              "Promoting a signal to an <span className="text-white font-bold">Artifact</span> allows the AI to traverse your Career Knowledge Graph and find high-fidelity bridge projects for specific roles."
+              "Promoting an update to a <span className="text-white font-bold">Project</span> helps Resolyn build a deep story for your portfolio and tailored CVs."
             </p>
             <Button asChild variant="link" className="p-0 text-primary h-auto font-bold uppercase text-[10px] tracking-widest">
-              <a href="/projects" className="flex items-center gap-2">View Artifacts <ArrowRight className="h-3 w-3" /></a>
+              <a href="/projects" className="flex items-center gap-2">View Projects <ArrowRight className="h-3 w-3" /></a>
             </Button>
           </Card>
         </div>
@@ -1343,9 +1351,9 @@ export default function LogsPage() {
           </div>
           <div className="space-y-1">
             <p className="text-xs font-black uppercase tracking-widest text-slate-900">
-              {jobStatus === 'pending' ? "Queuing Pipeline" : "Synthesizing Patterns"}
+              {jobStatus === 'pending' ? "Queuing Update" : "Synthesizing AI Story"}
             </p>
-            <p className="text-[10px] text-slate-500 font-medium italic">Resolyn is grouping your signals into artifacts...</p>
+            <p className="text-[10px] text-slate-500 font-medium italic">Resolyn is refining your career history...</p>
           </div>
         </div>
       )}
