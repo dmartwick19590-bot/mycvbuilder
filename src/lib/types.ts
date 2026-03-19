@@ -18,6 +18,7 @@ export type ProjectType =
   | 'Product Management' 
   | 'Event Coordination' 
   | 'Data Product + Internal Tool Platform (Hybrid SaaS)'
+  | 'AI Productivity Software + Marketing Intelligence Tool'
   | 'Other';
 
 export type ProjectContext = 

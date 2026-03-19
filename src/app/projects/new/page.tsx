@@ -56,6 +56,7 @@ const PROJECT_TYPES: ProjectType[] = [
   'Product Management',
   'Event Coordination',
   'Data Product + Internal Tool Platform (Hybrid SaaS)',
+  'AI Productivity Software + Marketing Intelligence Tool',
   'Other'
 ]
 
@@ -112,6 +113,7 @@ const TYPE_CONFIG: Record<ProjectType, { label: string, stackLabel: string, stac
   'Product Management': { label: 'Product/Feature', stackLabel: 'Management Tools', stackPlaceholder: 'Jira, Linear, Mixpanel, Agile' },
   'Event Coordination': { label: 'Event', stackLabel: 'Event Tech & Tools', stackPlaceholder: 'Luma, Eventbrite, Zoom, Logistics' },
   'Data Product + Internal Tool Platform (Hybrid SaaS)': { label: 'Platform / SaaS', stackLabel: 'Tech & Data Stack', stackPlaceholder: 'Next.js, Python, PostgreSQL, Retool, BigQuery' },
+  'AI Productivity Software + Marketing Intelligence Tool': { label: 'Software / Tool', stackLabel: 'AI & Marketing Stack', stackPlaceholder: 'OpenAI, LangChain, Python, Google Analytics API, Mixpanel' },
   'Other': { label: 'Work Artifact', stackLabel: 'Relevant Tools & Skills', stackPlaceholder: 'Excel, Slack, Notion, Project Management' }
 }
 
