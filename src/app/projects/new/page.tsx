@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -41,12 +42,16 @@ import {
   FileText,
   Clock,
   ShieldCheck,
-  Sparkles
+  Sparkles,
+  Upload,
+  CheckCircle2,
+  Eye
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 
 const PROJECT_TYPES: ProjectType[] = [
   'Software Development',
@@ -184,6 +189,30 @@ export default function NewProjectPage() {
     setMedia(newMedia)
   }
 
+  const handleFileUpload = (index: number, file: File) => {
+    if (!file) return;
+    
+    // Check file size (limit to 2MB for base64 storage in text columns)
+    if (file.size > 2 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Please upload a file smaller than 2MB for storage performance.",
+        variant: "destructive"
+      })
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      handleMediaChange(index, 'url', reader.result as string);
+      toast({
+        title: "Proof Uploaded",
+        description: `${file.name} is ready to be saved.`
+      })
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!formData.name || !formData.techStack || selectedRoles.length === 0 || !formData.description) {
@@ -243,7 +272,7 @@ export default function NewProjectPage() {
         </CardHeader>
         <CardContent className="pt-8">
           <form onSubmit={handleSubmit} className="space-y-10">
-            {/* Visual Proof Hint (New Feature) */}
+            {/* Visual Proof Hint */}
             <div className="p-6 rounded-[2rem] bg-indigo-900 text-white space-y-4 shadow-xl shadow-indigo-500/20 relative overflow-hidden">
               <div className="absolute top-0 right-0 p-4 opacity-10">
                 <ShieldCheck className="h-20 w-20" />
@@ -263,14 +292,6 @@ export default function NewProjectPage() {
                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
                     <Box className="h-3 w-3" /> Artifact Type
                   </Label>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Info className="h-3 w-3 text-slate-300 cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Evolving from "Project" to "Artifact" allows Resolyn to support any professional work unit, not just code.</p>
-                    </TooltipContent>
-                  </Tooltip>
                 </div>
                 <Select value={formData.type} onValueChange={(v: ProjectType) => setFormData({ ...formData, type: v })}>
                   <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl">
@@ -289,14 +310,6 @@ export default function NewProjectPage() {
                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
                     <Briefcase className="h-3 w-3" /> Strategic Context
                   </Label>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Info className="h-3 w-3 text-slate-300 cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Helps the AI understand the level of responsibility and ownership (e.g. Freelance vs Employment).</p>
-                    </TooltipContent>
-                  </Tooltip>
                 </div>
                 <Select value={formData.context} onValueChange={(v: ProjectContext) => setFormData({ ...formData, context: v })}>
                   <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl">
@@ -371,14 +384,6 @@ export default function NewProjectPage() {
                 <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
                   <UserCircle className="h-3 w-3" /> Professional Roles *
                 </Label>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Info className="h-3 w-3 text-slate-300 cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Select multiple roles if you multi-tasked (e.g. Lead Developer + UI Designer).</p>
-                  </TooltipContent>
-                </Tooltip>
               </div>
               <div className="flex flex-wrap gap-2">
                 {AVAILABLE_ROLES.map(role => (
@@ -453,25 +458,18 @@ export default function NewProjectPage() {
                   <Label htmlFor="impactResults" className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400 flex items-center gap-2">
                     <TrendingUp className="h-3.5 w-3.5" /> Impact / Outcome (Critical)
                   </Label>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Info className="h-3 w-3 text-indigo-300 cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Quantifiable results (e.g. "Saved 20% time") enable the AI to generate world-class CV achievements.</p>
-                    </TooltipContent>
-                  </Tooltip>
                 </div>
                 <Textarea 
                   id="impactResults" 
                   placeholder={`e.g.,\n- Moderated 10k members community and reduced spam by 60%\n- Built dashboard used by 2k+ users reducing load time by 40%\n- Onboarded 300+ new community contributors`} 
                   value={formData.impactResults}
                   onChange={(e) => setFormData({ ...formData, impactResults: e.target.value })}
-                  className="bg-white border-slate-200 min-h-[120px] rounded-xl focus:ring-indigo-500/20 text-sm font-medium"
+                  className="bg-white border-slate-200 min-h-[112px] rounded-xl focus:ring-indigo-500/20 text-sm font-medium"
                 />
               </div>
             </div>
 
+            {/* Media Upload Section */}
             <div className="space-y-6 pt-8 border-t border-slate-100">
               <div className="flex items-center justify-between">
                 <div className="space-y-1">
@@ -518,13 +516,50 @@ export default function NewProjectPage() {
                       />
                     </div>
                     <div className="md:col-span-4 space-y-1.5">
-                      <Label className="text-[9px] font-bold uppercase text-slate-400">Media URL (Proof Link)</Label>
-                      <Input 
-                        placeholder="https://..." 
-                        value={item.url}
-                        onChange={(e) => handleMediaChange(index, 'url', e.target.value)}
-                        className="bg-white border-slate-200 h-10 rounded-lg text-xs"
-                      />
+                      <Label className="text-[9px] font-bold uppercase text-slate-400">Professional Proof (Upload)</Label>
+                      <div className="flex gap-2">
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          className="w-full h-10 border-dashed border-slate-200 hover:border-primary hover:bg-primary/5 text-[10px] font-bold uppercase overflow-hidden"
+                          onClick={() => document.getElementById(`file-upload-${index}`)?.click()}
+                        >
+                          {item.url ? <CheckCircle2 className="h-3 w-3 mr-2 text-green-500 shrink-0" /> : <Upload className="h-3 w-3 mr-2 shrink-0" />}
+                          <span className="truncate">{item.url ? "File Ready" : "Choose File"}</span>
+                        </Button>
+                        <input 
+                          id={`file-upload-${index}`}
+                          type="file" 
+                          className="hidden" 
+                          accept={item.type === 'image' ? "image/*" : item.type === 'video' ? "video/*" : ".pdf,.doc,.docx"}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleFileUpload(index, file);
+                          }}
+                        />
+                        {item.url && (
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button type="button" variant="outline" size="icon" className="h-10 w-10 shrink-0 border-slate-200">
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-3xl rounded-[2rem]">
+                              <DialogHeader><DialogTitle className="uppercase tracking-tight font-black">Proof Preview</DialogTitle></DialogHeader>
+                              <div className="mt-4 border rounded-2xl overflow-hidden bg-slate-50 flex items-center justify-center min-h-[300px] shadow-inner">
+                                {item.type === 'image' ? (
+                                  <img src={item.url} alt="Preview" className="max-w-full max-h-[600px] object-contain" />
+                                ) : (
+                                  <div className="flex flex-col items-center gap-4 text-slate-400 p-12">
+                                    <FileText className="h-12 w-12" />
+                                    <p className="text-sm font-bold uppercase tracking-widest">Document / Media Attached</p>
+                                  </div>
+                                )}
+                              </div>
+                            </DialogContent>
+                          </Dialog>
+                        )}
+                      </div>
                     </div>
                     <div className="md:col-span-1 flex justify-center pb-1">
                       <Button 
@@ -543,7 +578,7 @@ export default function NewProjectPage() {
                   <div className="p-8 text-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/30">
                     <ImageIcon className="h-8 w-8 text-slate-200 mx-auto mb-3" />
                     <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">No Visual Proof Attached</p>
-                    <p className="text-[10px] text-slate-400 italic mt-1">Recommended: Add a dashboard or UI preview to increase trust.</p>
+                    <p className="text-[10px] text-slate-400 italic mt-1">Recommended: Upload a dashboard or UI preview to increase trust.</p>
                   </div>
                 )}
               </div>
