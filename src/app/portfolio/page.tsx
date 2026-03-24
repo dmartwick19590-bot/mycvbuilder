@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -181,7 +180,7 @@ export default function PortfolioPage() {
           <div className="grid gap-24">
             {projects.length > 0 ? (
               projects.map((project) => {
-                // IMPROVED ACHIEVEMENT FALLBACK LOGIC
+                // ACHIEVEMENT FALLBACK LOGIC
                 const displayAchievements = project.achievements.length > 0 
                   ? project.achievements 
                   : project.impactResults 
@@ -191,6 +190,11 @@ export default function PortfolioPage() {
                 const mainOutcome = project.impactResults 
                   ? project.impactResults.split('\n')[0].replace(/^[•\-\*\s]+/, '') 
                   : "Delivered high-impact professional value.";
+
+                // ROLE CONTEXT CLARITY LOGIC
+                const roles = project.role.split(',').map(r => r.trim());
+                const primaryRole = roles[0];
+                const secondaryRoles = roles.slice(1);
 
                 return (
                   <div key={project.id} className="group relative grid md:grid-cols-2 gap-12 lg:gap-20 items-start">
@@ -222,7 +226,7 @@ export default function PortfolioPage() {
                       <div className="space-y-4">
                         <div className="flex flex-wrap gap-2 mb-2">
                           {project.techStack.split(',').map(tech => (
-                            <Badge key={tech} variant="secondary" className="bg-slate-50 border-slate-200 text-slate-500 text-[9px] font-black uppercase tracking-widest py-1 px-3 rounded-lg">
+                            <Badge key={tech} variant="secondary" className="bg-slate-50 border-slate-200 text-slate-600 text-[9px] font-black uppercase tracking-widest py-1 px-3 rounded-lg">
                               {tech.trim()}
                             </Badge>
                           ))}
@@ -230,10 +234,20 @@ export default function PortfolioPage() {
                         <h3 className="text-5xl font-headline font-black tracking-tighter group-hover:text-primary transition-colors leading-none uppercase">
                           {project.name}
                         </h3>
-                        <div className="flex items-center gap-2 text-sm text-slate-400 font-bold uppercase tracking-widest">
-                          <Briefcase className="h-3.5 w-3.5" /> {project.role} 
-                          <span className="opacity-20 mx-1">|</span>
-                          <Badge variant="outline" className="border-slate-200 text-[9px]">{project.context}</Badge>
+                        
+                        {/* ROLE CONTEXT CLARITY DISPLAY */}
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2 text-sm text-slate-400 font-bold uppercase tracking-widest">
+                            <Briefcase className="h-3.5 w-3.5" /> 
+                            <span>Primary Role: <span className="text-slate-900">{primaryRole}</span></span>
+                            <span className="opacity-20 mx-1">|</span>
+                            <Badge variant="outline" className="border-slate-200 text-[9px] font-black">{project.context}</Badge>
+                          </div>
+                          {secondaryRoles.length > 0 && (
+                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest pl-5">
+                              Secondary: {secondaryRoles.join(', ')}
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -269,7 +283,7 @@ export default function PortfolioPage() {
                       </div>
                     </div>
 
-                    {/* IMPACT PILLAR (MOVE ABOVE DESCRIPTION) */}
+                    {/* IMPACT PILLAR */}
                     <Card className="rounded-[3rem] bg-white border-slate-100 shadow-2xl shadow-slate-200/40 overflow-hidden ring-1 ring-slate-100 group-hover:border-primary/20 transition-all duration-500 relative">
                       <div className="absolute top-0 right-0 p-8 opacity-10">
                         <Rocket className="h-24 w-24 text-primary" />

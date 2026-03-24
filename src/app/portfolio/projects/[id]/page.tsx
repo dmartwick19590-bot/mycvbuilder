@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, use } from "react"
@@ -21,7 +20,8 @@ import {
   Building2,
   Calendar,
   ShieldCheck,
-  Rocket
+  Rocket,
+  Briefcase
 } from "lucide-react"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
@@ -88,6 +88,11 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
       ? project.impactResults.split('\n').map(l => l.trim()).filter(l => l.length > 0).map(l => l.replace(/^[•\-\*\s]+/, ''))
       : [project.description];
 
+  // ROLE CONTEXT CLARITY LOGIC
+  const roles = project.role.split(',').map(r => r.trim());
+  const primaryRole = roles[0];
+  const secondaryRoles = roles.slice(1);
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-body">
       <div className="container mx-auto max-w-4xl px-6 py-12 md:py-24 space-y-16">
@@ -111,14 +116,23 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
                 </Badge>
               ))}
             </div>
-            <h1 className="text-5xl md:text-7xl font-headline font-black tracking-tighter text-slate-900">
+            <h1 className="text-5xl md:text-7xl font-headline font-black tracking-tighter text-slate-900 uppercase">
               {project.name}
             </h1>
-            <div className="flex flex-col gap-1">
-              <p className="text-xl text-slate-500 font-medium">
-                Roles: {project.role}
-              </p>
-              <div className="flex items-center gap-4 text-xs font-black uppercase text-slate-400 tracking-widest mt-2">
+            
+            <div className="space-y-4">
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-2 text-xl text-slate-900 font-bold uppercase tracking-tight">
+                  <Briefcase className="h-5 w-5 text-primary" />
+                  Primary Role: <span className="brand-text-gradient">{primaryRole}</span>
+                </div>
+                {secondaryRoles.length > 0 && (
+                  <p className="text-sm text-slate-400 font-black uppercase tracking-widest pl-7">
+                    Secondary: {secondaryRoles.join(', ')}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-4 text-xs font-black uppercase text-slate-400 tracking-widest mt-2 pl-7">
                 <div className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" /> {project.startDate} — {project.endDate || 'Present'}</div>
                 {project.client && <div className="flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5" /> {project.client}</div>}
               </div>
@@ -166,7 +180,7 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
                     <p className="text-lg font-black text-white uppercase tracking-tight">{item.label || "Proof Artifact"}</p>
                   </div>
                   <div className="absolute top-6 left-8">
-                    <Badge className="bg-indigo-500/20 text-indigo-300 border-none text-[8px] font-black uppercase backdrop-blur-sm">
+                    <Badge className="bg-indigo-600 text-white border-none text-[8px] font-black uppercase px-3 py-1 shadow-lg ring-4 ring-indigo-600/20">
                       <ShieldCheck className="h-3 w-3 mr-1" /> Verified Proof
                     </Badge>
                   </div>
