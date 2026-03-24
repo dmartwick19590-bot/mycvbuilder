@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -124,7 +125,7 @@ export default function PortfolioPage() {
           </div>
         </header>
 
-        {/* Projects Section - OUTCOME-FIRST RESTRUCTURE */}
+        {/* Projects Section - OUTCOME-FIRST & LOW DENSITY */}
         <section className="space-y-12 pt-12">
           <div className="flex items-center justify-between border-b border-slate-100 pb-8">
             <div className="flex items-center gap-3">
@@ -140,9 +141,9 @@ export default function PortfolioPage() {
             {projects.length > 0 ? (
               projects.map((project) => (
                 <div key={project.id} className="group relative grid md:grid-cols-2 gap-12 lg:gap-20 items-start">
-                  {/* LEFT: MAIN STORY (Persuasion & Context) */}
+                  {/* LEFT: MAIN STORY (Persuasion & Progressive Disclosure) */}
                   <div className="space-y-8">
-                    {/* VISUAL PROOF PREVIEW (CRITICAL Micro-Feature) */}
+                    {/* VISUAL PROOF PREVIEW */}
                     {project.media && project.media.length > 0 && (
                       <Link href={`/portfolio/projects/${project.id}`}>
                         <div className="relative aspect-video rounded-[2.5rem] overflow-hidden border border-slate-100 bg-slate-50 shadow-2xl shadow-slate-200/30 group/preview transition-all duration-500 hover:ring-4 hover:ring-primary/10">
@@ -159,7 +160,7 @@ export default function PortfolioPage() {
                           <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent opacity-0 group-hover/preview:opacity-100 transition-opacity duration-500" />
                           <div className="absolute bottom-6 right-6 flex gap-2 translate-y-4 opacity-0 group-hover/preview:translate-y-0 group-hover/preview:opacity-100 transition-all duration-500">
                             <Badge className="bg-white text-slate-900 border-none text-[9px] font-black uppercase px-4 py-1.5 shadow-xl">
-                              View {project.media.length} Proof Artifacts
+                              View Evidence Gallery
                             </Badge>
                           </div>
                         </div>
@@ -184,7 +185,7 @@ export default function PortfolioPage() {
                       </div>
                     </div>
 
-                    {/* VERY IMPORTANT: 1-LINE OUTCOME */}
+                    {/* STRATEGIC OUTCOME (PRIMARY PERSUASION) */}
                     <div className="p-6 rounded-2xl bg-primary/5 border-l-4 border-l-primary space-y-1">
                       <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Strategic Outcome</p>
                       <p className="text-xl font-bold text-slate-900 leading-tight">
@@ -192,14 +193,15 @@ export default function PortfolioPage() {
                       </p>
                     </div>
 
+                    {/* REDUCED TEXT DENSITY: PROGRESSIVE DISCLOSURE */}
                     <div className="space-y-4">
-                      <p className="text-slate-600 leading-relaxed text-md font-medium line-clamp-3">
+                      <p className="text-slate-500 leading-relaxed text-md font-medium line-clamp-2 italic">
                         {project.description}
                       </p>
                     </div>
 
                     <div className="flex flex-wrap gap-3 pt-4">
-                      {project.links && project.links.map((link, idx) => (
+                      {project.links && project.links.slice(0, 2).map((link, idx) => (
                         <Button key={idx} asChild variant="outline" size="sm" className="rounded-xl border-slate-200 hover:border-primary hover:text-primary transition-all font-bold h-10 px-5">
                           <a href={link.url} target="_blank" rel="noopener noreferrer">
                             {getLinkIcon(link.label)}
@@ -207,7 +209,7 @@ export default function PortfolioPage() {
                           </a>
                         </Button>
                       ))}
-                      <Button asChild variant="link" className="text-primary font-black uppercase text-[10px] tracking-widest">
+                      <Button asChild className="brand-gradient text-white font-black uppercase text-[10px] tracking-widest h-10 px-6 rounded-xl shadow-lg shadow-indigo-500/20">
                         <Link href={`/portfolio/projects/${project.id}`} className="flex items-center gap-2">
                           View Case Study <ArrowRight className="h-4 w-4" />
                         </Link>
@@ -215,7 +217,7 @@ export default function PortfolioPage() {
                     </div>
                   </div>
 
-                  {/* RIGHT: IMPACT (Quantifiable Results) */}
+                  {/* RIGHT: IMPACT (Quantifiable Proof) */}
                   <Card className="rounded-[3rem] bg-white border-slate-100 shadow-2xl shadow-slate-200/40 overflow-hidden ring-1 ring-slate-100 group-hover:border-primary/20 transition-all duration-500 relative">
                     <div className="absolute top-0 right-0 p-8 opacity-10">
                       <Rocket className="h-24 w-24 text-primary" />
