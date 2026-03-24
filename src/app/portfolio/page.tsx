@@ -26,7 +26,8 @@ import {
   Rocket,
   Briefcase,
   Image as ImageIcon,
-  ShieldCheck
+  ShieldCheck,
+  Link as LinkIcon
 } from "lucide-react"
 import Link from "next/link"
 
@@ -150,6 +151,28 @@ export default function PortfolioPage() {
             </div>
           </div>
         </header>
+
+        {/* CAREER NARRATIVE: THE HIDDEN WEAPON */}
+        <section className="py-16 border-y border-slate-100 bg-slate-50/30 -mx-6 px-6 md:mx-0 md:rounded-[3rem] md:px-12 space-y-10 animate-in fade-in duration-700">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-primary/10 rounded-xl"><LinkIcon className="h-5 w-5 text-primary" /></div>
+            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-slate-400">Career Story</h2>
+          </div>
+          
+          <div className="max-w-3xl space-y-8">
+            <h3 className="text-4xl md:text-5xl font-headline font-black tracking-tight text-slate-900 leading-[1.1]">
+              My work focuses on one core idea: <span className="brand-text-gradient">turning complexity into actionable insight.</span>
+            </h3>
+            <div className="space-y-6 text-xl md:text-2xl text-slate-600 font-medium leading-relaxed">
+              <p>
+                I specialize in <span className="text-slate-900 font-bold">turning raw data and user behavior into intelligent systems</span> that drive growth and decision-making.
+              </p>
+              <p className="text-lg text-slate-500 italic border-l-4 border-primary/20 pl-6 py-2">
+                From building analytics engines (DashSpark) to community intelligence systems (Community Clarity) and career AI platforms (Resolyn), I design systems that transform scattered activity into measurable professional value.
+              </p>
+            </div>
+          </div>
+        </section>
 
         {/* Projects Section - OUTCOME-FIRST & LOW DENSITY */}
         <section className="space-y-12 pt-12">
