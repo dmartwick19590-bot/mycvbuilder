@@ -181,7 +181,11 @@ export default function LogsPage() {
       const last14Days = Array.from({ length: 14 }, (_, i) => subDays(new Date(), i)).reverse();
       return last14Days.map(date => {
         const dayLogs = logs.filter(l => isSameDay(parseISO(l.createdAt), date));
-        const hasMilestone = dayLogs.some(l => l.content.includes('DEPTH: Major Milestone'));
+        const hasMilestone = dayLogs.some(l => {
+          const lines = l.content.split('\n');
+          const depth = lines.find(line => line.startsWith('DEPTH:'))?.replace('DEPTH: ', '') || "";
+          return depth === 'Major Milestone';
+        });
         return {
           label: format(date, 'MMM dd'),
           count: dayLogs.length,
@@ -201,7 +205,11 @@ export default function LogsPage() {
           const d = parseISO(l.createdAt);
           return d >= w.start && d <= w.end;
         });
-        const hasMilestone = weekLogs.some(l => l.content.includes('DEPTH: Major Milestone'));
+        const hasMilestone = weekLogs.some(l => {
+          const lines = l.content.split('\n');
+          const depth = lines.find(line => line.startsWith('DEPTH:'))?.replace('DEPTH: ', '') || "";
+          return depth === 'Major Milestone';
+        });
         return {
           label: `W${format(w.start, 'w')}`,
           count: weekLogs.length,
@@ -218,7 +226,11 @@ export default function LogsPage() {
           const d = parseISO(l.createdAt);
           return d >= start && d <= end;
         });
-        const hasMilestone = monthLogs.some(l => l.content.includes('DEPTH: Major Milestone'));
+        const hasMilestone = monthLogs.some(l => {
+          const lines = l.content.split('\n');
+          const depth = lines.find(line => line.startsWith('DEPTH:'))?.replace('DEPTH: ', '') || "";
+          return depth === 'Major Milestone';
+        });
         return {
           label: format(m, 'MMM'),
           count: monthLogs.length,
@@ -251,7 +263,11 @@ export default function LogsPage() {
       }
     }
 
-    const milestones = logs.filter(l => l.content.includes('DEPTH: Major Milestone')).length;
+    const milestones = logs.filter(l => {
+      const lines = l.content.split('\n');
+      const depth = lines.find(line => line.startsWith('DEPTH:'))?.replace('DEPTH: ', '') || "";
+      return depth === 'Major Milestone';
+    }).length;
 
     return {
       current: currentStreak,
@@ -271,6 +287,19 @@ export default function LogsPage() {
     if (isPortfolioWorthy) score += 10;
     return Math.min(score, 100);
   }, [content, aiSummary, impact, skills, projectId, githubUrl, liveUrl, isPortfolioWorthy]);
+
+  const parseLogContent = (content: string) => {
+    const lines = content.split('\n');
+    return {
+      summary: lines.find(l => l.startsWith('SUMMARY:'))?.replace('SUMMARY: ', '') || "",
+      activity: lines.find(l => l.startsWith('ACTIVITY:'))?.replace('ACTIVITY: ', '') || content,
+      impact: lines.find(l => l.startsWith('IMPACT:'))?.replace('IMPACT: ', '') || "",
+      type: lines.find(l => l.startsWith('TYPE:'))?.replace('TYPE: ', '') || "Feature",
+      depth: lines.find(l => l.startsWith('DEPTH:'))?.replace('DEPTH: ', '') || "Standard task",
+      visibility: lines.find(l => l.startsWith('VISIBILITY:'))?.replace('VISIBILITY: ', '') || "PRIVATE",
+      importance: lines.find(l => l.startsWith('IMPORTANCE:'))?.replace('IMPORTANCE: ', '') || "STANDARD"
+    };
+  }
 
   const calculateRelevanceScore = (log: WorkLog) => {
     const data = parseLogContent(log.content);
@@ -540,19 +569,6 @@ export default function LogsPage() {
     }
   }
 
-  const parseLogContent = (content: string) => {
-    const lines = content.split('\n');
-    return {
-      summary: lines.find(l => l.startsWith('SUMMARY:'))?.replace('SUMMARY: ', '') || "",
-      activity: lines.find(l => l.startsWith('ACTIVITY:'))?.replace('ACTIVITY: ', '') || content,
-      impact: lines.find(l => l.startsWith('IMPACT:'))?.replace('IMPACT: ', '') || "",
-      type: lines.find(l => l.startsWith('TYPE:'))?.replace('TYPE: ', '') || "Feature",
-      depth: lines.find(l => l.startsWith('DEPTH:'))?.replace('DEPTH: ', '') || "Standard task",
-      visibility: lines.find(l => l.startsWith('VISIBILITY:'))?.replace('VISIBILITY: ', '') || "PRIVATE",
-      importance: lines.find(l => l.startsWith('IMPORTANCE:'))?.replace('IMPORTANCE: ', '') || "STANDARD"
-    };
-  }
-
   // --- FILTERING LOGIC ---
   const filteredLogs = useMemo(() => {
     return logs.filter(log => {
@@ -584,7 +600,7 @@ export default function LogsPage() {
     const s = new Set<string>();
     logs.forEach(l => l.technologies?.forEach(tech => s.add(tech)));
     return Array.from(s).sort();
-  }, [uniqueSkills]);
+  }, [logs]);
 
   const renderLogItem = (log: WorkLog, isPinned = false) => {
     const data = parseLogContent(log.content);
@@ -795,7 +811,7 @@ export default function LogsPage() {
                 {log.githubUrl && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <a href={log.githubUrl} target="_blank" rel="noopener" className="p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100 shadow-sm"><Github className="h-4 w-4 text-slate-400" /></a>
+                      <a href={log.githubUrl} target="_blank" rel="noopener" className="p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100 shadow-sm"><Github className="h-4 w-4 text-slate-300" /></a>
                     </TooltipTrigger>
                     <TooltipContent><p>GitHub Link</p></TooltipContent>
                   </Tooltip>
@@ -803,7 +819,7 @@ export default function LogsPage() {
                 {log.liveUrl && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <a href={log.liveUrl} target="_blank" rel="noopener" className="p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100 shadow-sm"><Globe className="h-4 w-4 text-slate-400" /></a>
+                      <a href={log.liveUrl} target="_blank" rel="noopener" className="p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all border border-slate-100 shadow-sm"><Globe className="h-4 w-4 text-slate-300" /></a>
                     </TooltipTrigger>
                     <TooltipContent><p>Live Link</p></TooltipContent>
                   </Tooltip>
