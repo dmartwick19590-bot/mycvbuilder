@@ -18,34 +18,38 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-// Dynamically import Recharts components to prevent SSR/chunk loading issues in Turbopack
-const ResponsiveContainer = dynamic(() => import("recharts").then(mod => mod.ResponsiveContainer), { ssr: false })
-const BarChart = dynamic(() => import("recharts").then(mod => mod.BarChart), { ssr: false })
-const Bar = dynamic(() => import("recharts").then(mod => mod.Bar), { ssr: false })
-const XAxis = dynamic(() => import("recharts").then(mod => mod.XAxis), { ssr: false })
-const YAxis = dynamic(() => import("recharts").then(mod => mod.YAxis), { ssr: false })
-const CartesianGrid = dynamic(() => import("recharts").then(mod => mod.CartesianGrid), { ssr: false })
-const Tooltip = dynamic(() => import("recharts").then(mod => mod.Tooltip), { ssr: false })
-const Cell = dynamic(() => import("recharts").then(mod => mod.Cell), { ssr: false })
+// Consolidated dynamic Recharts import for stability
+const Recharts = dynamic(() => import("recharts").then(mod => ({
+  ResponsiveContainer: mod.ResponsiveContainer,
+  BarChart: mod.BarChart,
+  Bar: mod.Bar,
+  XAxis: mod.XAxis,
+  YAxis: mod.YAxis,
+  CartesianGrid: mod.CartesianGrid,
+  Tooltip: mod.Tooltip,
+  Cell: mod.Cell
+})), { ssr: false })
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
-    const fetchStats = async () => {
+    setMounted(true)
+    const fetchData = async () => {
       const data = await getAiStats()
       setStats(data)
       setLoading(false)
     }
-    fetchStats()
+    fetchData()
 
     // Polling for live dashboard
-    const interval = setInterval(fetchStats, 5000)
+    const interval = setInterval(fetchData, 5000)
     return () => clearInterval(interval)
   }, [])
 
-  if (loading) {
+  if (loading || !mounted) {
     return (
       <div className="h-96 flex items-center justify-center">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -130,22 +134,22 @@ export default function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent className="h-[300px] w-full pt-4">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" fontSize={10} axisLine={false} tickLine={false} />
-                <YAxis fontSize={10} axisLine={false} tickLine={false} />
-                <Tooltip 
+            <Recharts.ResponsiveContainer width="100%" height="100%">
+              <Recharts.BarChart data={chartData}>
+                <Recharts.CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <Recharts.XAxis dataKey="name" fontSize={10} axisLine={false} tickLine={false} />
+                <Recharts.YAxis fontSize={10} axisLine={false} tickLine={false} />
+                <Recharts.Tooltip 
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                   cursor={{ fill: '#f8fafc' }}
                 />
-                <Bar dataKey="latency" radius={[4, 4, 0, 0]}>
+                <Recharts.Bar dataKey="latency" radius={[4, 4, 0, 0]}>
                   {chartData?.map((entry: any, index: number) => (
-                    <Cell key={`cell-${index}`} fill={entry.status === 'error' ? '#ef4444' : '#6366f1'} />
+                    <Recharts.Cell key={`cell-${index}`} fill={entry.status === 'error' ? '#ef4444' : '#6366f1'} />
                   ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+                </Recharts.Bar>
+              </Recharts.BarChart>
+            </Recharts.ResponsiveContainer>
           </CardContent>
         </Card>
 
@@ -171,7 +175,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="text-right">
                       <p className="text-[11px] font-black">{r.latency_ms}ms</p>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase">{new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase">{mounted ? new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '...'}</p>
                     </div>
                  </div>
                ))}

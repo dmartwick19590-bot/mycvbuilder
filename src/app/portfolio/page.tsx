@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -23,7 +22,8 @@ import {
   Layout,
   Layers,
   Activity,
-  Rocket
+  Rocket,
+  Briefcase
 } from "lucide-react"
 import Link from "next/link"
 
@@ -31,8 +31,10 @@ export default function PortfolioPage() {
   const [projects, setProjects] = useState<Project[]>([])
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
+    setMounted(true)
     const fetchData = async () => {
       setLoading(true)
       const [fetchedProjects, fetchedProfile] = await Promise.all([
@@ -100,7 +102,7 @@ export default function PortfolioPage() {
             </div>
 
             <div className="flex items-start gap-5 p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/20 group hover:border-indigo-500/30 transition-all duration-500">
-              <div className="h-14 w-14 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-500 shrink-0 group-hover:scale-110 transition-transform">
+              <div className="h-14 w-14 rounded-2xl bg-indigo-50/10 flex items-center justify-center text-indigo-500 shrink-0 group-hover:scale-110 transition-transform">
                 <Zap className="h-7 w-7" />
               </div>
               <div className="space-y-1">
@@ -110,7 +112,7 @@ export default function PortfolioPage() {
             </div>
 
             <div className="flex items-start gap-5 p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/20 group hover:border-cyan-500/30 transition-all duration-500">
-              <div className="h-14 w-14 rounded-2xl bg-cyan-500/10 flex items-center justify-center text-cyan-500 shrink-0 group-hover:scale-110 transition-transform">
+              <div className="h-14 w-14 rounded-2xl bg-cyan-50/10 flex items-center justify-center text-cyan-500 shrink-0 group-hover:scale-110 transition-transform">
                 <Target className="h-7 w-7" />
               </div>
               <div className="space-y-1">
@@ -245,7 +247,7 @@ export default function PortfolioPage() {
             <span>Career Assets Secured</span>
           </div>
           <p className="text-[9px] text-slate-400 font-mono tracking-widest uppercase">
-            © {new Date().getFullYear()} {profile?.name || "Professional"} • ARCHITECTED VIA RESOLYN
+            © {mounted ? new Date().getFullYear() : '...'} {profile?.name || "Professional"} • ARCHITECTED VIA RESOLYN
           </p>
         </footer>
       </div>

@@ -78,13 +78,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useRouter } from "next/navigation"
 import { format, subDays, isSameDay, parseISO, startOfDay } from "date-fns"
 
-// Dynamic imports for Recharts to avoid SSR hydration issues
-const ResponsiveContainer = dynamic(() => import("recharts").then(mod => mod.ResponsiveContainer), { ssr: false })
-const BarChartComponent = dynamic(() => import("recharts").then(mod => mod.BarChart), { ssr: false })
-const Bar = dynamic(() => import("recharts").then(mod => mod.Bar), { ssr: false })
-const XAxis = dynamic(() => import("recharts").then(mod => mod.XAxis), { ssr: false })
-const TooltipChart = dynamic(() => import("recharts").then(mod => mod.Tooltip), { ssr: false })
-const Cell = dynamic(() => import("recharts").then(mod => mod.Cell), { ssr: false })
+// Consolidate Recharts dynamic imports to improve Turbopack chunk stability
+const Recharts = dynamic(() => import("recharts").then(mod => ({
+  ResponsiveContainer: mod.ResponsiveContainer,
+  BarChart: mod.BarChart,
+  Bar: mod.Bar,
+  XAxis: mod.XAxis,
+  Tooltip: mod.Tooltip,
+  Cell: mod.Cell
+})), { ssr: false });
 
 const DRAFT_KEY = "resolyn_log_draft"
 
@@ -93,6 +95,7 @@ type ViewMode = "detailed" | "compact" | "insight";
 export default function LogsPage() {
   const supabase = useSupabaseClient()
   const router = useRouter()
+  const [mounted, setMounted] = useState(false)
   
   // Structured State
   const [content, setContent] = useState("")
@@ -144,6 +147,11 @@ export default function LogsPage() {
   const pollingInterval = useRef<NodeJS.Timeout | null>(null)
   const { toast } = useToast()
 
+  // --- HYDRATION GUARD ---
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
   // --- AUTO-SAVE DRAFTS ---
   useEffect(() => {
     const savedDraft = localStorage.getItem(DRAFT_KEY)
@@ -175,7 +183,7 @@ export default function LogsPage() {
 
   // --- TIMELINE INTELLIGENCE ---
   const timelineData = useMemo(() => {
-    if (loading) return [];
+    if (loading || !mounted) return [];
     const last14Days = Array.from({ length: 14 }, (_, i) => subDays(new Date(), i)).reverse();
     
     return last14Days.map(date => {
@@ -188,10 +196,10 @@ export default function LogsPage() {
         fullDate: date
       };
     });
-  }, [logs, loading]);
+  }, [logs, loading, mounted]);
 
   const streakStats = useMemo(() => {
-    if (logs.length === 0) return { current: 0, total: 0, milestones: 0 };
+    if (!mounted || logs.length === 0) return { current: 0, total: 0, milestones: 0 };
     
     let currentStreak = 0;
     let checkDate = startOfDay(new Date());
@@ -219,7 +227,7 @@ export default function LogsPage() {
       total: logs.length,
       milestones
     };
-  }, [logs]);
+  }, [logs, mounted]);
 
   const signalStrength = useMemo(() => {
     let score = 0;
@@ -569,7 +577,9 @@ export default function LogsPage() {
                 {data.summary || data.activity}
               </p>
               <div className="flex items-center gap-2">
-                <span className="text-[9px] font-bold text-slate-400 uppercase">{format(parseISO(log.createdAt), 'MMM dd')}</span>
+                <span className="text-[9px] font-bold text-slate-400 uppercase">
+                  {mounted ? format(parseISO(log.createdAt), 'MMM dd') : '...'}
+                </span>
                 {data.impact && <span className="text-[9px] font-black text-orange-500 uppercase truncate max-w-[150px]">🔥 {data.impact}</span>}
                 <div className="flex gap-1 overflow-hidden">
                   {log.technologies?.slice(0, 2).map(t => (
@@ -613,7 +623,7 @@ export default function LogsPage() {
                   <span className="text-[10px] font-black uppercase tracking-widest">{data.type}</span>
                 </div>
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                  {format(parseISO(log.createdAt), 'MMM dd, yyyy')}
+                  {mounted ? format(parseISO(log.createdAt), 'MMM dd, yyyy') : '...'}
                 </span>
               </div>
               
@@ -825,16 +835,16 @@ export default function LogsPage() {
               </div>
 
               <div className="md:col-span-9 h-[180px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChartComponent data={timelineData}>
-                    <XAxis 
+                <Recharts.ResponsiveContainer width="100%" height="100%">
+                  <Recharts.BarChart data={timelineData}>
+                    <Recharts.XAxis 
                       dataKey="date" 
                       fontSize={9} 
                       axisLine={false} 
                       tickLine={false} 
                       tick={{ fill: '#94a3b8', fontWeight: 700 }}
                     />
-                    <TooltipChart 
+                    <Recharts.Tooltip 
                       cursor={{ fill: 'rgba(79, 70, 229, 0.05)', radius: 8 }}
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
@@ -858,17 +868,17 @@ export default function LogsPage() {
                         return null;
                       }}
                     />
-                    <Bar dataKey="count" radius={[6, 6, 6, 6]}>
+                    <Recharts.Bar dataKey="count" radius={[6, 6, 6, 6]}>
                       {timelineData.map((entry, index) => (
-                        <Cell 
+                        <Recharts.Cell 
                           key={`cell-${index}`} 
                           fill={entry.isMilestone ? '#4F46E5' : entry.count > 0 ? '#818CF8' : '#F1F5F9'} 
                           className="transition-all duration-500 hover:opacity-80"
                         />
                       ))}
-                    </Bar>
-                  </BarChartComponent>
-                </ResponsiveContainer>
+                    </Recharts.Bar>
+                  </Recharts.BarChart>
+                </Recharts.ResponsiveContainer>
                 <div className="mt-4 flex justify-center gap-6">
                   <div className="flex items-center gap-2">
                     <div className="h-2 w-2 rounded-full bg-primary" />
