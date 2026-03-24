@@ -76,11 +76,12 @@ import { extractSignals } from "@/ai/flows/ai-signal-extractor"
 import { generateWeeklySummary, type WeeklySummaryOutput } from "@/ai/flows/ai-weekly-summary"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog"
 import { useRouter } from "next/navigation"
-import { format, subDays, isSameDay, parseISO, startOfDay } from "date-fns"
+import { format, subDays, isSameDay, parseISO, startOfDay, startOfWeek, endOfWeek, startOfMonth, subMonths, endOfMonth } from "date-fns"
 
 const DRAFT_KEY = "resolyn_log_draft"
 
 type ViewMode = "detailed" | "compact" | "insight";
+type Timeframe = "daily" | "weekly" | "monthly";
 
 export default function LogsPage() {
   const supabase = useSupabaseClient()
@@ -115,6 +116,7 @@ export default function LogsPage() {
   
   // View Control
   const [viewMode, setViewMode] = useState<ViewMode>("compact")
+  const [timeframe, setTimeframe] = useState<Timeframe>("daily")
   
   // Search & Filter State
   const [searchTerm, setSearchTerm] = useState("")
@@ -174,19 +176,58 @@ export default function LogsPage() {
   // --- TIMELINE INTELLIGENCE ---
   const timelineData = useMemo(() => {
     if (loading || !mounted) return [];
-    const last14Days = Array.from({ length: 14 }, (_, i) => subDays(new Date(), i)).reverse();
     
-    return last14Days.map(date => {
-      const dayLogs = logs.filter(l => isSameDay(parseISO(l.createdAt), date));
-      const hasMilestone = dayLogs.some(l => l.content.includes('DEPTH: Major Milestone'));
-      return {
-        date: format(date, 'MMM dd'),
-        count: dayLogs.length,
-        isMilestone: hasMilestone,
-        fullDate: date
-      };
-    });
-  }, [logs, loading, mounted]);
+    if (timeframe === 'daily') {
+      const last14Days = Array.from({ length: 14 }, (_, i) => subDays(new Date(), i)).reverse();
+      return last14Days.map(date => {
+        const dayLogs = logs.filter(l => isSameDay(parseISO(l.createdAt), date));
+        const hasMilestone = dayLogs.some(l => l.content.includes('DEPTH: Major Milestone'));
+        return {
+          label: format(date, 'MMM dd'),
+          count: dayLogs.length,
+          isMilestone: hasMilestone,
+          fullDate: date
+        };
+      });
+    } else if (timeframe === 'weekly') {
+      const weeks = Array.from({ length: 8 }, (_, i) => {
+        const start = startOfWeek(subDays(new Date(), i * 7));
+        const end = endOfWeek(start);
+        return { start, end };
+      }).reverse();
+      
+      return weeks.map(w => {
+        const weekLogs = logs.filter(l => {
+          const d = parseISO(l.createdAt);
+          return d >= w.start && d <= w.end;
+        });
+        const hasMilestone = weekLogs.some(l => l.content.includes('DEPTH: Major Milestone'));
+        return {
+          label: `W${format(w.start, 'w')}`,
+          count: weekLogs.length,
+          isMilestone: hasMilestone,
+          fullDate: w.start
+        };
+      });
+    } else {
+      const months = Array.from({ length: 6 }, (_, i) => startOfMonth(subMonths(new Date(), i))).reverse();
+      return months.map(m => {
+        const start = m;
+        const end = endOfMonth(m);
+        const monthLogs = logs.filter(l => {
+          const d = parseISO(l.createdAt);
+          return d >= start && d <= end;
+        });
+        const hasMilestone = monthLogs.some(l => l.content.includes('DEPTH: Major Milestone'));
+        return {
+          label: format(m, 'MMM'),
+          count: monthLogs.length,
+          isMilestone: hasMilestone,
+          fullDate: m
+        };
+      });
+    }
+  }, [logs, loading, mounted, timeframe]);
 
   const streakStats = useMemo(() => {
     if (!mounted || logs.length === 0) return { current: 0, total: 0, milestones: 0 };
@@ -418,6 +459,7 @@ export default function LogsPage() {
       setGithubUrl("")
       setLiveUrl("")
       
+      fetchData()
       toast({ title: "Achievement Saved", description: "Your update has been archived." })
     } catch (error) {
       toast({ title: "Save Failed", variant: "destructive" })
@@ -824,57 +866,82 @@ export default function LogsPage() {
                 </div>
               </div>
 
-              <div className="md:col-span-9 h-[180px] w-full">
-                {mounted && (
-                  <Recharts.ResponsiveContainer width="100%" height="100%">
-                    <Recharts.BarChart data={timelineData}>
-                      <Recharts.XAxis 
-                        dataKey="date" 
-                        fontSize={9} 
-                        axisLine={false} 
-                        tickLine={false} 
-                        tick={{ fill: '#94a3b8', fontWeight: 700 }}
-                      />
-                      <Recharts.Tooltip 
-                        cursor={{ fill: 'rgba(79, 70, 229, 0.05)', radius: 8 }}
-                        content={({ active, payload }) => {
-                          if (active && payload && payload.length) {
-                            const data = payload[0].payload;
-                            return (
-                              <div className="bg-slate-900 p-3 rounded-xl shadow-2xl border border-white/10">
-                                <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1">{data.date}</p>
-                                <div className="flex items-center gap-2">
-                                  <Zap className="h-3 w-3 text-primary" />
-                                  <p className="text-xs font-bold text-white">{data.count} Updates Recorded</p>
-                                </div>
-                                {data.isMilestone && (
-                                  <div className="mt-2 flex items-center gap-2 text-green-400">
-                                    <Trophy className="h-3 w-3" />
-                                    <p className="text-[9px] font-black uppercase">Major Milestone Reached</p>
+              <div className="md:col-span-9 h-[220px] w-full space-y-6">
+                <div className="flex justify-center">
+                  <div className="inline-flex bg-slate-100 p-1 rounded-xl shadow-inner">
+                    {[
+                      { id: 'daily', label: 'Daily' },
+                      { id: 'weekly', label: 'Weekly' },
+                      { id: 'monthly', label: 'Monthly' }
+                    ].map((mode) => (
+                      <button
+                        key={mode.id}
+                        onClick={() => setTimeframe(mode.id as Timeframe)}
+                        className={cn(
+                          "px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all",
+                          timeframe === mode.id 
+                            ? "bg-white text-primary shadow-md" 
+                            : "text-slate-400 hover:text-slate-600"
+                        )}
+                      >
+                        {mode.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="h-[160px] w-full">
+                  {mounted && (
+                    <Recharts.ResponsiveContainer width="100%" height="100%">
+                      <Recharts.BarChart data={timelineData}>
+                        <Recharts.XAxis 
+                          dataKey="label" 
+                          fontSize={9} 
+                          axisLine={false} 
+                          tickLine={false} 
+                          tick={{ fill: '#94a3b8', fontWeight: 700 }}
+                        />
+                        <Recharts.Tooltip 
+                          cursor={{ fill: 'rgba(79, 70, 229, 0.05)', radius: 8 }}
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              const data = payload[0].payload;
+                              return (
+                                <div className="bg-slate-900 p-3 rounded-xl shadow-2xl border border-white/10">
+                                  <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1">{data.label}</p>
+                                  <div className="flex items-center gap-2">
+                                    <Zap className="h-3 w-3 text-primary" />
+                                    <p className="text-xs font-bold text-white">{data.count} Updates Recorded</p>
                                   </div>
-                                )}
-                              </div>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
-                      <Recharts.Bar dataKey="count" radius={[6, 6, 6, 6]}>
-                        {timelineData.map((entry, index) => (
-                          <Recharts.Cell 
-                            key={`cell-${index}`} 
-                            fill={entry.isMilestone ? '#4F46E5' : entry.count > 0 ? '#818CF8' : '#F1F5F9'} 
-                            className="transition-all duration-500 hover:opacity-80"
-                          />
-                        ))}
-                      </Recharts.Bar>
-                    </Recharts.BarChart>
-                  </Recharts.ResponsiveContainer>
-                )}
+                                  {data.isMilestone && (
+                                    <div className="mt-2 flex items-center gap-2 text-green-400">
+                                      <Trophy className="h-3 w-3" />
+                                      <p className="text-[9px] font-black uppercase">Major Milestone Reached</p>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <Recharts.Bar dataKey="count" radius={[6, 6, 6, 6]}>
+                          {timelineData.map((entry, index) => (
+                            <Recharts.Cell 
+                              key={`cell-${index}`} 
+                              fill={entry.isMilestone ? '#4F46E5' : entry.count > 0 ? '#818CF8' : '#F1F5F9'} 
+                              className="transition-all duration-500 hover:opacity-80"
+                            />
+                          ))}
+                        </Recharts.Bar>
+                      </Recharts.BarChart>
+                    </Recharts.ResponsiveContainer>
+                  )}
+                </div>
                 <div className="mt-4 flex justify-center gap-6">
                   <div className="flex items-center gap-2">
                     <div className="h-2 w-2 rounded-full bg-primary" />
-                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Active Day</span>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Active Period</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="h-2 w-2 rounded-full bg-slate-100" />
