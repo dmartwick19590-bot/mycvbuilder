@@ -20,7 +20,9 @@ import {
   Rocket,
   Briefcase,
   Link as LinkIcon,
-  Activity
+  Activity,
+  ShieldCheck,
+  Mail
 } from "lucide-react"
 import Link from "next/link"
 
@@ -69,7 +71,7 @@ export default function PortfolioPage() {
   return (
     <div className="min-h-screen bg-[#FDFDFD] text-slate-900 selection:bg-primary/30 font-body">
       <div className="container mx-auto max-w-5xl px-6 py-20 space-y-24">
-        {/* HERO SECTION */}
+        {/* HERO SECTION - PERSUASIVE UPGRADE */}
         <header className="space-y-12 text-center md:text-left">
           <div className="space-y-8">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-[0.2em]">
@@ -90,6 +92,7 @@ export default function PortfolioPage() {
                   </p>
                 </div>
 
+                {/* SPECIALIZATION TAGS */}
                 <div className="space-y-4 pt-4">
                   <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Core Specializations</p>
                   <div className="flex flex-wrap gap-2.5 justify-center md:justify-start">
@@ -107,6 +110,7 @@ export default function PortfolioPage() {
             </div>
           </div>
 
+          {/* PROOF SIGNALS */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="flex items-start gap-5 p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/20 group hover:border-primary/30 transition-all duration-500">
               <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:scale-110 transition-transform">
@@ -140,7 +144,7 @@ export default function PortfolioPage() {
           </div>
         </header>
 
-        {/* CAREER NARRATIVE */}
+        {/* CAREER NARRATIVE SECTION */}
         <section className="py-16 border-y border-slate-100 bg-slate-50/30 -mx-6 px-6 md:mx-0 md:rounded-[3rem] md:px-12 space-y-10 animate-in fade-in duration-700">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-primary/10 rounded-xl"><LinkIcon className="h-5 w-5 text-primary" /></div>
@@ -162,8 +166,8 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* PROJECTS SECTION */}
-        <section className="space-y-12 pt-12">
+        {/* PROJECTS SECTION - OUTCOME FIRST */}
+        <section id="artifacts" className="space-y-12 pt-12">
           <div className="flex items-center justify-between border-b border-slate-100 pb-8">
             <div className="flex items-center gap-3">
               <div className="h-1 w-12 bg-primary rounded-full" />
@@ -177,15 +181,21 @@ export default function PortfolioPage() {
           <div className="grid gap-24">
             {projects.length > 0 ? (
               projects.map((project) => {
+                // IMPROVED ACHIEVEMENT FALLBACK LOGIC
                 const displayAchievements = project.achievements.length > 0 
                   ? project.achievements 
                   : project.impactResults 
                     ? project.impactResults.split('\n').map(l => l.trim()).filter(l => l.length > 0).map(l => l.replace(/^[•\-\*\s]+/, ''))
                     : [project.description];
 
+                const mainOutcome = project.impactResults 
+                  ? project.impactResults.split('\n')[0].replace(/^[•\-\*\s]+/, '') 
+                  : "Delivered high-impact professional value.";
+
                 return (
                   <div key={project.id} className="group relative grid md:grid-cols-2 gap-12 lg:gap-20 items-start">
                     <div className="space-y-8">
+                      {/* VISUAL PROOF PREVIEW */}
                       {project.media && project.media.length > 0 && (
                         <Link href={`/portfolio/projects/${project.id}`}>
                           <div className="relative aspect-video rounded-[2.5rem] overflow-hidden border border-slate-100 bg-slate-50 shadow-2xl shadow-slate-200/30 group/preview transition-all duration-500 hover:ring-4 hover:ring-primary/10">
@@ -200,7 +210,7 @@ export default function PortfolioPage() {
                               </Badge>
                             </div>
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent opacity-0 group-hover/preview:opacity-100 transition-opacity duration-500" />
-                            <div className="absolute bottom-6 right-6 flex gap-2 translate-y-4 opacity-0 group-hover/preview:translate-y-0 group-hover/preview:opacity-100 transition-all duration-500">
+                            <div className="absolute bottom-6 right-6 translate-y-4 opacity-0 group-hover/preview:translate-y-0 group-hover/preview:opacity-100 transition-all duration-500">
                               <Badge className="bg-white text-slate-900 border-none text-[9px] font-black uppercase px-4 py-1.5 shadow-xl">
                                 View Evidence Gallery
                               </Badge>
@@ -227,13 +237,15 @@ export default function PortfolioPage() {
                         </div>
                       </div>
 
+                      {/* 1-LINE OUTCOME (SCAN-FIRST ANCHOR) */}
                       <div className="p-6 rounded-2xl bg-primary/5 border-l-4 border-l-primary space-y-1">
                         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Strategic Outcome</p>
                         <p className="text-xl font-bold text-slate-900 leading-tight">
-                          {project.impactResults ? project.impactResults.split('\n')[0].replace(/^[•\-\*\s]+/, '') : "Delivered high-impact professional value."}
+                          {mainOutcome}
                         </p>
                       </div>
 
+                      {/* REDUCED TEXT DENSITY (PROGRESSIVE DISCLOSURE) */}
                       <div className="space-y-4">
                         <p className="text-slate-500 leading-relaxed text-md font-medium line-clamp-2 italic">
                           {project.description}
@@ -257,6 +269,7 @@ export default function PortfolioPage() {
                       </div>
                     </div>
 
+                    {/* IMPACT PILLAR (MOVE ABOVE DESCRIPTION) */}
                     <Card className="rounded-[3rem] bg-white border-slate-100 shadow-2xl shadow-slate-200/40 overflow-hidden ring-1 ring-slate-100 group-hover:border-primary/20 transition-all duration-500 relative">
                       <div className="absolute top-0 right-0 p-8 opacity-10">
                         <Rocket className="h-24 w-24 text-primary" />
@@ -297,6 +310,29 @@ export default function PortfolioPage() {
                 </Button>
               </div>
             )}
+          </div>
+        </section>
+
+        {/* CALL TO ACTION SECTION */}
+        <section className="py-24 text-center space-y-12 border-t border-slate-100 animate-in fade-in slide-in-from-bottom-4 duration-1000">
+          <div className="space-y-4">
+            <h2 className="text-4xl md:text-6xl font-headline font-black tracking-tight text-slate-900 leading-tight">
+              Let’s build something <br className="hidden md:block" /> <span className="brand-text-gradient">impactful together.</span>
+            </h2>
+            <p className="text-slate-500 font-medium text-lg">Currently open to strategic partnerships and high-impact engineering roles.</p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
+            <Button asChild size="lg" className="w-full sm:w-auto brand-gradient text-white font-black uppercase tracking-widest px-10 h-16 rounded-[1.5rem] shadow-2xl shadow-indigo-500/30 group">
+              <a href={`mailto:${profile?.email || ''}`} className="flex items-center gap-3">
+                <Mail className="h-5 w-5" /> Contact Me <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+              </a>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="w-full sm:w-auto border-slate-200 font-black uppercase tracking-widest px-10 h-16 rounded-[1.5rem] hover:bg-slate-50">
+              <a href="#artifacts">View Case Studies</a>
+            </Button>
+            <Button asChild variant="ghost" size="lg" className="w-full sm:w-auto text-slate-400 font-black uppercase tracking-widest px-10 h-16 rounded-[1.5rem] hover:bg-slate-100">
+              <Link href="/generator">Download CV</Link>
+            </Button>
           </div>
         </section>
 
