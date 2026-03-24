@@ -584,7 +584,7 @@ export default function LogsPage() {
     const s = new Set<string>();
     logs.forEach(l => l.technologies?.forEach(tech => s.add(tech)));
     return Array.from(s).sort();
-  }, [logs]);
+  }, [uniqueSkills]);
 
   const renderLogItem = (log: WorkLog, isPinned = false) => {
     const data = parseLogContent(log.content);
@@ -846,8 +846,8 @@ export default function LogsPage() {
 
         <Card className="glass-card border-slate-200 bg-white shadow-xl rounded-[2.5rem] overflow-hidden">
           <CardContent className="p-8">
-            <div className="grid gap-10 md:grid-cols-12 items-center">
-              <div className="md:col-span-3 space-y-6 border-r border-slate-100 pr-8">
+            <div className="grid gap-10 md:grid-cols-12 items-start">
+              <div className="md:col-span-3 space-y-6 border-r border-slate-100 pr-8 md:min-h-[280px] flex flex-col justify-center">
                 <div className="space-y-1">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Updates</p>
                   <p className="text-3xl font-black tracking-tighter text-slate-900">{streakStats.total}</p>
@@ -866,7 +866,7 @@ export default function LogsPage() {
                 </div>
               </div>
 
-              <div className="md:col-span-9 h-[220px] w-full space-y-6">
+              <div className="md:col-span-9 w-full space-y-8 flex flex-col">
                 <div className="flex justify-center">
                   <div className="inline-flex bg-slate-100 p-1 rounded-xl shadow-inner">
                     {[
@@ -938,7 +938,7 @@ export default function LogsPage() {
                     </Recharts.ResponsiveContainer>
                   )}
                 </div>
-                <div className="mt-4 flex justify-center gap-6">
+                <div className="pt-4 flex justify-center gap-6">
                   <div className="flex items-center gap-2">
                     <div className="h-2 w-2 rounded-full bg-primary" />
                     <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Active Period</span>
