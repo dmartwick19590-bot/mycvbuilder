@@ -14,20 +14,13 @@ import {
   ArrowRight, 
   Sparkles, 
   Loader2, 
-  Wrench, 
-  PlayCircle, 
-  FileText,
-  Zap,
+  Zap, 
   Target,
   Cpu,
-  Layout,
-  Layers,
-  Activity,
   Rocket,
   Briefcase,
-  Image as ImageIcon,
-  ShieldCheck,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Activity
 } from "lucide-react"
 import Link from "next/link"
 
@@ -66,12 +59,9 @@ export default function PortfolioPage() {
   const getLinkIcon = (label: string) => {
     const l = label.toLowerCase()
     if (l.includes('github') || l.includes('source')) return <Github className="h-4 w-4" />
-    if (l.includes('video') || l.includes('demo')) return <PlayCircle className="h-4 w-4" />
-    if (l.includes('case study') || l.includes('article')) return <FileText className="h-4 w-4" />
     return <Globe className="h-4 w-4" />
   }
 
-  // Determine top specializations from skills or use defaults
   const specializations = skills.length > 0 
     ? skills.filter(s => s.level === 'Expert').map(s => s.name).slice(0, 5)
     : ['AI Systems', 'Data Analytics', 'Growth Engineering', 'Automation', 'Community Systems'];
@@ -79,7 +69,7 @@ export default function PortfolioPage() {
   return (
     <div className="min-h-screen bg-[#FDFDFD] text-slate-900 selection:bg-primary/30 font-body">
       <div className="container mx-auto max-w-5xl px-6 py-20 space-y-24">
-        {/* HERO SECTION: PERSUASION UPGRADE */}
+        {/* HERO SECTION */}
         <header className="space-y-12 text-center md:text-left">
           <div className="space-y-8">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-[0.2em]">
@@ -100,7 +90,6 @@ export default function PortfolioPage() {
                   </p>
                 </div>
 
-                {/* SPECIALIZATION TAGS (CRITICAL FOR SCANNING) */}
                 <div className="space-y-4 pt-4">
                   <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Core Specializations</p>
                   <div className="flex flex-wrap gap-2.5 justify-center md:justify-start">
@@ -118,7 +107,6 @@ export default function PortfolioPage() {
             </div>
           </div>
 
-          {/* PROOF SIGNALS GRID: IMMEDIATE VALUE CLARITY */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="flex items-start gap-5 p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/20 group hover:border-primary/30 transition-all duration-500">
               <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:scale-110 transition-transform">
@@ -152,7 +140,7 @@ export default function PortfolioPage() {
           </div>
         </header>
 
-        {/* CAREER NARRATIVE: THE HIDDEN WEAPON */}
+        {/* CAREER NARRATIVE */}
         <section className="py-16 border-y border-slate-100 bg-slate-50/30 -mx-6 px-6 md:mx-0 md:rounded-[3rem] md:px-12 space-y-10 animate-in fade-in duration-700">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-primary/10 rounded-xl"><LinkIcon className="h-5 w-5 text-primary" /></div>
@@ -174,7 +162,7 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* Projects Section - OUTCOME-FIRST & LOW DENSITY */}
+        {/* PROJECTS SECTION */}
         <section className="space-y-12 pt-12">
           <div className="flex items-center justify-between border-b border-slate-100 pb-8">
             <div className="flex items-center gap-3">
@@ -188,125 +176,121 @@ export default function PortfolioPage() {
 
           <div className="grid gap-24">
             {projects.length > 0 ? (
-              projects.map((project) => (
-                <div key={project.id} className="group relative grid md:grid-cols-2 gap-12 lg:gap-20 items-start">
-                  {/* LEFT: MAIN STORY (Persuasion & Progressive Disclosure) */}
-                  <div className="space-y-8">
-                    {/* VISUAL PROOF PREVIEW (THUMBNAILS FOR TRUST) */}
-                    {project.media && project.media.length > 0 && (
-                      <Link href={`/portfolio/projects/${project.id}`}>
-                        <div className="relative aspect-video rounded-[2.5rem] overflow-hidden border border-slate-100 bg-slate-50 shadow-2xl shadow-slate-200/30 group/preview transition-all duration-500 hover:ring-4 hover:ring-primary/10">
-                          <img 
-                            src={project.media[0].url} 
-                            alt={project.media[0].label || project.name}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover/preview:scale-105"
-                          />
-                          <div className="absolute top-6 left-6 flex gap-2">
-                            <Badge className="bg-indigo-600 text-white border-none text-[8px] font-black uppercase px-3 py-1 shadow-lg ring-4 ring-indigo-600/20">
-                              Visual Proof
-                            </Badge>
+              projects.map((project) => {
+                const displayAchievements = project.achievements.length > 0 
+                  ? project.achievements 
+                  : project.impactResults 
+                    ? project.impactResults.split('\n').map(l => l.trim()).filter(l => l.length > 0).map(l => l.replace(/^[•\-\*\s]+/, ''))
+                    : [project.description];
+
+                return (
+                  <div key={project.id} className="group relative grid md:grid-cols-2 gap-12 lg:gap-20 items-start">
+                    <div className="space-y-8">
+                      {project.media && project.media.length > 0 && (
+                        <Link href={`/portfolio/projects/${project.id}`}>
+                          <div className="relative aspect-video rounded-[2.5rem] overflow-hidden border border-slate-100 bg-slate-50 shadow-2xl shadow-slate-200/30 group/preview transition-all duration-500 hover:ring-4 hover:ring-primary/10">
+                            <img 
+                              src={project.media[0].url} 
+                              alt={project.media[0].label || project.name}
+                              className="w-full h-full object-cover transition-transform duration-700 group-hover/preview:scale-105"
+                            />
+                            <div className="absolute top-6 left-6 flex gap-2">
+                              <Badge className="bg-indigo-600 text-white border-none text-[8px] font-black uppercase px-3 py-1 shadow-lg ring-4 ring-indigo-600/20">
+                                Visual Proof
+                              </Badge>
+                            </div>
+                            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent opacity-0 group-hover/preview:opacity-100 transition-opacity duration-500" />
+                            <div className="absolute bottom-6 right-6 flex gap-2 translate-y-4 opacity-0 group-hover/preview:translate-y-0 group-hover/preview:opacity-100 transition-all duration-500">
+                              <Badge className="bg-white text-slate-900 border-none text-[9px] font-black uppercase px-4 py-1.5 shadow-xl">
+                                View Evidence Gallery
+                              </Badge>
+                            </div>
                           </div>
-                          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent opacity-0 group-hover/preview:opacity-100 transition-opacity duration-500" />
-                          <div className="absolute bottom-6 right-6 flex gap-2 translate-y-4 opacity-0 group-hover/preview:translate-y-0 group-hover/preview:opacity-100 transition-all duration-500">
-                            <Badge className="bg-white text-slate-900 border-none text-[9px] font-black uppercase px-4 py-1.5 shadow-xl">
-                              View Evidence Gallery
-                            </Badge>
-                          </div>
-                        </div>
-                      </Link>
-                    )}
-
-                    <div className="space-y-4">
-                      <div className="flex flex-wrap gap-2 mb-2">
-                        {project.techStack.split(',').map(tech => (
-                          <Badge key={tech} variant="secondary" className="bg-slate-50 border-slate-200 text-slate-500 text-[9px] font-black uppercase tracking-widest py-1 px-3 rounded-lg">
-                            {tech.trim()}
-                          </Badge>
-                        ))}
-                      </div>
-                      <h3 className="text-5xl font-headline font-black tracking-tighter group-hover:text-primary transition-colors leading-none uppercase">
-                        {project.name}
-                      </h3>
-                      <div className="flex items-center gap-2 text-sm text-slate-400 font-bold uppercase tracking-widest">
-                        <Briefcase className="h-3.5 w-3.5" /> {project.role} 
-                        <span className="opacity-20 mx-1">|</span>
-                        <Badge variant="outline" className="border-slate-200 text-[9px]">{project.context}</Badge>
-                      </div>
-                    </div>
-
-                    {/* STRATEGIC OUTCOME (PRIMARY PERSUASION) */}
-                    <div className="p-6 rounded-2xl bg-primary/5 border-l-4 border-l-primary space-y-1">
-                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Strategic Outcome</p>
-                      <p className="text-xl font-bold text-slate-900 leading-tight">
-                        {project.impactResults || (project.achievements[0] ? `Spearheaded results leading to: ${project.achievements[0].split(' ').slice(0, 8).join(' ')}...` : "Delivered high-impact professional value.")}
-                      </p>
-                    </div>
-
-                    {/* PROGRESSIVE DISCLOSURE: LINE CLAMPING FOR SCANNING */}
-                    <div className="space-y-4">
-                      <p className="text-slate-500 leading-relaxed text-md font-medium line-clamp-2 italic">
-                        {project.description}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-3 pt-4">
-                      {project.links && project.links.slice(0, 2).map((link, idx) => (
-                        <Button key={idx} asChild variant="outline" size="sm" className="rounded-xl border-slate-200 hover:border-primary hover:text-primary transition-all font-bold h-10 px-5">
-                          <a href={link.url} target="_blank" rel="noopener noreferrer">
-                            {getLinkIcon(link.label)}
-                            <span className="ml-2 uppercase text-[10px] tracking-widest">{link.label}</span>
-                          </a>
-                        </Button>
-                      ))}
-                      <Button asChild className="brand-gradient text-white font-black uppercase text-[10px] tracking-widest h-10 px-6 rounded-xl shadow-lg shadow-indigo-500/20">
-                        <Link href={`/portfolio/projects/${project.id}`} className="flex items-center gap-2">
-                          View Case Study <ArrowRight className="h-4 w-4" />
                         </Link>
-                      </Button>
-                    </div>
-                  </div>
+                      )}
 
-                  {/* RIGHT: IMPACT (Quantifiable Proof) */}
-                  <Card className="rounded-[3rem] bg-white border-slate-100 shadow-2xl shadow-slate-200/40 overflow-hidden ring-1 ring-slate-100 group-hover:border-primary/20 transition-all duration-500 relative">
-                    <div className="absolute top-0 right-0 p-8 opacity-10">
-                      <Rocket className="h-24 w-24 text-primary" />
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap gap-2 mb-2">
+                          {project.techStack.split(',').map(tech => (
+                            <Badge key={tech} variant="secondary" className="bg-slate-50 border-slate-200 text-slate-500 text-[9px] font-black uppercase tracking-widest py-1 px-3 rounded-lg">
+                              {tech.trim()}
+                            </Badge>
+                          ))}
+                        </div>
+                        <h3 className="text-5xl font-headline font-black tracking-tighter group-hover:text-primary transition-colors leading-none uppercase">
+                          {project.name}
+                        </h3>
+                        <div className="flex items-center gap-2 text-sm text-slate-400 font-bold uppercase tracking-widest">
+                          <Briefcase className="h-3.5 w-3.5" /> {project.role} 
+                          <span className="opacity-20 mx-1">|</span>
+                          <Badge variant="outline" className="border-slate-200 text-[9px]">{project.context}</Badge>
+                        </div>
+                      </div>
+
+                      <div className="p-6 rounded-2xl bg-primary/5 border-l-4 border-l-primary space-y-1">
+                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Strategic Outcome</p>
+                        <p className="text-xl font-bold text-slate-900 leading-tight">
+                          {project.impactResults ? project.impactResults.split('\n')[0].replace(/^[•\-\*\s]+/, '') : "Delivered high-impact professional value."}
+                        </p>
+                      </div>
+
+                      <div className="space-y-4">
+                        <p className="text-slate-500 leading-relaxed text-md font-medium line-clamp-2 italic">
+                          {project.description}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-3 pt-4">
+                        {project.links && project.links.slice(0, 2).map((link, idx) => (
+                          <Button key={idx} asChild variant="outline" size="sm" className="rounded-xl border-slate-200 hover:border-primary hover:text-primary transition-all font-bold h-10 px-5">
+                            <a href={link.url} target="_blank" rel="noopener noreferrer">
+                              {getLinkIcon(link.label)}
+                              <span className="ml-2 uppercase text-[10px] tracking-widest">{link.label}</span>
+                            </a>
+                          </Button>
+                        ))}
+                        <Button asChild className="brand-gradient text-white font-black uppercase text-[10px] tracking-widest h-10 px-6 rounded-xl shadow-lg shadow-indigo-500/20">
+                          <Link href={`/portfolio/projects/${project.id}`} className="flex items-center gap-2">
+                            View Case Study <ArrowRight className="h-4 w-4" />
+                          </Link>
+                        </Button>
+                      </div>
                     </div>
-                    <CardHeader className="p-10 pb-4">
-                      <CardTitle className="text-2xl font-headline font-black uppercase tracking-tight flex items-center gap-3 text-slate-950">
-                        <Rocket className="h-6 w-6 text-primary" /> 🚀 Impact
-                      </CardTitle>
-                      <CardDescription className="text-xs font-bold text-slate-400 uppercase tracking-widest">Outcome-driven results & proof</CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-10 pt-4 space-y-10">
-                      <ul className="space-y-8">
-                        {project.achievements && project.achievements.length > 0 ? (
-                          project.achievements.slice(0, 4).map((achievement, i) => (
+
+                    <Card className="rounded-[3rem] bg-white border-slate-100 shadow-2xl shadow-slate-200/40 overflow-hidden ring-1 ring-slate-100 group-hover:border-primary/20 transition-all duration-500 relative">
+                      <div className="absolute top-0 right-0 p-8 opacity-10">
+                        <Rocket className="h-24 w-24 text-primary" />
+                      </div>
+                      <CardHeader className="p-10 pb-4">
+                        <CardTitle className="text-2xl font-headline font-black uppercase tracking-tight flex items-center gap-3 text-slate-950">
+                          <Rocket className="h-6 w-6 text-primary" /> 🚀 Impact
+                        </CardTitle>
+                        <CardDescription className="text-xs font-bold text-slate-400 uppercase tracking-widest">Outcome-driven results & proof</CardDescription>
+                      </CardHeader>
+                      <CardContent className="p-10 pt-4 space-y-10">
+                        <ul className="space-y-8">
+                          {displayAchievements.slice(0, 4).map((achievement, i) => (
                             <li key={i} className="flex gap-5 text-[15px] leading-relaxed text-slate-800 font-bold group/item">
                               <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary group-hover/item:scale-125 transition-transform" />
                               <span className="break-words">{achievement}</span>
                             </li>
-                          ))
-                        ) : (
-                          <div className="py-8 text-center space-y-4">
-                            <Activity className="h-10 w-10 text-slate-100 mx-auto" />
-                            <p className="text-sm text-slate-400 italic">AI is synthesizing high-impact metrics for this artifact.</p>
+                          ))}
+                        </ul>
+                        
+                        <div className="pt-8 border-t border-slate-50 flex items-center justify-between">
+                          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-300">
+                            <Activity className="h-3.5 w-3.5" /> Verified Outcome
                           </div>
-                        )}
-                      </ul>
-                      
-                      <div className="pt-8 border-t border-slate-50 flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-300">
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Verified Outcome
+                          <Badge className="bg-primary/5 text-primary border-primary/10 text-[9px] font-black uppercase">Artifact secured</Badge>
                         </div>
-                        <Badge className="bg-primary/5 text-primary border-primary/10 text-[9px] font-black uppercase">Artifact secured</Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              ))
+                      </CardContent>
+                    </Card>
+                  </div>
+                );
+              })
             ) : (
               <div className="py-32 text-center border-2 border-dashed border-slate-100 rounded-[3rem] bg-slate-50/50">
-                <Layout className="h-12 w-12 text-slate-200 mx-auto mb-6" />
+                <Briefcase className="h-12 w-12 text-slate-200 mx-auto mb-6" />
                 <p className="text-slate-400 font-bold uppercase tracking-widest">Your portfolio is ready for its first artifact.</p>
                 <Button asChild className="mt-8 brand-gradient text-white font-black uppercase tracking-widest px-8 h-12 rounded-2xl shadow-xl shadow-indigo-500/20">
                   <Link href="/projects/new">Build an Artifact</Link>
@@ -316,7 +300,6 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* Footer */}
         <footer className="pt-20 border-t border-slate-100 text-center space-y-6 opacity-50">
           <div className="flex justify-center gap-8 text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">
             <span>Verified Record</span>
@@ -328,25 +311,5 @@ export default function PortfolioPage() {
         </footer>
       </div>
     </div>
-  )
-}
-
-function CheckCircle2({ className }: { className?: string }) {
-  return (
-    <svg 
-      xmlns="http://www.w3.org/2000/svg" 
-      width="24" 
-      height="24" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="2" 
-      strokeLinecap="round" 
-      strokeLinejoin="round" 
-      className={className}
-    >
-      <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
-      <path d="m9 12 2 2 4-4"/>
-    </svg>
   )
 }

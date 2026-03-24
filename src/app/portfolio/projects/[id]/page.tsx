@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, use } from "react"
@@ -13,16 +14,14 @@ import {
   Globe, 
   Loader2, 
   ArrowRight, 
-  Wrench, 
   ExternalLink,
   PlayCircle,
   FileText,
-  Monitor,
   Image as ImageIcon,
   Building2,
   Calendar,
   ShieldCheck,
-  Zap
+  Rocket
 } from "lucide-react"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
@@ -83,6 +82,12 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
     }
   }
 
+  const displayAchievements = project.achievements.length > 0 
+    ? project.achievements 
+    : project.impactResults 
+      ? project.impactResults.split('\n').map(l => l.trim()).filter(l => l.length > 0).map(l => l.replace(/^[•\-\*\s]+/, ''))
+      : [project.description];
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-body">
       <div className="container mx-auto max-w-4xl px-6 py-12 md:py-24 space-y-16">
@@ -131,7 +136,7 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
           </div>
         </header>
 
-        {/* Visual Artifact Gallery: ENHANCED FOR PROOF */}
+        {/* Visual Artifact Gallery */}
         {project.media && project.media.length > 0 && (
           <section className="space-y-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -195,18 +200,14 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
             <section className="space-y-6">
               <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-400">The Outcome</h2>
               <div className="space-y-6">
-                {project.achievements.length > 0 ? (
-                  project.achievements.map((achievement, i) => (
-                    <div key={i} className="flex gap-4 items-start group">
-                      <div className="mt-2 shrink-0 h-1.5 w-1.5 rounded-full bg-primary" />
-                      <p className="text-lg leading-relaxed text-slate-600 group-hover:text-slate-900 transition-colors">
-                        {achievement}
-                      </p>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-lg text-slate-400 italic">Successful artifact completion with delivered requirements.</p>
-                )}
+                {displayAchievements.map((achievement, i) => (
+                  <div key={i} className="flex gap-4 items-start group">
+                    <div className="mt-2 shrink-0 h-1.5 w-1.5 rounded-full bg-primary" />
+                    <p className="text-lg leading-relaxed text-slate-600 group-hover:text-slate-900 transition-colors">
+                      {achievement}
+                    </p>
+                  </div>
+                ))}
               </div>
             </section>
           </div>
