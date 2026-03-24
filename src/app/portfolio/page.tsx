@@ -2,8 +2,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { getProjects, getProfile } from "@/lib/store"
-import { Project, UserProfile } from "@/lib/types"
+import { getProjects, getProfile, getSkills } from "@/lib/store"
+import { Project, UserProfile, Skill } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -25,13 +25,15 @@ import {
   Activity,
   Rocket,
   Briefcase,
-  Image as ImageIcon
+  Image as ImageIcon,
+  ShieldCheck
 } from "lucide-react"
 import Link from "next/link"
 
 export default function PortfolioPage() {
   const [projects, setProjects] = useState<Project[]>([])
   const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [skills, setSkills] = useState<Skill[]>([])
   const [loading, setLoading] = useState(true)
   const [mounted, setMounted] = useState(false)
 
@@ -39,12 +41,14 @@ export default function PortfolioPage() {
     setMounted(true)
     const fetchData = async () => {
       setLoading(true)
-      const [fetchedProjects, fetchedProfile] = await Promise.all([
+      const [fetchedProjects, fetchedProfile, fetchedSkills] = await Promise.all([
         getProjects(),
-        getProfile()
+        getProfile(),
+        getSkills()
       ])
       setProjects(fetchedProjects)
       setProfile(fetchedProfile)
+      setSkills(fetchedSkills)
       setLoading(false)
     }
     fetchData()
@@ -66,6 +70,11 @@ export default function PortfolioPage() {
     return <Globe className="h-4 w-4" />
   }
 
+  // Determine top specializations from skills or use defaults
+  const specializations = skills.length > 0 
+    ? skills.filter(s => s.level === 'Expert').map(s => s.name).slice(0, 5)
+    : ['AI Systems', 'Data Analytics', 'Growth Engineering', 'Automation', 'Community Systems'];
+
   return (
     <div className="min-h-screen bg-[#FDFDFD] text-slate-900 selection:bg-primary/30 font-body">
       <div className="container mx-auto max-w-5xl px-6 py-20 space-y-24">
@@ -80,13 +89,30 @@ export default function PortfolioPage() {
               <h1 className="text-6xl md:text-8xl font-headline font-black tracking-tighter leading-[0.9] text-slate-950">
                 {profile?.name || "Shina Emmanuel Akeredolu"}
               </h1>
-              <div className="space-y-2">
-                <p className="text-2xl md:text-3xl font-black bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] bg-clip-text text-transparent uppercase tracking-tight">
-                  {profile?.title || "AI Product Builder & Growth Systems Engineer"}
-                </p>
-                <p className="max-w-3xl text-xl md:text-2xl text-slate-500 leading-relaxed font-medium italic">
-                  "{profile?.summary || "I design intelligent systems that turn user activity into measurable growth, insights, and career assets."}"
-                </p>
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <p className="text-2xl md:text-3xl font-black bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] bg-clip-text text-transparent uppercase tracking-tight">
+                    {profile?.title || "AI Product Builder & Growth Systems Engineer"}
+                  </p>
+                  <p className="max-w-3xl text-xl md:text-2xl text-slate-500 leading-relaxed font-medium italic">
+                    "{profile?.summary || "I design intelligent systems that turn user activity into measurable growth, insights, and career assets."}"
+                  </p>
+                </div>
+
+                {/* SPECIALIZATION TAGS (CRITICAL FOR SCANNING) */}
+                <div className="space-y-4 pt-4">
+                  <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Core Specializations</p>
+                  <div className="flex flex-wrap gap-2.5 justify-center md:justify-start">
+                    {specializations.map((tag) => (
+                      <Badge 
+                        key={tag} 
+                        className="bg-white border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-widest px-4 py-2 rounded-xl shadow-sm hover:border-primary/30 hover:bg-primary/5 transition-all cursor-default"
+                      >
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -143,7 +169,7 @@ export default function PortfolioPage() {
                 <div key={project.id} className="group relative grid md:grid-cols-2 gap-12 lg:gap-20 items-start">
                   {/* LEFT: MAIN STORY (Persuasion & Progressive Disclosure) */}
                   <div className="space-y-8">
-                    {/* VISUAL PROOF PREVIEW */}
+                    {/* VISUAL PROOF PREVIEW (THUMBNAILS FOR TRUST) */}
                     {project.media && project.media.length > 0 && (
                       <Link href={`/portfolio/projects/${project.id}`}>
                         <div className="relative aspect-video rounded-[2.5rem] overflow-hidden border border-slate-100 bg-slate-50 shadow-2xl shadow-slate-200/30 group/preview transition-all duration-500 hover:ring-4 hover:ring-primary/10">
@@ -175,7 +201,7 @@ export default function PortfolioPage() {
                           </Badge>
                         ))}
                       </div>
-                      <h3 className="text-5xl font-headline font-black tracking-tighter group-hover:text-primary transition-colors leading-none">
+                      <h3 className="text-5xl font-headline font-black tracking-tighter group-hover:text-primary transition-colors leading-none uppercase">
                         {project.name}
                       </h3>
                       <div className="flex items-center gap-2 text-sm text-slate-400 font-bold uppercase tracking-widest">
@@ -193,7 +219,7 @@ export default function PortfolioPage() {
                       </p>
                     </div>
 
-                    {/* REDUCED TEXT DENSITY: PROGRESSIVE DISCLOSURE */}
+                    {/* PROGRESSIVE DISCLOSURE: LINE CLAMPING FOR SCANNING */}
                     <div className="space-y-4">
                       <p className="text-slate-500 leading-relaxed text-md font-medium line-clamp-2 italic">
                         {project.description}
