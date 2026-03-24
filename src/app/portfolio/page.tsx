@@ -22,7 +22,8 @@ import {
   Cpu,
   Layout,
   Layers,
-  Activity
+  Activity,
+  Rocket
 } from "lucide-react"
 import Link from "next/link"
 
@@ -120,7 +121,7 @@ export default function PortfolioPage() {
           </div>
         </header>
 
-        {/* Projects Section */}
+        {/* Projects Section - OUTCOME-FIRST RESTRUCTURE */}
         <section className="space-y-12 pt-12">
           <div className="flex items-center justify-between border-b border-slate-100 pb-8">
             <div className="flex items-center gap-3">
@@ -128,14 +129,15 @@ export default function PortfolioPage() {
               <h2 className="text-3xl font-headline font-black uppercase tracking-tight">Featured Artifacts</h2>
             </div>
             <div className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-300">
-              {projects.length} Detailed Case Studies
+              {projects.length} Strategic Case Studies
             </div>
           </div>
 
-          <div className="grid gap-20">
+          <div className="grid gap-24">
             {projects.length > 0 ? (
               projects.map((project) => (
-                <div key={project.id} className="group relative grid md:grid-cols-2 gap-16 items-start">
+                <div key={project.id} className="group relative grid md:grid-cols-2 gap-12 lg:gap-20 items-start">
+                  {/* LEFT: MAIN STORY (Persuasion & Context) */}
                   <div className="space-y-8">
                     <div className="space-y-4">
                       <div className="flex flex-wrap gap-2 mb-2">
@@ -148,19 +150,28 @@ export default function PortfolioPage() {
                       <h3 className="text-5xl font-headline font-black tracking-tighter group-hover:text-primary transition-colors leading-none">
                         {project.name}
                       </h3>
-                      <p className="text-lg text-slate-400 font-bold uppercase tracking-widest italic">
-                        {project.role}
+                      <div className="flex items-center gap-2 text-sm text-slate-400 font-bold uppercase tracking-widest">
+                        <Briefcase className="h-3.5 w-3.5" /> {project.role} 
+                        <span className="opacity-20 mx-1">|</span>
+                        <Badge variant="outline" className="border-slate-200 text-[9px]">{project.context}</Badge>
+                      </div>
+                    </div>
+
+                    {/* VERY IMPORTANT: 1-LINE OUTCOME */}
+                    <div className="p-6 rounded-2xl bg-primary/5 border-l-4 border-l-primary space-y-1">
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Strategic Outcome</p>
+                      <p className="text-xl font-bold text-slate-900 leading-tight">
+                        {project.impactResults || (project.achievements[0] ? `Spearheaded results leading to: ${project.achievements[0].split(' ').slice(0, 8).join(' ')}...` : "Delivered high-impact professional value.")}
                       </p>
                     </div>
 
                     <div className="space-y-4">
-                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">The Strategic Challenge</h4>
-                      <p className="text-slate-600 leading-relaxed text-md font-medium italic">
-                        "{project.problemSolved || "A technical challenge requiring professional excellence."}"
+                      <p className="text-slate-600 leading-relaxed text-md font-medium line-clamp-3">
+                        {project.description}
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-3 pt-4">
                       {project.links && project.links.map((link, idx) => (
                         <Button key={idx} asChild variant="outline" size="sm" className="rounded-xl border-slate-200 hover:border-primary hover:text-primary transition-all font-bold h-10 px-5">
                           <a href={link.url} target="_blank" rel="noopener noreferrer">
@@ -169,36 +180,47 @@ export default function PortfolioPage() {
                           </a>
                         </Button>
                       ))}
+                      <Button asChild variant="link" className="text-primary font-black uppercase text-[10px] tracking-widest">
+                        <Link href={`/portfolio/projects/${project.id}`} className="flex items-center gap-2">
+                          View Case Study <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      </Button>
                     </div>
                   </div>
 
-                  <Card className="rounded-[3rem] bg-white border-slate-100 shadow-2xl shadow-slate-200/40 overflow-hidden group-hover:border-primary/20 transition-all duration-500">
+                  {/* RIGHT: IMPACT (Quantifiable Results) */}
+                  <Card className="rounded-[3rem] bg-white border-slate-100 shadow-2xl shadow-slate-200/40 overflow-hidden ring-1 ring-slate-100 group-hover:border-primary/20 transition-all duration-500 relative">
+                    <div className="absolute top-0 right-0 p-8 opacity-10">
+                      <Rocket className="h-24 w-24 text-primary" />
+                    </div>
                     <CardHeader className="p-10 pb-4">
-                      <CardTitle className="text-xl font-headline font-black uppercase tracking-tight flex items-center gap-3 text-slate-900">
-                        <Activity className="h-5 w-5 text-indigo-500" /> Key Achievements
+                      <CardTitle className="text-2xl font-headline font-black uppercase tracking-tight flex items-center gap-3 text-slate-950">
+                        <Rocket className="h-6 w-6 text-primary" /> 🚀 Impact
                       </CardTitle>
-                      <CardDescription className="text-xs font-bold text-slate-400 uppercase tracking-widest">Impact-driven results delivered</CardDescription>
+                      <CardDescription className="text-xs font-bold text-slate-400 uppercase tracking-widest">Outcome-driven results & proof</CardDescription>
                     </CardHeader>
                     <CardContent className="p-10 pt-4 space-y-10">
-                      <ul className="space-y-6">
+                      <ul className="space-y-8">
                         {project.achievements && project.achievements.length > 0 ? (
-                          project.achievements.slice(0, 3).map((achievement, i) => (
-                            <li key={i} className="flex gap-5 text-sm leading-relaxed text-slate-700 font-medium">
-                              <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                          project.achievements.slice(0, 4).map((achievement, i) => (
+                            <li key={i} className="flex gap-5 text-[15px] leading-relaxed text-slate-800 font-bold group/item">
+                              <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary group-hover/item:scale-125 transition-transform" />
                               <span className="break-words">{achievement}</span>
                             </li>
                           ))
                         ) : (
-                          <p className="text-sm text-slate-400 italic">AI-generated achievements pending for this artifact.</p>
+                          <div className="py-8 text-center space-y-4">
+                            <Activity className="h-10 w-10 text-slate-100 mx-auto" />
+                            <p className="text-sm text-slate-400 italic">AI is synthesizing high-impact metrics for this artifact.</p>
+                          </div>
                         )}
                       </ul>
                       
-                      <div className="pt-6 border-t border-slate-50">
-                        <Button asChild variant="link" className="p-0 text-primary hover:text-primary/80 font-black uppercase text-[10px] tracking-[0.2em]">
-                          <Link href={`/portfolio/projects/${project.id}`} className="flex items-center gap-2">
-                            View Full Case Study <ArrowRight className="h-4 w-4" />
-                          </Link>
-                        </Button>
+                      <div className="pt-8 border-t border-slate-50 flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-300">
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Verified Outcome
+                        </div>
+                        <Badge className="bg-primary/5 text-primary border-primary/10 text-[9px] font-black uppercase">Artifact secured</Badge>
                       </div>
                     </CardContent>
                   </Card>
@@ -228,5 +250,25 @@ export default function PortfolioPage() {
         </footer>
       </div>
     </div>
+  )
+}
+
+function CheckCircle2({ className }: { className?: string }) {
+  return (
+    <svg 
+      xmlns="http://www.w3.org/2000/svg" 
+      width="24" 
+      height="24" 
+      viewBox="0 0 24 24" 
+      fill="none" 
+      stroke="currentColor" 
+      strokeWidth="2" 
+      strokeLinecap="round" 
+      strokeLinejoin="round" 
+      className={className}
+    >
+      <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+      <path d="m9 12 2 2 4-4"/>
+    </svg>
   )
 }
