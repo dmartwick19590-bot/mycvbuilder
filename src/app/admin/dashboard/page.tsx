@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { getAiStats } from "@/lib/observability"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import dynamic from "next/dynamic"
+import * as Recharts from "recharts"
 import { 
   Loader2,
   TrendingUp,
@@ -17,18 +17,6 @@ import {
   CheckCircle2, 
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-
-// Consolidated dynamic Recharts import for stability
-const Recharts = dynamic(() => import("recharts").then(mod => ({
-  ResponsiveContainer: mod.ResponsiveContainer,
-  BarChart: mod.BarChart,
-  Bar: mod.Bar,
-  XAxis: mod.XAxis,
-  YAxis: mod.YAxis,
-  CartesianGrid: mod.CartesianGrid,
-  Tooltip: mod.Tooltip,
-  Cell: mod.Cell
-})), { ssr: false })
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<any>(null)

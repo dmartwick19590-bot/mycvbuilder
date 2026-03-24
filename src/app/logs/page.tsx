@@ -13,7 +13,7 @@ import { Progress } from "@/components/ui/progress"
 import { Switch } from "@/components/ui/switch"
 import { getLogs, saveLog, getProjects, createAIJob, getAIJob, updateLog } from "@/lib/store"
 import { WorkLog, Project } from "@/lib/types"
-import dynamic from "next/dynamic"
+import * as Recharts from "recharts"
 import { 
   History, 
   Wand2, 
@@ -77,16 +77,6 @@ import { generateWeeklySummary, type WeeklySummaryOutput } from "@/ai/flows/ai-w
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog"
 import { useRouter } from "next/navigation"
 import { format, subDays, isSameDay, parseISO, startOfDay } from "date-fns"
-
-// Consolidate Recharts dynamic imports to improve Turbopack chunk stability
-const Recharts = dynamic(() => import("recharts").then(mod => ({
-  ResponsiveContainer: mod.ResponsiveContainer,
-  BarChart: mod.BarChart,
-  Bar: mod.Bar,
-  XAxis: mod.XAxis,
-  Tooltip: mod.Tooltip,
-  Cell: mod.Cell
-})), { ssr: false });
 
 const DRAFT_KEY = "resolyn_log_draft"
 
@@ -835,50 +825,52 @@ export default function LogsPage() {
               </div>
 
               <div className="md:col-span-9 h-[180px] w-full">
-                <Recharts.ResponsiveContainer width="100%" height="100%">
-                  <Recharts.BarChart data={timelineData}>
-                    <Recharts.XAxis 
-                      dataKey="date" 
-                      fontSize={9} 
-                      axisLine={false} 
-                      tickLine={false} 
-                      tick={{ fill: '#94a3b8', fontWeight: 700 }}
-                    />
-                    <Recharts.Tooltip 
-                      cursor={{ fill: 'rgba(79, 70, 229, 0.05)', radius: 8 }}
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          const data = payload[0].payload;
-                          return (
-                            <div className="bg-slate-900 p-3 rounded-xl shadow-2xl border border-white/10">
-                              <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1">{data.date}</p>
-                              <div className="flex items-center gap-2">
-                                <Zap className="h-3 w-3 text-primary" />
-                                <p className="text-xs font-bold text-white">{data.count} Updates Recorded</p>
-                              </div>
-                              {data.isMilestone && (
-                                <div className="mt-2 flex items-center gap-2 text-green-400">
-                                  <Trophy className="h-3 w-3" />
-                                  <p className="text-[9px] font-black uppercase">Major Milestone Reached</p>
+                {mounted && (
+                  <Recharts.ResponsiveContainer width="100%" height="100%">
+                    <Recharts.BarChart data={timelineData}>
+                      <Recharts.XAxis 
+                        dataKey="date" 
+                        fontSize={9} 
+                        axisLine={false} 
+                        tickLine={false} 
+                        tick={{ fill: '#94a3b8', fontWeight: 700 }}
+                      />
+                      <Recharts.Tooltip 
+                        cursor={{ fill: 'rgba(79, 70, 229, 0.05)', radius: 8 }}
+                        content={({ active, payload }) => {
+                          if (active && payload && payload.length) {
+                            const data = payload[0].payload;
+                            return (
+                              <div className="bg-slate-900 p-3 rounded-xl shadow-2xl border border-white/10">
+                                <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1">{data.date}</p>
+                                <div className="flex items-center gap-2">
+                                  <Zap className="h-3 w-3 text-primary" />
+                                  <p className="text-xs font-bold text-white">{data.count} Updates Recorded</p>
                                 </div>
-                              )}
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Recharts.Bar dataKey="count" radius={[6, 6, 6, 6]}>
-                      {timelineData.map((entry, index) => (
-                        <Recharts.Cell 
-                          key={`cell-${index}`} 
-                          fill={entry.isMilestone ? '#4F46E5' : entry.count > 0 ? '#818CF8' : '#F1F5F9'} 
-                          className="transition-all duration-500 hover:opacity-80"
-                        />
-                      ))}
-                    </Recharts.Bar>
-                  </Recharts.BarChart>
-                </Recharts.ResponsiveContainer>
+                                {data.isMilestone && (
+                                  <div className="mt-2 flex items-center gap-2 text-green-400">
+                                    <Trophy className="h-3 w-3" />
+                                    <p className="text-[9px] font-black uppercase">Major Milestone Reached</p>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+                          return null;
+                        }}
+                      />
+                      <Recharts.Bar dataKey="count" radius={[6, 6, 6, 6]}>
+                        {timelineData.map((entry, index) => (
+                          <Recharts.Cell 
+                            key={`cell-${index}`} 
+                            fill={entry.isMilestone ? '#4F46E5' : entry.count > 0 ? '#818CF8' : '#F1F5F9'} 
+                            className="transition-all duration-500 hover:opacity-80"
+                          />
+                        ))}
+                      </Recharts.Bar>
+                    </Recharts.BarChart>
+                  </Recharts.ResponsiveContainer>
+                )}
                 <div className="mt-4 flex justify-center gap-6">
                   <div className="flex items-center gap-2">
                     <div className="h-2 w-2 rounded-full bg-primary" />
