@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -6,7 +7,23 @@ import { Project, UserProfile } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Github, Globe, ExternalLink, ArrowRight, Sparkles, Loader2, Wrench, PlayCircle, FileText } from "lucide-react"
+import { 
+  Github, 
+  Globe, 
+  ExternalLink, 
+  ArrowRight, 
+  Sparkles, 
+  Loader2, 
+  Wrench, 
+  PlayCircle, 
+  FileText,
+  Zap,
+  Target,
+  Cpu,
+  Layout,
+  Layers,
+  Activity
+} from "lucide-react"
 import Link from "next/link"
 
 export default function PortfolioPage() {
@@ -45,107 +62,153 @@ export default function PortfolioPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-primary/30 font-body">
+    <div className="min-h-screen bg-[#FDFDFD] text-slate-900 selection:bg-primary/30 font-body">
       <div className="container mx-auto max-w-5xl px-6 py-20 space-y-24">
-        {/* Header Section */}
-        <header className="space-y-6 text-center md:text-left">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-widest">
-            <Sparkles className="h-3 w-3" /> Professional Portfolio
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-6xl md:text-7xl font-headline font-black tracking-tighter">
-              {profile?.name || "Professional Profile"}
-            </h1>
-            <p className="text-xl md:text-2xl text-muted-foreground font-medium tracking-tight">
-              {profile?.title || "Product Builder"}
-            </p>
-          </div>
-          <p className="max-w-2xl text-muted-foreground leading-relaxed text-lg">
-            {profile?.summary || "Specializing in high-performance solutions and professional excellence."}
-          </p>
-        </header>
-
-        {/* Projects Section */}
-        <section className="space-y-12">
-          <div className="flex items-center justify-between border-b border-white/5 pb-6">
-            <h2 className="text-3xl font-headline font-bold">Featured Artifacts</h2>
-            <div className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground/50">
-              {projects.length} Case Studies
+        {/* HERO SECTION: PERSUASION UPGRADE */}
+        <header className="space-y-12 text-center md:text-left">
+          <div className="space-y-8">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-[0.2em]">
+              <Sparkles className="h-3 w-3" /> Professional Portfolio
+            </div>
+            
+            <div className="space-y-4">
+              <h1 className="text-6xl md:text-8xl font-headline font-black tracking-tighter leading-[0.9] text-slate-950">
+                {profile?.name || "Shina Emmanuel Akeredolu"}
+              </h1>
+              <div className="space-y-2">
+                <p className="text-2xl md:text-3xl font-black bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] bg-clip-text text-transparent uppercase tracking-tight">
+                  {profile?.title || "AI Product Builder & Growth Systems Engineer"}
+                </p>
+                <p className="max-w-3xl text-xl md:text-2xl text-slate-500 leading-relaxed font-medium italic">
+                  "{profile?.summary || "I design intelligent systems that turn user activity into measurable growth, insights, and career assets."}"
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="grid gap-12">
+          {/* PROOF SIGNALS GRID: IMMEDIATE VALUE CLARITY */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="flex items-start gap-5 p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/20 group hover:border-primary/30 transition-all duration-500">
+              <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:scale-110 transition-transform">
+                <Cpu className="h-7 w-7" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Production Assets</p>
+                <p className="text-sm font-bold text-slate-800 leading-tight">Built 5+ production systems (AI, analytics, automation)</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-5 p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/20 group hover:border-indigo-500/30 transition-all duration-500">
+              <div className="h-14 w-14 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-500 shrink-0 group-hover:scale-110 transition-transform">
+                <Zap className="h-7 w-7" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Efficiency Gains</p>
+                <p className="text-sm font-bold text-slate-800 leading-tight">Reduced data processing time by up to 90%</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-5 p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/20 group hover:border-cyan-500/30 transition-all duration-500">
+              <div className="h-14 w-14 rounded-2xl bg-cyan-500/10 flex items-center justify-center text-cyan-500 shrink-0 group-hover:scale-110 transition-transform">
+                <Target className="h-7 w-7" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Platform Architect</p>
+                <p className="text-sm font-bold text-slate-800 leading-tight">Designed career intelligence platform (Resolyn)</p>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Projects Section */}
+        <section className="space-y-12 pt-12">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-8">
+            <div className="flex items-center gap-3">
+              <div className="h-1 w-12 bg-primary rounded-full" />
+              <h2 className="text-3xl font-headline font-black uppercase tracking-tight">Featured Artifacts</h2>
+            </div>
+            <div className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-300">
+              {projects.length} Detailed Case Studies
+            </div>
+          </div>
+
+          <div className="grid gap-20">
             {projects.length > 0 ? (
               projects.map((project) => (
-                <div key={project.id} className="group relative grid md:grid-cols-2 gap-10 items-start">
-                  <div className="space-y-6">
-                    <div className="space-y-2">
+                <div key={project.id} className="group relative grid md:grid-cols-2 gap-16 items-start">
+                  <div className="space-y-8">
+                    <div className="space-y-4">
                       <div className="flex flex-wrap gap-2 mb-2">
                         {project.techStack.split(',').map(tech => (
-                          <Badge key={tech} variant="secondary" className="bg-white/5 border-white/10 text-[10px] font-bold uppercase tracking-widest py-0.5 px-2">
-                            <Wrench className="h-3 w-3 mr-1 inline-block opacity-50" /> {tech.trim()}
+                          <Badge key={tech} variant="secondary" className="bg-slate-50 border-slate-200 text-slate-500 text-[9px] font-black uppercase tracking-widest py-1 px-3 rounded-lg">
+                            {tech.trim()}
                           </Badge>
                         ))}
                       </div>
-                      <h3 className="text-4xl font-headline font-bold group-hover:text-primary transition-colors">
+                      <h3 className="text-5xl font-headline font-black tracking-tighter group-hover:text-primary transition-colors leading-none">
                         {project.name}
                       </h3>
-                      <p className="text-muted-foreground italic font-medium">
+                      <p className="text-lg text-slate-400 font-bold uppercase tracking-widest italic">
                         {project.role}
                       </p>
                     </div>
 
                     <div className="space-y-4">
-                      <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-primary">The Challenge</h4>
-                      <p className="text-foreground/90 leading-relaxed line-clamp-4">
-                        {project.problemSolved || "A technical challenge requiring professional excellence."}
+                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">The Strategic Challenge</h4>
+                      <p className="text-slate-600 leading-relaxed text-md font-medium italic">
+                        "{project.problemSolved || "A technical challenge requiring professional excellence."}"
                       </p>
                     </div>
 
                     <div className="flex flex-wrap gap-3">
                       {project.links && project.links.map((link, idx) => (
-                        <Button key={idx} asChild variant="outline" size="sm" className="border-white/10 hover:bg-white/5">
+                        <Button key={idx} asChild variant="outline" size="sm" className="rounded-xl border-slate-200 hover:border-primary hover:text-primary transition-all font-bold h-10 px-5">
                           <a href={link.url} target="_blank" rel="noopener noreferrer">
                             {getLinkIcon(link.label)}
-                            <span className="ml-2">{link.label}</span>
+                            <span className="ml-2 uppercase text-[10px] tracking-widest">{link.label}</span>
                           </a>
                         </Button>
                       ))}
                     </div>
                   </div>
 
-                  <Card className="glass-card bg-white/5 border-white/10 overflow-hidden group-hover:border-primary/30 transition-all">
-                    <CardHeader>
-                      <CardTitle className="text-lg font-headline">Key Achievements</CardTitle>
-                      <CardDescription>Impact-driven results delivered during development</CardDescription>
+                  <Card className="rounded-[3rem] bg-white border-slate-100 shadow-2xl shadow-slate-200/40 overflow-hidden group-hover:border-primary/20 transition-all duration-500">
+                    <CardHeader className="p-10 pb-4">
+                      <CardTitle className="text-xl font-headline font-black uppercase tracking-tight flex items-center gap-3 text-slate-900">
+                        <Activity className="h-5 w-5 text-indigo-500" /> Key Achievements
+                      </CardTitle>
+                      <CardDescription className="text-xs font-bold text-slate-400 uppercase tracking-widest">Impact-driven results delivered</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-6">
-                      <ul className="space-y-4">
+                    <CardContent className="p-10 pt-4 space-y-10">
+                      <ul className="space-y-6">
                         {project.achievements && project.achievements.length > 0 ? (
                           project.achievements.slice(0, 3).map((achievement, i) => (
-                            <li key={i} className="flex gap-3 text-sm leading-relaxed text-foreground/80">
-                              <div className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" />
-                              {achievement}
+                            <li key={i} className="flex gap-5 text-sm leading-relaxed text-slate-700 font-medium">
+                              <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                              <span className="break-words">{achievement}</span>
                             </li>
                           ))
                         ) : (
-                          <p className="text-sm text-muted-foreground italic">AI-generated achievements pending for this artifact.</p>
+                          <p className="text-sm text-slate-400 italic">AI-generated achievements pending for this artifact.</p>
                         )}
                       </ul>
                       
-                      <Button asChild variant="link" className="p-0 text-primary hover:text-primary/80">
-                        <Link href={`/portfolio/projects/${project.id}`} className="flex items-center gap-2">
-                          View Full Case Study <ArrowRight className="h-4 w-4" />
-                        </Link>
-                      </Button>
+                      <div className="pt-6 border-t border-slate-50">
+                        <Button asChild variant="link" className="p-0 text-primary hover:text-primary/80 font-black uppercase text-[10px] tracking-[0.2em]">
+                          <Link href={`/portfolio/projects/${project.id}`} className="flex items-center gap-2">
+                            View Full Case Study <ArrowRight className="h-4 w-4" />
+                          </Link>
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 </div>
               ))
             ) : (
-              <div className="py-20 text-center border-2 border-dashed border-white/5 rounded-[2rem]">
-                <p className="text-muted-foreground italic">Your portfolio is ready for its first artifact.</p>
-                <Button asChild className="mt-6 bg-primary">
+              <div className="py-32 text-center border-2 border-dashed border-slate-100 rounded-[3rem] bg-slate-50/50">
+                <Layout className="h-12 w-12 text-slate-200 mx-auto mb-6" />
+                <p className="text-slate-400 font-bold uppercase tracking-widest">Your portfolio is ready for its first artifact.</p>
+                <Button asChild className="mt-8 brand-gradient text-white font-black uppercase tracking-widest px-8 h-12 rounded-2xl shadow-xl shadow-indigo-500/20">
                   <Link href="/projects/new">Build an Artifact</Link>
                 </Button>
               </div>
@@ -154,9 +217,13 @@ export default function PortfolioPage() {
         </section>
 
         {/* Footer */}
-        <footer className="pt-20 border-t border-white/5 text-center space-y-4">
-          <p className="text-xs text-muted-foreground font-mono tracking-widest uppercase">
-            © {new Date().getFullYear()} {profile?.name || "Professional"} • Generated via Resolyn
+        <footer className="pt-20 border-t border-slate-100 text-center space-y-6 opacity-50">
+          <div className="flex justify-center gap-8 text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">
+            <span>Verified Record</span>
+            <span>Career Assets Secured</span>
+          </div>
+          <p className="text-[9px] text-slate-400 font-mono tracking-widest uppercase">
+            © {new Date().getFullYear()} {profile?.name || "Professional"} • ARCHITECTED VIA RESOLYN
           </p>
         </footer>
       </div>
