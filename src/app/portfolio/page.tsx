@@ -21,7 +21,8 @@ import {
   Link as LinkIcon,
   Activity,
   ShieldCheck,
-  Mail
+  Mail,
+  BarChart3
 } from "lucide-react"
 import Link from "next/link"
 
@@ -109,38 +110,55 @@ export default function PortfolioPage() {
             </div>
           </div>
 
-          {/* PROOF SIGNALS */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="flex items-start gap-5 p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/20 group hover:border-primary/30 transition-all duration-500">
-              <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:scale-110 transition-transform">
-                <Cpu className="h-7 w-7" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Production Assets</p>
-                <p className="text-sm font-bold text-slate-800 leading-tight">Built 5+ production systems (AI, analytics, automation)</p>
-              </div>
+          {/* CAREER IMPACT SNAPSHOT (POWER MOVE) */}
+          <section className="space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-indigo-50 rounded-xl"><BarChart3 className="h-5 w-5 text-indigo-600" /></div>
+              <h2 className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">📊 Career Impact Snapshot</h2>
             </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div className="flex flex-col gap-3 p-6 rounded-[2rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 group hover:border-primary/30 transition-all duration-500">
+                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                  <Cpu className="h-5 w-5" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-black text-slate-900 leading-tight">5+ production systems built</p>
+                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-widest">End-to-end delivery</p>
+                </div>
+              </div>
 
-            <div className="flex items-start gap-5 p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/20 group hover:border-indigo-500/30 transition-all duration-500">
-              <div className="h-14 w-14 rounded-2xl bg-indigo-50/10 flex items-center justify-center text-indigo-500 shrink-0 group-hover:scale-110 transition-transform">
-                <Zap className="h-7 w-7" />
+              <div className="flex flex-col gap-3 p-6 rounded-[2rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 group hover:border-indigo-500/30 transition-all duration-500">
+                <div className="h-10 w-10 rounded-xl bg-indigo-50/10 flex items-center justify-center text-indigo-500 group-hover:scale-110 transition-transform">
+                  <Zap className="h-5 w-5" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-black text-slate-900 leading-tight">90% reduction in data time</p>
+                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-widest">Performance optimized</p>
+                </div>
               </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Efficiency Gains</p>
-                <p className="text-sm font-bold text-slate-800 leading-tight">Reduced data processing time by up to 90%</p>
-              </div>
-            </div>
 
-            <div className="flex items-start gap-5 p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/20 group hover:border-cyan-500/30 transition-all duration-500">
-              <div className="h-14 w-14 rounded-2xl bg-cyan-50/10 flex items-center justify-center text-cyan-500 shrink-0 group-hover:scale-110 transition-transform">
-                <Target className="h-7 w-7" />
+              <div className="flex flex-col gap-3 p-6 rounded-[2rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 group hover:border-cyan-500/30 transition-all duration-500">
+                <div className="h-10 w-10 rounded-xl bg-cyan-50/10 flex items-center justify-center text-cyan-500 group-hover:scale-110 transition-transform">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-black text-slate-900 leading-tight">100% critical system stability</p>
+                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-widest">Fault-tolerant arch</p>
+                </div>
               </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Platform Architect</p>
-                <p className="text-sm font-bold text-slate-800 leading-tight">Designed career intelligence platform (Resolyn)</p>
+
+              <div className="flex flex-col gap-3 p-6 rounded-[2rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 group hover:border-primary/30 transition-all duration-500">
+                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                  <Activity className="h-5 w-5" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-black text-slate-900 leading-tight">AI automation deployed</p>
+                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-widest">Cross-domain agentic</p>
+                </div>
               </div>
             </div>
-          </div>
+          </section>
         </header>
 
         {/* CAREER NARRATIVE SECTION */}
