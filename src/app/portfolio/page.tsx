@@ -23,7 +23,8 @@ import {
   Layers,
   Activity,
   Rocket,
-  Briefcase
+  Briefcase,
+  Image as ImageIcon
 } from "lucide-react"
 import Link from "next/link"
 
@@ -141,6 +142,30 @@ export default function PortfolioPage() {
                 <div key={project.id} className="group relative grid md:grid-cols-2 gap-12 lg:gap-20 items-start">
                   {/* LEFT: MAIN STORY (Persuasion & Context) */}
                   <div className="space-y-8">
+                    {/* VISUAL PROOF PREVIEW (CRITICAL Micro-Feature) */}
+                    {project.media && project.media.length > 0 && (
+                      <Link href={`/portfolio/projects/${project.id}`}>
+                        <div className="relative aspect-video rounded-[2.5rem] overflow-hidden border border-slate-100 bg-slate-50 shadow-2xl shadow-slate-200/30 group/preview transition-all duration-500 hover:ring-4 hover:ring-primary/10">
+                          <img 
+                            src={project.media[0].url} 
+                            alt={project.media[0].label || project.name}
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover/preview:scale-105"
+                          />
+                          <div className="absolute top-6 left-6 flex gap-2">
+                            <Badge className="bg-indigo-600 text-white border-none text-[8px] font-black uppercase px-3 py-1 shadow-lg ring-4 ring-indigo-600/20">
+                              Visual Proof
+                            </Badge>
+                          </div>
+                          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent opacity-0 group-hover/preview:opacity-100 transition-opacity duration-500" />
+                          <div className="absolute bottom-6 right-6 flex gap-2 translate-y-4 opacity-0 group-hover/preview:translate-y-0 group-hover/preview:opacity-100 transition-all duration-500">
+                            <Badge className="bg-white text-slate-900 border-none text-[9px] font-black uppercase px-4 py-1.5 shadow-xl">
+                              View {project.media.length} Proof Artifacts
+                            </Badge>
+                          </div>
+                        </div>
+                      </Link>
+                    )}
+
                     <div className="space-y-4">
                       <div className="flex flex-wrap gap-2 mb-2">
                         {project.techStack.split(',').map(tech => (

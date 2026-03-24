@@ -39,7 +39,9 @@ import {
   Image as ImageIcon,
   Video,
   FileText,
-  Clock
+  Clock,
+  ShieldCheck,
+  Sparkles
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
@@ -241,6 +243,20 @@ export default function NewProjectPage() {
         </CardHeader>
         <CardContent className="pt-8">
           <form onSubmit={handleSubmit} className="space-y-10">
+            {/* Visual Proof Hint (New Feature) */}
+            <div className="p-6 rounded-[2rem] bg-indigo-900 text-white space-y-4 shadow-xl shadow-indigo-500/20 relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-4 opacity-10">
+                <ShieldCheck className="h-20 w-20" />
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/10 rounded-xl"><Sparkles className="h-5 w-5 text-primary" /></div>
+                <h3 className="text-xs font-black uppercase tracking-[0.2em]">Strategy: Visual Proof</h3>
+              </div>
+              <p className="text-sm leading-relaxed text-indigo-100 font-medium">
+                Projects with <span className="text-white font-bold">Visual Proof</span> (Dashboard screenshots, UI previews, or Before/After comparisons) increase professional trust by <span className="text-white font-bold underline">3-5x</span>.
+              </p>
+            </div>
+
             <div className="grid gap-8 md:grid-cols-2">
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
@@ -458,12 +474,18 @@ export default function NewProjectPage() {
 
             <div className="space-y-6 pt-8 border-t border-slate-100">
               <div className="flex items-center justify-between">
-                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                  <ImageIcon className="h-3.5 w-3.5" /> Professional Media & Artifacts
-                </Label>
-                <Button type="button" variant="ghost" size="sm" onClick={handleAddMedia} className="text-primary font-black uppercase text-[9px] tracking-widest">
-                  <Plus className="h-3 w-3 mr-1" /> Add Media
-                </Button>
+                <div className="space-y-1">
+                  <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                    <ImageIcon className="h-3.5 w-3.5" /> Professional Media & Visual Proof
+                  </Label>
+                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Dashboards, UI Previews, Before vs After</p>
+                </div>
+                <div className="flex gap-2">
+                  <Badge variant="outline" className="text-[8px] font-bold text-indigo-500 border-indigo-100 bg-indigo-50/50 uppercase">Trust Assets</Badge>
+                  <Button type="button" variant="ghost" size="sm" onClick={handleAddMedia} className="text-primary font-black uppercase text-[9px] tracking-widest">
+                    <Plus className="h-3 w-3 mr-1" /> Add Proof
+                  </Button>
+                </div>
               </div>
               
               <div className="space-y-4">
@@ -487,16 +509,16 @@ export default function NewProjectPage() {
                       </Select>
                     </div>
                     <div className="md:col-span-4 space-y-1.5">
-                      <Label className="text-[9px] font-bold uppercase text-slate-400">Label / Caption</Label>
+                      <Label className="text-[9px] font-bold uppercase text-slate-400">Label (e.g. Before vs After)</Label>
                       <Input 
-                        placeholder="e.g., Dashboard UI" 
+                        placeholder="Dashboard Screenshot, UI Preview..." 
                         value={item.label}
                         onChange={(e) => handleMediaChange(index, 'label', e.target.value)}
                         className="bg-white border-slate-200 h-10 rounded-lg text-xs"
                       />
                     </div>
                     <div className="md:col-span-4 space-y-1.5">
-                      <Label className="text-[9px] font-bold uppercase text-slate-400">Media URL</Label>
+                      <Label className="text-[9px] font-bold uppercase text-slate-400">Media URL (Proof Link)</Label>
                       <Input 
                         placeholder="https://..." 
                         value={item.url}
@@ -517,6 +539,13 @@ export default function NewProjectPage() {
                     </div>
                   </div>
                 ))}
+                {media.length === 0 && (
+                  <div className="p-8 text-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/30">
+                    <ImageIcon className="h-8 w-8 text-slate-200 mx-auto mb-3" />
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">No Visual Proof Attached</p>
+                    <p className="text-[10px] text-slate-400 italic mt-1">Recommended: Add a dashboard or UI preview to increase trust.</p>
+                  </div>
+                )}
               </div>
             </div>
 

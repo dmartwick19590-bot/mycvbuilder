@@ -35,7 +35,8 @@ import {
   PlayCircle,
   FileText,
   Monitor,
-  Image as ImageIcon
+  Image as ImageIcon,
+  ShieldCheck
 } from "lucide-react"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
@@ -277,12 +278,17 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             </CardContent>
           </Card>
 
-          {/* Media Gallery Section */}
+          {/* Media Gallery Section: UPDATED FOR VISUAL PROOF */}
           {project.media && project.media.length > 0 && (
             <section className="space-y-4">
-              <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                <ImageIcon className="h-3.5 w-3.5" /> Attached Artifacts
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                  <ImageIcon className="h-3.5 w-3.5" /> Visual Proof & Artifacts
+                </h2>
+                <Badge className="bg-indigo-50 text-indigo-600 border-none text-[8px] font-black uppercase">
+                  <ShieldCheck className="h-3 w-3 mr-1" /> Evidence
+                </Badge>
+              </div>
               <div className="grid gap-4">
                 {project.media.map((item, i) => (
                   <Card key={i} className="group overflow-hidden border-slate-200 bg-white hover:border-primary/30 transition-all cursor-pointer">

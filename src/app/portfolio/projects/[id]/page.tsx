@@ -20,7 +20,9 @@ import {
   Monitor,
   Image as ImageIcon,
   Building2,
-  Calendar
+  Calendar,
+  ShieldCheck,
+  Zap
 } from "lucide-react"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
@@ -129,10 +131,17 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
           </div>
         </header>
 
-        {/* Visual Artifact Gallery */}
+        {/* Visual Artifact Gallery: ENHANCED FOR PROOF */}
         {project.media && project.media.length > 0 && (
-          <section className="space-y-6">
-            <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-400">Project Gallery & Evidence</h2>
+          <section className="space-y-8">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <h2 className="text-xs font-black uppercase tracking-[0.3em] text-slate-400 flex items-center gap-2">
+                <ImageIcon className="h-4 w-4" /> Visual Evidence & Artifacts
+              </h2>
+              <Badge variant="outline" className="text-[10px] font-black text-primary border-primary/20 bg-primary/5 uppercase">
+                {project.media.length} Verified Proofs
+              </Badge>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {project.media.map((item, i) => (
                 <div key={i} className={cn(
@@ -149,7 +158,12 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-60" />
                   <div className="absolute bottom-6 left-8 right-6">
-                    <p className="text-lg font-black text-white uppercase tracking-tight">{item.label}</p>
+                    <p className="text-lg font-black text-white uppercase tracking-tight">{item.label || "Proof Artifact"}</p>
+                  </div>
+                  <div className="absolute top-6 left-8">
+                    <Badge className="bg-indigo-500/20 text-indigo-300 border-none text-[8px] font-black uppercase backdrop-blur-sm">
+                      <ShieldCheck className="h-3 w-3 mr-1" /> Verified Proof
+                    </Badge>
                   </div>
                   <div className="absolute top-6 right-8">
                     <Button variant="outline" size="icon" className="h-10 w-10 rounded-full bg-white/10 backdrop-blur-md border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all">
